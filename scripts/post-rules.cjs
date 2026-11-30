@@ -39,15 +39,14 @@ const INVITE_URL = 'https://discord.gg/X875CEvtx2';
 const EMOJI = {
   quest: '<:quest:1552569633255464970>',
   stockism: '<:STOCKISM:1466671436843454555>',
-  president: '<:president:1552569636795584532>',
-  investor: '<:investor:1552569640369000478>',
-  dev: '<:dev:1552569644047663194>',
-  headMod: '<:head_mod:1552569647558172733>',
-  mod: '<:mod:1552569651261866015>',
-  affiliate: '<:affiliate:1552569654818639962>',
-  yap: '<:yap:1552574969630957578>',
-  soap: '<:soap:1552574974298955827>',
-  slare: '<:slare:1552574978950434826>',
+  executive: '<:executivebadge:1577080415196418130>',
+  vvip: '<:vvipbadge:1577080419856416778>',
+  chairman: '<:chairmanbadge:1577080412973441216>',
+  viceChairman: '<:vicechairmanbadge:1577080423773905038>',
+  president: '<:presidentbadge:1577080417134190755>',
+  affiliate: '<:affiliatebadge:1577080410779816158>',
+  slare: '<:slare:1577080408367956111>',
+  yapryong: '<:yapryong:1577080421785796638>',
   link: '<:link:1552574982985490502>',
 };
 
@@ -60,20 +59,22 @@ const INTRO = [
 
 // Role mentions render as coloured pills. They never ping from inside an embed,
 // and allowed_mentions is empty on send as a second belt.
-const PRESIDENT = '<@&1495943413147893831>';
-const ANGEL_INVESTORS = '<@&1472108261040980230>';
-const CUSTOM_ROLES = `Custom role available as a ${PRESIDENT} ${EMOJI.president} or ${ANGEL_INVESTORS} ${EMOJI.investor}`;
+const EXECUTIVE = '<@&1495943413147893831>';
+const VVIP = '<@&1472108261040980230>';
+const CUSTOM_ROLES = `Custom role available as a ${EXECUTIVE} ${EMOJI.executive} or ${VVIP} ${EMOJI.vvip}`;
 
-const DEVELOPER = '<@&1470614423910482081>';
-const HEAD_MOD = '<@&1552522948240343100>';
-const MODERATOR = '<@&1471635846498353317>';
+const CHAIRMAN = '<@&1470614423910482081>';
+const VICE_CHAIRMAN = '<@&1466559598860435733>';
+const PRESIDENT = '<@&1471635846498353317>';
 const AFFILIATE = '<@&1552522322773147699>';
 const STAFF = [
-  `${DEVELOPER} ${EMOJI.dev} - <@539194416120987648>`,
-  `${HEAD_MOD} ${EMOJI.headMod} - <@675125555787595806> ${EMOJI.yap}`,
-  '*Leads the mod team and makes the call when the developer is away.*',
-  `${MODERATOR} ${EMOJI.mod} - <@1281576039960678461> ${EMOJI.soap}, <@740968205950124134> ${EMOJI.slare}`,
-  `${AFFILIATE} ${EMOJI.affiliate} - Owners of affiliate servers`,
+  `${CHAIRMAN} ${EMOJI.chairman} - <@775219042121809942>`,
+  '*Game developer and server owner.*',
+  `${VICE_CHAIRMAN} ${EMOJI.viceChairman} - <@1462760577834291262>`,
+  '*The server bot. Handles commands and runs as much of the server as it can.*',
+  `${PRESIDENT} ${EMOJI.president} - <@740968205950124134> ${EMOJI.slare}, <@675125555787595806> ${EMOJI.yapryong}`,
+  '*The mod team. They enforce the rules and handle reports.*',
+  `${AFFILIATE} ${EMOJI.affiliate} - <@1215293254808113213>`,
   "*Full authority in their own server's channels. Everywhere else, they can warn and jail for clear rule breaks. Borderline cases go to the mods.*",
 ].join('\n');
 
@@ -99,6 +100,10 @@ const REACTION_SPACING_MS = 300;
 // Each rule is [bold headline, plain detail]. Numbered at render time, so
 // reordering or dropping a rule renumbers itself. Don't put asterisks in here.
 const RULES = [
+  [
+    "Don't trust anyone, they are out to get you.",
+    'This is a competitive game. Every other player wants your money. Tips, deals, and "trust me" calls are often traps.',
+  ],
   ["Follow Discord's [Terms of Service (TOS)](https://discord.com/terms).", ''],
   [
     'Protect your account.',
@@ -127,10 +132,6 @@ const RULES = [
   [
     'Raise concerns in good faith.',
     "Feedback on the rules or the game is welcome. Say what's wrong and why. Doom posting helps nobody.",
-  ],
-  [
-    "Don't trust anyone, they are out to get you.",
-    'This is a competitive game. Every other player wants your money. Tips, deals, and "trust me" calls are often traps.',
   ],
 ];
 
