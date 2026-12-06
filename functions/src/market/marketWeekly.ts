@@ -213,7 +213,9 @@ export async function runWeeklyMarketSummary() {
   }
 }
 
-export const weeklyMarketSummary = cf()
+// 512MB for the same reason as weeklyCrewRankings below: it holds every user doc.
+// 256MB ran out on 2026-11-26 and 2026-12-03 before the post went out.
+export const weeklyMarketSummary = cf({ memory: '512MB' })
   .pubsub.schedule('10 21 * * 4')
   .timeZone('UTC')
   .onRun(async () => {
@@ -233,9 +235,13 @@ export const weeklyMarketSummary = cf()
  * Admin-only manual re-run of the Week in Review. Posts the same embed to
  * Discord immediately. Nothing else is written, so extra runs are harmless.
  */
-export const triggerWeeklyMarketSummary = cf().https.onCall(async (data, context) => {
+export const triggerWeeklyMarketSummary = cf({ memory: '512MB' }).https.onCall(async (data, context) => {
   requireAdmin(context, 'Admin only.');
-  return runWeeklyMarketSummary();
+  const result = await runWeeklyMarketSummary();
+  // A manual post after a missed Thursday is a real post, so it clears the
+  // watchdog alarm instead of leaving it to repeat nightly until next week.
+  if (result.posted) await recordHeartbeat('weeklyMarketSummary');
+  return result;
 });
 
 // 512MB because it holds every user doc at once: 256MB ran out on 2026-11-19 with
