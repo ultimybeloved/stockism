@@ -63,6 +63,12 @@ export const DAILY_DROP_LEGENDARY_CHANCE = 0.1; // ~1 in 10 normal rolls
 export const DAILY_DROP_LEGENDARY_SHARES = 1;
 export const DAILY_DROP_LEGENDARY_POOL_FRACTION = 0.5; // cheapest half of the tier
 
+// Most shares of one stock a single claim can pay, after split scaling. The
+// split megacaps pay splitFactor shares per pre-split share, so a jackpot's
+// 3 pre-split GAP came out as 9 shares (~$14k claim, 2026-12-06). Capped at 4
+// on Darth YG's call. Applies to every table, jackpot included.
+export const DAILY_DROP_MAX_SHARES: Record<string, number> = { GAP: 4, SHNG: 4, KTAE: 4 };
+
 // Jackpot — draws the whole legendary tier, megacaps included.
 export const DAILY_DROP_JACKPOT_TIERS = ['legendary', 'epic'];
 export const DAILY_DROP_JACKPOT_SHARES_MIN = 6;

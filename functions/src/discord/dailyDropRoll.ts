@@ -27,6 +27,7 @@ import {
   DAILY_DROP_JACKPOT_SHARES_MAX,
   DAILY_DROP_JACKPOT_VARIETY_MIN,
   DAILY_DROP_JACKPOT_VARIETY_MAX,
+  DAILY_DROP_MAX_SHARES,
 } from '../shared/constants';
 import type { Character, RarityTier } from '../shared/characters';
 
@@ -137,7 +138,8 @@ const GROUP_PRECEDENCE = ['legendary', 'main', 'bonus'];
 // The tables draw from disjoint tiers, so a ticker normally appears once. It
 // can collide when a tier is empty and a draw falls back to the full roster —
 // and the award loop writes one holdings key per ticker, so a duplicate would
-// silently drop shares. Fold them together instead.
+// silently drop shares. Fold them together instead. Every roll ends here, so
+// this is also where the per-stock DAILY_DROP_MAX_SHARES cap is applied.
 function mergePicks(picks: DropPick[]) {
   const byTicker = new Map<string, DropPick>();
   for (const pick of picks) {
@@ -151,7 +153,10 @@ function mergePicks(picks: DropPick[]) {
       existing.group = pick.group;
     }
   }
-  return [...byTicker.values()];
+  return [...byTicker.values()].map((p) => {
+    const cap = DAILY_DROP_MAX_SHARES[p.ticker];
+    return cap !== undefined && p.shares > cap ? { ...p, shares: cap } : p;
+  });
 }
 
 // Third table on a normal roll, and usually a miss. Draws straight from the
