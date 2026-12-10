@@ -68,7 +68,9 @@ export const ipoAnnouncementAlert = cf().https.onCall(async (data, context) => {
 
 /**
  * Price Threshold Alert - Runs every 6 hours
- * Alerts when stocks cross significant 24h thresholds (3%, 5%, 10%)
+ * Posts to Discord when a stock moves PRICE_MOVE_ALERT_PERCENT or more in 24h.
+ * The `_10_` in the cooldown key is historical; renaming it would reset every
+ * ticker's cooldown, so it stays.
  */
 export const priceThresholdAlert = cf()
   .pubsub.schedule('0 */6 * * *')

@@ -165,7 +165,9 @@ export const MAX_ACTIVE_PRICE_ALERTS = 10;
 
 // Public "major price movement" post: a 24h move this big, at most once per
 // direction per ticker in the cooldown.
-export const PRICE_MOVE_ALERT_PERCENT = 10;
+// 7% since 2026-12-10 (was 10%): the market's guardrails made 10% days so rare
+// the post went two weeks without firing (Darth YG).
+export const PRICE_MOVE_ALERT_PERCENT = 7;
 export const PRICE_MOVE_ALERT_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 
 // Chart points from the automated movers (bot engine, its guard, the market
