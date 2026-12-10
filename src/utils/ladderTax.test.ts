@@ -4,15 +4,15 @@ import { calculateLadderWithdrawTax } from './ladderTax';
 const base = { totalDeposited: 0, principalWithdrawn: 0, profitWithdrawn: 0, hasRecentDeposit: false };
 
 describe('calculateLadderWithdrawTax', () => {
-  it('taxes pure principal at the flat 5% fee', () => {
+  it('returns pure principal with no fee', () => {
     const r = calculateLadderWithdrawTax({ ...base, amount: 1000, totalDeposited: 1000 });
     expect(r.principalPart).toBe(1000);
     expect(r.profitPart).toBe(0);
-    expect(r.principalFee).toBe(50);
+    expect(r.principalFee).toBe(0);
     expect(r.profitTax).toBe(0);
     expect(r.rushSurcharge).toBe(0);
-    expect(r.totalTax).toBe(50);
-    expect(r.netReceived).toBe(950);
+    expect(r.totalTax).toBe(0);
+    expect(r.netReceived).toBe(1000);
   });
 
   it('treats the free starting balance as profit (first bracket)', () => {
@@ -48,9 +48,9 @@ describe('calculateLadderWithdrawTax', () => {
   it('adds the rush surcharge on the whole amount when a recent deposit exists', () => {
     const calm = calculateLadderWithdrawTax({ ...base, amount: 1000, totalDeposited: 1000 });
     const rushed = calculateLadderWithdrawTax({ ...base, amount: 1000, totalDeposited: 1000, hasRecentDeposit: true });
-    expect(rushed.rushSurcharge).toBe(150);
-    expect(rushed.totalTax - calm.totalTax).toBe(150);
-    expect(rushed.netReceived).toBe(800);
+    expect(rushed.rushSurcharge).toBe(50);
+    expect(rushed.totalTax - calm.totalTax).toBe(50);
+    expect(rushed.netReceived).toBe(950);
   });
 
   it('splits a mixed withdrawal into principal and profit parts', () => {
@@ -58,7 +58,7 @@ describe('calculateLadderWithdrawTax', () => {
     const r = calculateLadderWithdrawTax({ ...base, amount: 500, totalDeposited: 1000, principalWithdrawn: 700 });
     expect(r.principalPart).toBe(300);
     expect(r.profitPart).toBe(200);
-    expect(r.principalFee).toBe(15);
+    expect(r.principalFee).toBe(0);
     expect(r.profitTax).toBe(30);
   });
 
@@ -69,9 +69,9 @@ describe('calculateLadderWithdrawTax', () => {
   });
 
   it('rounds each component up to the cent and keeps the breakdown consistent', () => {
-    // principalPart 0.10 -> fee 0.005 ceils to 0.01
-    const r = calculateLadderWithdrawTax({ ...base, amount: 0.1, totalDeposited: 0.1 });
-    expect(r.principalFee).toBe(0.01);
+    // 0.10 rushed -> surcharge 0.005 ceils to 0.01
+    const r = calculateLadderWithdrawTax({ ...base, amount: 0.1, totalDeposited: 0.1, hasRecentDeposit: true });
+    expect(r.rushSurcharge).toBe(0.01);
     expect(r.totalTax).toBe(0.01);
     expect(r.netReceived).toBe(0.09);
 
@@ -82,8 +82,8 @@ describe('calculateLadderWithdrawTax', () => {
 
   it('does not ceil a phantom cent from floating point noise', () => {
     // 1000 * 0.05 = 50.00000000000001 in FP; must stay 50, not 50.01
-    const r = calculateLadderWithdrawTax({ ...base, amount: 1000, totalDeposited: 1000 });
-    expect(r.principalFee).toBe(50);
+    const r = calculateLadderWithdrawTax({ ...base, amount: 1000, totalDeposited: 1000, hasRecentDeposit: true });
+    expect(r.rushSurcharge).toBe(50);
     // 110 * 0.15 = 16.499999999999996; ceil must give 16.5, not 16.51
     const p = calculateLadderWithdrawTax({ ...base, amount: 110 });
     expect(p.profitTax).toBe(16.5);

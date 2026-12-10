@@ -202,7 +202,9 @@ const LadderTransferModal = ({
             >
               <p style={{ margin: '0 0 4px', fontWeight: 700, color: '#d4af37' }}>Getting money out is taxed</p>
               <p style={{ margin: '0 0 4px' }}>
-                Your own deposits come back minus a {pct(LADDER_WITHDRAW_PRINCIPAL_FEE_RATE)} fee.
+                {LADDER_WITHDRAW_PRINCIPAL_FEE_RATE > 0
+                  ? `Your own deposits come back minus a ${pct(LADDER_WITHDRAW_PRINCIPAL_FEE_RATE)} fee.`
+                  : 'Your own deposits come back with no fee.'}
               </p>
               <p style={{ margin: '0 0 4px' }}>
                 Winnings are taxed {profitBracketText}. That runs on everything you have ever withdrawn, not per
@@ -302,7 +304,8 @@ const LadderTransferModal = ({
             </p>
             {hasRecentDeposit && ladderBalance > 0 && (
               <p style={{ fontSize: '0.8rem', color: '#e57373', marginBottom: '10px' }}>
-                You deposited in the last 12 hours. A 15% rush fee applies to any withdrawal right now.
+                You deposited in the last {rushWindowHours} hours. A {pct(LADDER_WITHDRAW_RUSH_RATE)} rush fee applies
+                to any withdrawal right now.
               </p>
             )}
             <div style={{ display: 'flex', gap: '6px', marginBottom: '10px' }}>
@@ -355,14 +358,18 @@ const LadderTransferModal = ({
                 }}
               >
                 {taxPreview.principalFee > 0 && (
-                  <p style={{ margin: '0 0 4px' }}>Fee on your own money back (5%): -${fmt(taxPreview.principalFee)}</p>
+                  <p style={{ margin: '0 0 4px' }}>
+                    Fee on your own money back ({pct(LADDER_WITHDRAW_PRINCIPAL_FEE_RATE)}): -$
+                    {fmt(taxPreview.principalFee)}
+                  </p>
                 )}
                 {taxPreview.profitTax > 0 && (
                   <p style={{ margin: '0 0 4px' }}>Tax on winnings: -${fmt(taxPreview.profitTax)}</p>
                 )}
                 {taxPreview.rushSurcharge > 0 && (
                   <p style={{ margin: '0 0 4px' }}>
-                    Rush fee (deposited in the last 12 hours, 15%): -${fmt(taxPreview.rushSurcharge)}
+                    Rush fee (deposited in the last {rushWindowHours} hours, {pct(LADDER_WITHDRAW_RUSH_RATE)}): -$
+                    {fmt(taxPreview.rushSurcharge)}
                   </p>
                 )}
                 <p style={{ margin: 0, fontWeight: 700, color: textDark }}>

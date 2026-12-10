@@ -208,9 +208,9 @@ describe('LadderGame', () => {
     fireEvent.click(screen.getByText('withdraw'));
 
     expect(screen.getByDisplayValue('100')).toBeInTheDocument(); // prefilled with balance
-    // $100 is all principal -> 5% fee = $5, receive $95
-    expect(screen.getByText(/Fee on your own money back \(5%\): -\$5\.00/)).toBeInTheDocument();
-    expect(screen.getByText(/You receive \$95\.00/)).toBeInTheDocument();
+    // $100 is all principal -> comes back free, no fee line
+    expect(screen.queryByText(/Fee on your own money back/)).not.toBeInTheDocument();
+    expect(screen.getByText(/You receive \$100\.00/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Withdraw'));
     await waitFor(() => {

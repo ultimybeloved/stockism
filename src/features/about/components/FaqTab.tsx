@@ -162,8 +162,8 @@ const FaqTab = () => {
         <h3 className="font-semibold text-orange-500 mb-1">What is the Ladder?</h3>
         <p className={`text-sm ${mutedClass}`}>
           A double-or-nothing side game. Move cash in, pick a side, and the ladder either doubles your bet or takes it.
-          It&apos;s pure luck, with no strategy. Moving money back out is taxed: 5% on what you put in, more on what you
-          won (the more you&apos;ve won over time, the higher it goes), and extra if you withdraw within 12 hours. You
+          It&apos;s pure luck, with no strategy. What you put in comes back free. What you won is taxed (the more
+          you&apos;ve won over time, the higher it goes), with a small extra fee if you withdraw within 12 hours. You
           can also play it in the Stockism Discord with /ladder.
         </p>
       </div>

@@ -160,9 +160,9 @@ const LadderTutorialModal = ({
                   <p className={`text-xs font-semibold tracking-wide ${mutedClass} mb-1`}>WITHDRAWALS</p>
                   <p className={`text-sm ${textClass}`}>
                     You can withdraw back to your main cash at any time using the Transfer button, but withdrawals are
-                    taxed: 5% on money you deposited coming back, 15% to 45% on winnings (the rate climbs with the total
-                    winnings you have taken out so far), and an extra 15% if you deposited in the last 12 hours. The
-                    Transfer screen shows the exact amount before you confirm.
+                    taxed: money you deposited comes back free, winnings are taxed 15% to 45% (the rate climbs with the
+                    total winnings you have taken out so far), and there is an extra 5% if you deposited in the last 12
+                    hours. The Transfer screen shows the exact amount before you confirm.
                   </p>
                 </div>
               </div>

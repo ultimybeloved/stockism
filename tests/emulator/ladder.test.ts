@@ -366,7 +366,7 @@ async function main() {
   });
   const wdRes = await withdrawFromLadderGame.run({ amount: 1000 }, ctx('lad_wd'));
   check(
-    'principal back pays the flat fee',
+    'principal back pays the principal fee rate',
     near(wdRes.principalFee, 1000 * LADDER_WITHDRAW_PRINCIPAL_FEE_RATE),
     `fee=${wdRes.principalFee}`,
   );
@@ -380,8 +380,8 @@ async function main() {
   );
   check('main cash gains only the net', near(wdUser.cash, 1000 + wdRes.netReceived), `cash=${wdUser.cash}`);
   check(
-    'the tax is a sink — gross out exceeds net in',
-    wdRes.netReceived < wdRes.grossAmount,
+    'own deposits coming back are not taxed (since 2026-12-10)',
+    near(wdRes.netReceived, wdRes.grossAmount),
     `${wdRes.netReceived} vs ${wdRes.grossAmount}`,
   );
   check(

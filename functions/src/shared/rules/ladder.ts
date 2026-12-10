@@ -14,8 +14,10 @@ export const LADDER_RAMP_DAYS = 7;
 export const LADDER_RAMP_MIN_FACTOR = 0.05; // 5% of the caps at day 0 → 100% at day 7
 
 // Withdrawal tax.
-export const LADDER_WITHDRAW_PRINCIPAL_FEE_RATE = 0.05; // flat 5% on the portion that is deposited principal coming back
-export const LADDER_WITHDRAW_RUSH_RATE = 0.15; // +15% of the whole withdrawal if any deposit landed within LADDER_DEPOSIT_WINDOW_MS
+// Your own deposits come back free since 2026-12-10 (was 5%, Darth YG: deposits felt too harsh).
+// Kept as a rate so principalPart is still tracked for the profit bracket maths.
+export const LADDER_WITHDRAW_PRINCIPAL_FEE_RATE = 0; // fee on the portion that is deposited principal coming back
+export const LADDER_WITHDRAW_RUSH_RATE = 0.05; // (15% until 2026-12-10) +5% of the whole withdrawal if any deposit landed within LADDER_DEPOSIT_WINDOW_MS
 // Lifetime-progressive brackets over cumulative profit withdrawn (not per-withdrawal,
 // so splitting withdrawals can't dodge a bracket). upTo = upper bound of cumulative
 // profit withdrawn that the rate applies to.
@@ -67,7 +69,8 @@ export const getLadderWithdrawable = (ladderData: LadderChipFields | null | unde
 
 // Round up to the cent (house favor). The epsilon guards against FP noise
 // (e.g. 50.000000000001) charging a phantom extra cent.
-const roundUpToCent = (x: number) => Math.ceil((x - 1e-9) * 100) / 100;
+// Zero stays zero: without the guard, the 1e-9 nudge ceils 0 to -0.
+const roundUpToCent = (x: number) => (x > 0 ? Math.ceil((x - 1e-9) * 100) / 100 : 0);
 
 /**
  * The tax on one withdrawal. Principal (the player's own deposits coming back)
