@@ -585,7 +585,14 @@ export const CHARACTERS: Character[] = [
     generation: 'pre',
     status: 'dead',
   },
-  { name: 'Flower Girl', ticker: 'FLWR', basePrice: 15, dateAdded: '2026-10-22T00:00:00', generation: 'pre' },
+  {
+    name: 'Flower Girl',
+    ticker: 'FLWR',
+    basePrice: 15,
+    dateAdded: '2026-10-22T00:00:00',
+    generation: 'pre',
+    status: 'dead',
+  },
 
   // Characters that launched via IPO. `ipoRequired: true` gates a character out
   // of trading until an admin launches it; every gate reads it as
