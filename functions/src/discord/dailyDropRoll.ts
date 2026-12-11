@@ -176,6 +176,7 @@ function drawLegendaryChance(byTier: Partial<Record<RarityTier, Character[]>>, p
  * Roll one claim.
  * @param prices           market/current prices map
  * @param launchedTickers market/current launchedTickers
+ * @param forceJackpot     always roll a jackpot (the holiday Jackpot Drop door)
  * @returns picks are tagged `group:
  *          'main' | 'bonus' | 'legendary'` so the Discord embed can show
  *          which table each one came from.
@@ -183,6 +184,7 @@ function drawLegendaryChance(byTier: Partial<Record<RarityTier, Character[]>>, p
 export function rollDailyStock(
   prices: Prices | null | undefined,
   launchedTickers: string[] = [],
+  forceJackpot = false,
 ): { picks: DropPick[]; isJackpot: boolean } {
   const priceMap = prices || {};
   const { byTier, all } = buildDropPools(priceMap, launchedTickers);
@@ -202,7 +204,7 @@ export function rollDailyStock(
     'bonus',
   );
 
-  const isJackpot = Math.random() < DAILY_DROP_JACKPOT_CHANCE;
+  const isJackpot = forceJackpot || Math.random() < DAILY_DROP_JACKPOT_CHANCE;
 
   if (isJackpot) {
     const totalShares = randInt(DAILY_DROP_JACKPOT_SHARES_MIN, DAILY_DROP_JACKPOT_SHARES_MAX);

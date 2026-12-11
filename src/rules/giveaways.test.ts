@@ -89,4 +89,51 @@ describe('giveaways', () => {
       'a random Thanksgiving 2026 pin',
     );
   });
+
+  it('weights the draw by tickets, still one win per draw', () => {
+    const pool = [
+      { id: 'big', t: 99 },
+      { id: 'small', t: 1 },
+    ];
+    const one: GiveawayTier[] = [{ prize: { kind: 'cash', amount: 1 }, winners: 1 }];
+    let bigWins = 0;
+    const rnd = seeded(11);
+    for (let i = 0; i < 2000; i++) {
+      if (
+        drawWinners(
+          pool,
+          one,
+          rnd,
+          () => null,
+          (e) => e.t,
+        )[0]!.entrant.id === 'big'
+      )
+        bigWins++;
+    }
+    expect(bigWins).toBeGreaterThan(1900);
+    const two: GiveawayTier[] = [{ prize: { kind: 'cash', amount: 1 }, winners: 2 }];
+    const won = drawWinners(
+      pool,
+      two,
+      rnd,
+      () => null,
+      (e) => e.t,
+    );
+    expect(new Set(won.map((w) => w.entrant.id)).size).toBe(2);
+    expect(
+      drawWinners(
+        [{ id: 'none', t: 0 }],
+        one,
+        rnd,
+        () => null,
+        (e) => e.t,
+      ),
+    ).toEqual([]);
+  });
+
+  it('knows the Pirate Token prize', () => {
+    const pirate: GiveawayTier[] = [{ prize: { kind: 'pirate' }, winners: 1 }];
+    expect(tierProblem(pirate, () => false)).toBeNull();
+    expect(prizeLabel({ kind: 'pirate' })).toMatch(/Pirate Token/);
+  });
 });

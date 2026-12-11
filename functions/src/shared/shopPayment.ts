@@ -2,12 +2,15 @@
 // for the rest (rules/shop splitShopPayment). Every shop callable goes through
 // here, so credit is spent the same way everywhere and both halves land in
 // the ledger: the cash part as an ordinary entry of the purchase type, the
-// credit part as an entry of the same type on the 'credit' account.
+// credit part as an entry of the same type on the 'credit' account. It is also
+// where the holiday Shop Sale Day comes off (rules/holidayEvent), so every
+// purchase gets it and no caller can forget it. The shop shows the same price.
 import * as functions from 'firebase-functions/v1';
 import type * as admin from 'firebase-admin';
 import { recordLedger } from './ledger';
 import { round2 } from './money';
-import { splitShopPayment } from './rules/shop';
+import { NEVER_DISCOUNTED, splitShopPayment } from './rules/shop';
+import { holidaySalePrice } from './rules/holidayEvent';
 
 export interface ShopCharge {
   /** Spread into the caller's user-doc update. */
@@ -19,13 +22,14 @@ export const chargeShop = (
   tx: admin.firestore.Transaction,
   uid: string,
   user: { cash?: number; shopCredit?: number },
-  price: number,
+  listPrice: number,
   entry: { type: string; ref?: string | null; detail?: Record<string, unknown> | null },
 ): ShopCharge => {
   // A missing price compares false against any balance and charged $0.
-  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) {
+  if (typeof listPrice !== 'number' || !Number.isFinite(listPrice) || listPrice < 0) {
     throw new functions.https.HttpsError('invalid-argument', 'Invalid item.');
   }
+  const price = holidaySalePrice(listPrice, Date.now(), NEVER_DISCOUNTED.includes(entry.ref || ''));
   const cash = user.cash || 0;
   const credit = Math.max(0, user.shopCredit || 0);
   if (cash + credit < price) {

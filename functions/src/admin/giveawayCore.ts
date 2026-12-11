@@ -13,15 +13,14 @@
 // Rules deny all of it to clients; the admin panel reads through callables.
 import { randomInt } from 'crypto';
 import * as admin from 'firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import { COSMETIC_CATALOG, FLAIR_CREW_EMOJIS, PIXEL_CREW_EMOJIS } from '../shared/constants';
-import { PIN_COLLECTIONS, SHOP_PINS } from '../shared/crews';
+import { PIN_COLLECTIONS } from '../shared/crews';
 import { ownEntry } from '../shared/lookup';
 import { flairOf } from '../shared/rules/flairCrews';
 import { discordApi, pxButton, pxe, sendDiscordDM } from '../shared/discordApi';
-import { grantedValueUpdate, netWorthOf } from '../shared/equity';
-import { recordLedger } from '../shared/ledger';
+import { netWorthOf } from '../shared/equity';
+import { payPrize } from '../shared/prizes';
 import { writeNotification } from '../shared/notifications';
 import { reportError } from '../shared/sentry';
 import {
@@ -102,6 +101,7 @@ const KIND_WORDS: Record<GiveawayPrize['kind'], string> = {
   cash: 'cash',
   cosmetic: 'cosmetics',
   pin: 'pins',
+  pirate: 'Pirate Tokens',
 };
 
 /**
@@ -204,7 +204,7 @@ export async function refreshEntryCount(id: string) {
 const BOARD_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 /** Leaderboard rank by uid (1 = top), for prizes closed to the top players. */
-async function leaderboardRanks(): Promise<Map<string, number>> {
+export async function leaderboardRanks(): Promise<Map<string, number>> {
   const board = (await db.collection('leaderboard').doc('global').get()).data();
   let ids = ((board?.entries || []) as { userId: string }[]).map((e) => e.userId);
   if (!ids.length || Date.now() - (board?.generatedAt || 0) > BOARD_MAX_AGE_MS) {
@@ -216,90 +216,6 @@ async function leaderboardRanks(): Promise<Map<string, number>> {
     logger.info('giveaway draw: leaderboard board missing or old, ranked the top accounts directly');
   }
   return new Map(ids.map((uid, i) => [uid, i + 1]));
-}
-
-const pick = <T>(xs: T[]) => xs[randomInt(0, xs.length)]!;
-
-/** Pays one prize to one winner, once. Returns the prize in words, or false if it was paid already. */
-async function payPrize(id: string, w: { tier: number; uid: string }, prize: GiveawayPrize) {
-  const userRef = db.collection('users').doc(w.uid);
-  const markRef = giveawayRef(id).collection('payouts').doc(`${w.uid}_${w.tier}`);
-  return db.runTransaction(async (tx) => {
-    const [userSnap, mark] = await Promise.all([tx.get(userRef), tx.get(markRef)]);
-    if (mark.exists || !userSnap.exists) return false;
-    const user = userSnap.data()!;
-    const detail = { giveaway: id, tier: w.tier };
-    let credit = 0;
-    let said: string;
-    let paid: Record<string, unknown> = { ...prize };
-    if (prize.kind === 'cash') {
-      const after = (user.cash || 0) + prize.amount;
-      // Free money: booked so percent-return boards can net it out.
-      tx.update(userRef, { cash: after, ...grantedValueUpdate(prize.amount) });
-      recordLedger(tx, { uid: w.uid, type: 'giveaway_prize', amount: prize.amount, cashAfter: after, ref: id, detail });
-      said = label(prize);
-    } else if (prize.kind === 'credit') {
-      credit = prize.amount;
-      said = label(prize);
-    } else if (prize.kind === 'cosmetic') {
-      const price = COSMETIC_CATALOG[prize.cosmeticId]?.price || 0;
-      if ((user.ownedCosmetics || []).includes(prize.cosmeticId)) {
-        // Already owned: the item's shop price as credit instead, so the win still counts.
-        credit = price;
-        said = `${label({ kind: 'credit', amount: price })} (you already had ${label(prize)})`;
-      } else {
-        tx.update(userRef, { ownedCosmetics: FieldValue.arrayUnion(prize.cosmeticId) });
-        recordLedger(tx, {
-          uid: w.uid,
-          type: 'giveaway_prize',
-          account: 'cosmetics',
-          amount: price,
-          ref: prize.cosmeticId,
-          detail,
-        });
-        said = label(prize);
-      }
-    } else {
-      // A random pin from the collection, one they don't own if there is one.
-      const pins = (ownEntry(PIN_COLLECTIONS, prize.collection)?.pins || []).filter((p) => ownEntry(SHOP_PINS, p));
-      if (!pins.length) throw new Error(`giveaway ${id}: pin collection ${prize.collection} is empty`);
-      const owned: string[] = user.ownedShopPins || [];
-      const fresh = pins.filter((p) => !owned.includes(p));
-      const pin = SHOP_PINS[pick(fresh.length ? fresh : pins)]!;
-      paid = { ...prize, pinId: pin.id };
-      if (fresh.length) {
-        tx.update(userRef, { ownedShopPins: FieldValue.arrayUnion(pin.id) });
-        recordLedger(tx, {
-          uid: w.uid,
-          type: 'giveaway_prize',
-          account: 'cosmetics',
-          amount: pin.price,
-          ref: pin.id,
-          detail,
-        });
-        said = `the ${pin.name} pin`;
-      } else {
-        // They own the whole set: that pin's price as credit instead.
-        credit = pin.price;
-        said = `${label({ kind: 'credit', amount: pin.price })} (you already had every pin in the set)`;
-      }
-    }
-    if (credit > 0) {
-      const after = (user.shopCredit || 0) + credit;
-      tx.update(userRef, { shopCredit: after });
-      recordLedger(tx, {
-        uid: w.uid,
-        type: 'giveaway_prize',
-        account: 'credit',
-        amount: credit,
-        cashAfter: after,
-        ref: id,
-        detail,
-      });
-    }
-    tx.set(markRef, { prize: paid, at: FieldValue.serverTimestamp() });
-    return said;
-  });
 }
 
 /** Loads the entrants still linked to an account in good standing. */
@@ -366,7 +282,12 @@ export async function finishGiveaway(id: string): Promise<Giveaway | null> {
     const said: string[] = [];
     for (const w of wins) {
       try {
-        const paid = await payPrize(id, w, g.tiers[w.tier]!.prize);
+        const paid = await payPrize(
+          uid,
+          g.tiers[w.tier]!.prize,
+          giveawayRef(id).collection('payouts').doc(`${uid}_${w.tier}`),
+          { type: 'giveaway_prize', ref: id, detail: { giveaway: id, tier: w.tier } },
+        );
         if (paid) said.push(paid);
       } catch (err) {
         // The next scheduled run retries anything left unpaid.

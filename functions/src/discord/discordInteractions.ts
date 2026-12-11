@@ -19,9 +19,7 @@ import { liquidityFor, isTickerPaused } from '../shared/impact';
 import { writeNotification } from '../shared/notifications';
 import { appendPriceHistory, isPriceProtected, priceHistoryRef } from '../shared/marketData';
 import { reportError } from '../shared/sentry';
-import { grantedValueUpdate } from '../shared/equity';
-import { cohortAddUpdate } from '../shared/cohorts';
-import { CHARACTER_MAP } from '../shared/characters';
+import { shareGrantUpdates } from '../shared/shareGrants';
 import { handleSlashCommand, isPrivate, EPHEMERAL } from './discordCommands';
 import { pxe } from '../shared/discordApi';
 import { rollDailyStock } from './dailyDropRoll';
@@ -289,8 +287,6 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
         const alreadyClaimed = await db.runTransaction(async (tx) => {
           const freshUser = await tx.get(db.collection('users').doc(uid));
           if (!freshUser.exists) throw new Error('User vanished mid-claim');
-          const freshHoldings: Record<string, number> = freshUser.data()!.holdings || {};
-          const freshCostBasis = freshUser.data()!.costBasis || {};
 
           const claimUpdate: Record<string, unknown> = {};
           if (messageId) {
@@ -328,43 +324,15 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
             },
           };
 
-          // Drops are the biggest faucet on the site. Their market value is
-          // booked as granted so percent-return boards can net it out — the
-          // shares themselves are unaffected, only what the boards credit.
-          let grantedMarketValue = 0;
-
-          // Dividend/exit-loyalty lot ledger. A drop is the sixth way to
-          // acquire shares and it was not keeping this, so the next dividend
-          // run found the shares unaccounted and opened a FRESH lot for them —
-          // restarting the holder's 10-day clock from that run instead of from
-          // the drop. Carried forward across picks so two picks on the same
-          // ticker both land instead of the second overwriting the first.
-          const claimedAt = Date.now();
-          const workingCohorts = { ...(freshUser.data()!.holdingCohorts || {}) };
-
-          for (const pick of picks) {
-            const existingShares = freshHoldings[pick.ticker] || 0;
-            const existingCost = freshCostBasis[pick.ticker] || 0;
-            const newShares = existingShares + pick.shares;
-            // Weighted average cost basis: free shares have $0 cost
-            const newCostBasis = existingShares > 0 ? (existingCost * existingShares) / newShares : 0;
-            updates[`holdings.${pick.ticker}`] = newShares;
-            updates[`costBasis.${pick.ticker}`] = newCostBasis;
-            grantedMarketValue += (pick.currentPrice || 0) * pick.shares;
-
-            const lot = cohortAddUpdate(
-              { holdingCohorts: workingCohorts },
-              pick.ticker,
-              pick.shares,
-              claimedAt,
-              !!CHARACTER_MAP[pick.ticker]?.isETF,
-              true,
-            );
-            Object.assign(updates, lot);
-            workingCohorts[pick.ticker] = lot[`holdingCohorts.${pick.ticker}`];
-          }
-
-          Object.assign(updates, grantedValueUpdate(grantedMarketValue));
+          // Drops are the biggest faucet on the site: shareGrantUpdates books
+          // their market value as granted so percent-return boards net it out,
+          // and opens a free lot per pick so the dividend clock starts now.
+          const grant = shareGrantUpdates(
+            freshUser.data()!,
+            picks.map((p) => ({ ticker: p.ticker, shares: p.shares, price: p.currentPrice })),
+          );
+          Object.assign(updates, grant.updates);
+          const grantedMarketValue = grant.grantedMarketValue;
 
           tx.update(freshUser.ref, updates);
           recordLedger(tx, {

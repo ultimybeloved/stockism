@@ -29,7 +29,9 @@ export default function GiveawayTierRow({ i, tier: t, count, field, mutedClass, 
           ? { kind, cosmeticId: SELLABLE[0]!.id }
           : kind === 'pin'
             ? { kind, collection: COLLECTIONS[0]!.id }
-            : { kind, amount: 50000 },
+            : kind === 'pirate'
+              ? { kind }
+              : { kind, amount: 50000 },
     });
 
   return (
@@ -73,6 +75,7 @@ export default function GiveawayTierRow({ i, tier: t, count, field, mutedClass, 
         <option value="cash">Cash</option>
         <option value="cosmetic">Cosmetic</option>
         <option value="pin">Random pin</option>
+        <option value="pirate">Pirate Token</option>
       </select>
       {t.prize.kind === 'cosmetic' ? (
         <select
@@ -100,6 +103,8 @@ export default function GiveawayTierRow({ i, tier: t, count, field, mutedClass, 
             </option>
           ))}
         </select>
+      ) : t.prize.kind === 'pirate' ? (
+        <span className={muted}>1 share of every stock</span>
       ) : (
         <input
           type="number"

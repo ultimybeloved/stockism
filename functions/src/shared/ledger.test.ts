@@ -34,7 +34,9 @@ const NO_LEDGER_NEEDED: Record<string, string> = {
 
 const CASH_WRITE =
   /\bcash\??\s*:(?!\s*(number|string|boolean|unknown)\b)\s*[^,\s]|\.cash\s*=[^=]|\bcash\s*=\s*FieldValue/;
-const BOOKS_LEDGER = /\brecordLedger\(|\baddLedgerEntry\(|\brecordTrade\(|\brecordEventTrade\(|\bchargeShop\(/;
+// payPrize / applyPrize (shared/prizes) book every prize they pay.
+const BOOKS_LEDGER =
+  /\brecordLedger\(|\baddLedgerEntry\(|\brecordTrade\(|\brecordEventTrade\(|\bchargeShop\(|\bpayPrize\(|\bapplyPrize\(/;
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

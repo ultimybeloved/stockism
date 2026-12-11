@@ -18,7 +18,9 @@ export type GiveawayPrize =
   | { kind: 'cosmetic'; cosmeticId: string }
   // One pin picked at random from a shop pin collection (src/crews.ts),
   // preferring one the winner doesn't own yet.
-  | { kind: 'pin'; collection: string };
+  | { kind: 'pin'; collection: string }
+  // One share of every tradeable stock and ETF (12 Days of Stockism, 2026-12).
+  | { kind: 'pirate' };
 
 export interface GiveawayTier {
   prize: GiveawayPrize;
@@ -55,7 +57,9 @@ export const prizeLabel = (prize: GiveawayPrize, nameOf: (id: string) => string 
       ? `${money(prize.amount)} cash`
       : prize.kind === 'pin'
         ? `a random ${nameOf(prize.collection) || prize.collection} pin`
-        : nameOf(prize.cosmeticId) || prize.cosmeticId;
+        : prize.kind === 'pirate'
+          ? 'a Pirate Token (1 share of every stock)'
+          : nameOf(prize.cosmeticId) || prize.cosmeticId;
 
 /** Total drawn winners across every tier (everyone tiers aren't drawn, so they don't count). */
 export const totalWinners = (tiers: readonly GiveawayTier[]) =>
@@ -91,9 +95,11 @@ export function tierProblem(
     if (t.skipTop !== undefined && (!Number.isInteger(t.skipTop) || t.skipTop < 0 || t.skipTop > 100))
       return `${n}: leaving out the top players takes a whole number from 0 to 100.`;
     const p = t.prize;
-    if (!p || !['credit', 'cash', 'cosmetic', 'pin'].includes(p.kind))
-      return `${n}: pick shop credit, cash, a cosmetic, or a random pin.`;
-    if (p.kind === 'cosmetic') {
+    if (!p || !['credit', 'cash', 'cosmetic', 'pin', 'pirate'].includes(p.kind))
+      return `${n}: pick shop credit, cash, a cosmetic, a random pin, or a Pirate Token.`;
+    if (p.kind === 'pirate') {
+      // Nothing to configure.
+    } else if (p.kind === 'cosmetic') {
       if (!isCosmetic(p.cosmeticId)) return `${n}: that cosmetic doesn't exist.`;
     } else if (p.kind === 'pin') {
       if (!isPinCollection(p.collection)) return `${n}: that pin collection doesn't exist.`;
@@ -110,14 +116,17 @@ export function tierProblem(
  * draw has not won yet (and is not in the leaderboard's top `skipTop`). A
  * tier with more winners than people left just gets everyone left. An
  * everyone tier pays the whole pool. `rankOf` gives an entrant's leaderboard
- * rank (null when unranked). `random` returns [0, 1); the server passes a
- * crypto source. Pure.
+ * rank (null when unranked). `weightOf` gives an entrant's number of entries
+ * (raffle tickets; 1 each when absent): more entries, better odds, still at
+ * most one win per draw. `random` returns [0, 1); the server passes a crypto
+ * source. Pure.
  */
 export function drawWinners<T>(
   pool: readonly T[],
   tiers: readonly GiveawayTier[],
   random: () => number,
   rankOf: (entrant: T) => number | null = () => null,
+  weightOf: (entrant: T) => number = () => 1,
 ): { tier: number; entrant: T }[] {
   const left = new Map<number, T[]>();
   const out: { tier: number; entrant: T }[] = [];
@@ -134,9 +143,18 @@ export function drawWinners<T>(
       return !t.skipTop || rank == null || rank > t.skipTop;
     };
     for (let k = 0; k < t.winners; k++) {
-      const candidates = remaining.filter(allowed);
+      const candidates = remaining.filter((e) => allowed(e) && weightOf(e) > 0);
       if (!candidates.length) break;
-      const pick = candidates[Math.floor(random() * candidates.length)]!;
+      const total = candidates.reduce((s, e) => s + weightOf(e), 0);
+      let roll = random() * total;
+      let pick: T = candidates[candidates.length - 1]!;
+      for (const e of candidates) {
+        roll -= weightOf(e);
+        if (roll < 0) {
+          pick = e;
+          break;
+        }
+      }
       remaining.splice(remaining.indexOf(pick), 1);
       out.push({ tier, entrant: pick });
     }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSession } from '../../../context/AppContext';
 import { SPLIT_FLAP_ID } from '../../../constants/cosmeticLayers';
 import { BULLBEAR_FRAME_ID, type CosmeticStyle, type CosmeticStyleKey } from '../../../rules/cosmetics';
-import { featuredPrice } from '../../../rules/shop';
+import { featuredPrice, NEVER_DISCOUNTED } from '../../../rules/shop';
+import { holidaySalePrice } from '../../../rules/holidayEvent';
 import { glowTwin, isPulsingGlow, type ShopEntry } from '../utils/shopCatalog';
 import type { Cosmetic, CosmeticType } from '../../../constants/cosmetics';
 import { DEFAULT_TICKER_COLORS } from '../../../constants/cosmeticsProfile';
@@ -77,7 +78,13 @@ export function useShopSelection({ featuredId, onTryOn, onTryPin, onPreviewStyle
   };
 
   const selectedIds = useMemo(() => new Set(Object.values(tried).flatMap((c) => (c ? [c.id] : []))), [tried]);
-  const salePriceOf = (c: Cosmetic) => (c.id === featuredId ? featuredPrice(c.price) : undefined);
+  // The featured discount, then the holiday Shop Sale Day on top: the same
+  // order the server charges in (purchaseCosmetic, then chargeShop).
+  const salePriceOf = (c: Cosmetic) => {
+    const base = c.id === featuredId ? featuredPrice(c.price) : c.price;
+    const price = holidaySalePrice(base, Date.now(), NEVER_DISCOUNTED.includes(c.id));
+    return price !== c.price ? price : undefined;
+  };
 
   return {
     active,

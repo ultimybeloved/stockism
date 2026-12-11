@@ -22,7 +22,8 @@ import { useSeenFlag } from '../../../shared/hooks/useSeenFlag';
 import { useShopDrop } from '../hooks/useShopDrop';
 import NewBadge from '../../../shared/components/NewBadge';
 import { SHOP_DROP_ID } from '../../../constants/cosmetics';
-import { shopBudget, splitShopPayment } from '../../../rules/shop';
+import { NEVER_DISCOUNTED, shopBudget, splitShopPayment } from '../../../rules/shop';
+import { holidaySalePrice } from '../../../rules/holidayEvent';
 
 /** The purchase waiting on the confirm dialog. */
 export type PendingPurchase =
@@ -76,6 +77,18 @@ const PinShopModal = ({
   const [, markCustomizeSeen] = useSeenFlag(`customize:${SHOP_DROP_ID}`);
   useEffect(markCustomizeSeen, [markCustomizeSeen]);
   const [confirmPurchase, setConfirmPurchase] = useState<PendingPurchase | null>(null);
+  // Cosmetic prices arrive with every discount applied (useShopSelection); the
+  // rest arrive at list price, so the holiday sale comes off here, the same
+  // way the server's chargeShop takes it off.
+  const requestPurchase = (p: PendingPurchase) =>
+    setConfirmPurchase(
+      p.type === 'cosmetic'
+        ? p
+        : {
+            ...p,
+            price: holidaySalePrice(p.price, Date.now(), p.type === 'pin' && NEVER_DISCOUNTED.includes(p.item.id)),
+          },
+    );
   const [purchasing, setPurchasing] = useState(false);
   const [gift, setGift] = useState<GiftTarget | null>(null);
   const [tryOn, setTryOn] = useState<Cosmetic[] | null>(null); // shop cosmetics being previewed on the row
@@ -182,7 +195,7 @@ const PinShopModal = ({
             budget={budget}
             onEquipCosmetic={onEquipCosmetic}
             onSetCosmeticStyle={onSetCosmeticStyle}
-            onRequestPurchase={setConfirmPurchase}
+            onRequestPurchase={requestPurchase}
             onPinAction={onPurchase}
             onRequestGift={(cosmetic, price) =>
               setGift({ kind: 'cosmetic', id: cosmetic.id, name: cosmetic.name, price })
@@ -205,7 +218,7 @@ const PinShopModal = ({
             <div className="space-y-6">
               <ShopDeals
                 budget={budget}
-                onRequestPurchase={setConfirmPurchase}
+                onRequestPurchase={requestPurchase}
                 onRequestGift={setGift}
                 onTryOn={setTryOn}
               />
