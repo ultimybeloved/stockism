@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   getDynamicPrices,
   getMaxShares,
+  lockedSharesOf,
   getCumulativeVolume,
   tradeBlockMessage,
   dailyImpactLeft,
@@ -243,5 +244,19 @@ describe('trade blocks shown before the order is sent', () => {
     };
     expect(tradeBlockMessage(used, 'TEST', 'buy', PRICE, { now })).toMatch(/used today's limit/);
     expect(tradeBlockMessage(used, 'TEST', 'buy', PRICE, { now, limit: true })).toBeNull();
+  });
+});
+
+describe('lockedSharesOf', () => {
+  const now = 1_000_000;
+  it('counts only locks that are still running', () => {
+    const user = {
+      ipoLockup: { POLR: { shares: 150, until: now - 1 } },
+      marginLockup: { POLR: { shares: 3, until: now + 1 }, YADV: { shares: 165, until: now - 5 } },
+    };
+    expect(lockedSharesOf(user, 'POLR', now)).toBe(3);
+    expect(lockedSharesOf(user, 'YADV', now)).toBe(0);
+    expect(lockedSharesOf(user, 'GAP', now)).toBe(0);
+    expect(lockedSharesOf(null, 'POLR', now)).toBe(0);
   });
 });

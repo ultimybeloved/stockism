@@ -1,6 +1,7 @@
 // Player file, holdings tab: every stock and short at live prices, open
 // orders, price alerts and long-term market positions.
 import { sharesOf } from '../../../../utils/holdings';
+import { lockedSharesOf } from '../../../../utils/tradeLimits';
 import { money, money2, pct, signedMoney, utc } from '../../utils/termFormat';
 import { Empty, Panel, Tag } from '../shell/ui';
 import { signClass, t } from '../shell/terminal';
@@ -39,8 +40,8 @@ const RowsTable = ({ rows, cols }: { rows: Row[]; cols: [string, (r: Row) => str
 
 const PlayerHoldings = ({ file, prices }: { file: PlayerFileResponse; prices: PriceMap }) => {
   const u = file.user;
-  const locked = (ticker: string) =>
-    (Number(u.ipoLockup?.[ticker]?.shares) || 0) + (Number(u.marginLockup?.[ticker]?.shares) || 0);
+  // Only locks still running. Expired lock records stay on the user doc.
+  const locked = (ticker: string) => lockedSharesOf(u, ticker);
 
   const longs = Object.entries(u.holdings || {})
     .map(([ticker, h]) => {

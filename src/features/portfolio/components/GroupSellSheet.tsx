@@ -11,6 +11,7 @@ import { useSession, useMarket } from '../../../context/AppContext';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
 import { getMarketClosedState } from '../../../utils/marketHours';
+import { lockedSharesOf } from '../../../utils/tradeLimits';
 import { CREWS } from '../../../crews';
 import { DIVIDEND_TIER_META, formatShares } from '../utils/shared';
 import { useGroupSell } from '../hooks/useGroupSell';
@@ -45,9 +46,8 @@ const GroupSellSheet = ({ items, onClose }: GroupSellSheetProps) => {
   const now = Date.now();
 
   // What can be sold of each holding right now: locked shares stay behind.
-  const lock = (l?: { shares?: number; until?: number }) => (l && now < (l.until || 0) ? l.shares || 0 : 0);
   const rows = items.map((item) => {
-    const locked = lock(userData?.ipoLockup?.[item.ticker]) + lock(userData?.marginLockup?.[item.ticker]);
+    const locked = lockedSharesOf(userData, item.ticker, now);
     const sellable = Math.max(0, item.shares - locked);
     const paused = now < (marketData?.haltedTickers?.[item.ticker]?.resumeAt ?? 0);
     return { item, locked, sellable, paused, value: sellable * item.currentPrice };

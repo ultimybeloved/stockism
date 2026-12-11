@@ -191,10 +191,7 @@ const maxSharesForAction = ({
   if (action === 'sell') {
     if (getTradeCount(userData, ticker, 'sell') >= MAX_TRADES_PER_TICKER_24H) return 0;
     // Locked shares (IPO / margin holds) aren't sellable; mirror the server.
-    const lockNow = Date.now();
-    const lockedOf = (lock: ShareLock | undefined) => (lock && lockNow < (lock.until || 0) ? lock.shares || 0 : 0);
-    const lockedSell = lockedOf(userData?.ipoLockup?.[ticker]) + lockedOf(userData?.marginLockup?.[ticker]);
-    return Math.max(0, (holdings || 0) - lockedSell);
+    return Math.max(0, (holdings || 0) - lockedSharesOf(userData, ticker));
   }
   if (action === 'short') {
     if (getTradeCount(userData, ticker, 'short') >= MAX_TRADES_PER_TICKER_24H) return 0;
@@ -339,4 +336,19 @@ export const formatShares = (n: number | null | undefined): string => {
   if (Math.abs(n) < 0.01) return String(Math.round(n * 1e6) / 1e6);
   const rounded = Math.round(n * 100) / 100;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+};
+
+/**
+ * Shares of `ticker` the player can't sell right now (IPO and margin holds).
+ * Client mirror of the server's lockedShares (functions/src/shared/cohorts.ts).
+ * A lock record stays on the user doc after it expires, so the `until` check
+ * is what makes it count; reading `shares` alone shows long-dead locks.
+ */
+export const lockedSharesOf = (
+  userData: Pick<UserData, 'ipoLockup' | 'marginLockup'> | null | undefined,
+  ticker: string,
+  now = Date.now(),
+): number => {
+  const active = (lock: ShareLock | undefined) => (lock && now < (lock.until || 0) ? lock.shares || 0 : 0);
+  return active(userData?.ipoLockup?.[ticker]) + active(userData?.marginLockup?.[ticker]);
 };
