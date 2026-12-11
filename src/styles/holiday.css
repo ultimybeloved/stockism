@@ -125,6 +125,12 @@ html.dark .hd-door {
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
+/* Desktop shows all 12 doors in one row, so the tiles are narrower. */
+@media (min-width: 1024px) {
+  .hd-num {
+    font-size: 26px;
+  }
+}
 .hd-flap-l .hd-num {
   left: 100%;
 }

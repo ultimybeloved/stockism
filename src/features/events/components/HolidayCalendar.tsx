@@ -31,7 +31,7 @@ export default function HolidayCalendar() {
           <span className={mutedClass}>raffle {h.tickets === 1 ? 'ticket' : 'tickets'}</span>
         </p>
       </div>
-      <div className="grid grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3">
+      <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-2 sm:gap-3 lg:gap-2">
         {h.doors.map((d) => (
           <HolidayDoor key={d.day} door={d} busy={h.opening !== null} onOpen={h.open} />
         ))}
