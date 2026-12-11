@@ -21,7 +21,7 @@ export interface ShopCharge {
 export const chargeShop = (
   tx: admin.firestore.Transaction,
   uid: string,
-  user: { cash?: number; shopCredit?: number },
+  user: { cash?: number; shopCredit?: number; holiday2026?: { opened?: Record<string, unknown> } },
   listPrice: number,
   entry: { type: string; ref?: string | null; detail?: Record<string, unknown> | null },
 ): ShopCharge => {
@@ -29,7 +29,12 @@ export const chargeShop = (
   if (typeof listPrice !== 'number' || !Number.isFinite(listPrice) || listPrice < 0) {
     throw new functions.https.HttpsError('invalid-argument', 'Invalid item.');
   }
-  const price = holidaySalePrice(listPrice, Date.now(), NEVER_DISCOUNTED.includes(entry.ref || ''));
+  const price = holidaySalePrice(
+    listPrice,
+    user.holiday2026?.opened,
+    Date.now(),
+    NEVER_DISCOUNTED.includes(entry.ref || ''),
+  );
   const cash = user.cash || 0;
   const credit = Math.max(0, user.shopCredit || 0);
   if (cash + credit < price) {

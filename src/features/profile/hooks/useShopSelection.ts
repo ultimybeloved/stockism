@@ -82,7 +82,7 @@ export function useShopSelection({ featuredId, onTryOn, onTryPin, onPreviewStyle
   // order the server charges in (purchaseCosmetic, then chargeShop).
   const salePriceOf = (c: Cosmetic) => {
     const base = c.id === featuredId ? featuredPrice(c.price) : c.price;
-    const price = holidaySalePrice(base, Date.now(), NEVER_DISCOUNTED.includes(c.id));
+    const price = holidaySalePrice(base, userData?.holiday2026?.opened, Date.now(), NEVER_DISCOUNTED.includes(c.id));
     return price !== c.price ? price : undefined;
   };
 

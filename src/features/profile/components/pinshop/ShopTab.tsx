@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COSMETICS } from '../../../../constants/cosmetics';
 import { themeClasses } from '../../../../utils/theme';
-import { formatCurrency } from '../../../../utils/formatters';
+import { formatCurrency, formatUTCDateTime } from '../../../../utils/formatters';
 import { useSession } from '../../../../context/AppContext';
 import { featuredPrice } from '../../../../rules/shop';
-import { HOLIDAY_SALE_DISCOUNT, holidaySaleActive } from '../../../../rules/holidayEvent';
+import { HOLIDAY_SALE_DISCOUNT, holidaySaleActive, holidaySaleEndsAt } from '../../../../rules/holidayEvent';
 import { searchShop, shopItems, shopPinSections, shopPins, type ShopCategory } from '../../utils/shopCatalog';
 import { styleKeyOf, useShopSelection } from '../../hooks/useShopSelection';
 import { useShopDrop } from '../../hooks/useShopDrop';
@@ -172,11 +172,12 @@ const ShopTab = ({
           query ? 'mt-2.5 rounded-t-md' : 'border-t-0'
         } ${bar ? '' : 'mb-4 rounded-b-md'}`}
       >
-        {holidaySaleActive() && (
+        {holidaySaleActive(userData?.holiday2026?.opened) && (
           <div className="mt-3 w-full rounded-md border border-red-400/60 px-3 py-2 text-xs light:bg-red-50 dark:bg-red-500/5">
             <span className="font-semibold text-red-500">Shop Sale Day: </span>
             <span className={textClass}>
-              {Math.round(HOLIDAY_SALE_DISCOUNT * 100)}% off everything in the shop until 00:00 UTC.
+              {Math.round(HOLIDAY_SALE_DISCOUNT * 100)}% off everything in the shop until{' '}
+              {formatUTCDateTime(holidaySaleEndsAt(userData?.holiday2026?.opened) ?? 0)}.
             </span>
           </div>
         )}

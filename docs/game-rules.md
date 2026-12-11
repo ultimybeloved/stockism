@@ -152,7 +152,7 @@ A Christmas advent calendar on the home page (src/rules/holidayEvent.ts, functio
 | 5 | 3 extra raffle tickets |
 | 6 | A Christmas pin |
 | 7 | $10,000 cash |
-| 8 | Shop Sale Day (35% off) and $10,000 shop credit |
+| 8 | Shop Sale Day (35% off for 24 hours, for the opener) and $10,000 shop credit |
 | 9 | A jackpot daily drop roll |
 | 10 | 5 extra raffle tickets |
 | 11 | A Christmas cosmetic |
@@ -162,7 +162,7 @@ Drop rolls use the daily drop tables (with its GAP, SHNG, and KTAE cap) and neve
 
 - **Raffle tickets.** Every door is 1 ticket, plus any extra tickets it pays. The raffle draws by itself at 2026-12-26 00:00 UTC (`holidayRaffleDraw`), in the app, with no Discord entry needed: one ticket is one chance. Draw 1: a Pirate Token, a one-of-one cosmetic (never sold), 2 x $150,000, 3 x $100,000, and 5 x $50,000 shop credit. Draw 2: 2 x $75,000 cash (skips the top 10) and 3 x $25,000 cash. Nobody wins twice in one draw. Banned accounts, bots, and accounts behind the Discord wall are left out. Paid once even if the job reruns (ledger type `holiday_raffle`); winners get a bell notification and a DM if linked, and the winners post in Discord.
 - **Pirate Token.** Every door has a 1% chance to add one: 1 share of every launched stock and ETF at no cost, as free shares (dividend loyalty starts that day). The bot posts the find in Discord.
-- **Shop Sale Day.** All of day 8 (2026-12-21 UTC), everything in the shop (cosmetics, pins, bundles, and perks) costs 35% less, stacked after any featured discount; Gold and Comet frames keep their price. The server charges the sale price (`chargeShop`).
+- **Shop Sale Day.** Opening door 8 gives that player 35% off everything in the shop (cosmetics, pins, bundles, perks, and gifts they buy) for 24 hours from the moment they open it, so a door opened on catch-up still gets its full day (`holidaySaleEndsAt`, from `holiday2026.opened.8`). Players who haven't opened it pay full price. Kept out of the announcement as a surprise (Darth YG). The discount stacks after any featured discount; Gold and Comet frames keep their price. The server charges the sale price (`chargeShop`).
 
 ### Discord
 

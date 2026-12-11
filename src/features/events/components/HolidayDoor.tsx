@@ -10,7 +10,7 @@ const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 /** The reward in a few words for the inside of the door. */
 const insideText = (door: DoorView) => {
-  const paid = door.result?.paid.filter((p) => p.kind !== 'sale') || [];
+  const paid = door.result?.paid || [];
   if (!paid.length) return door.title;
   return paid
     .map((p) => (p.picks ? `${p.label}: ${p.picks.map((x) => `${x.shares} ${x.ticker}`).join(', ')}` : p.label))

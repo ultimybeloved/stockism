@@ -86,7 +86,12 @@ const PinShopModal = ({
         ? p
         : {
             ...p,
-            price: holidaySalePrice(p.price, Date.now(), p.type === 'pin' && NEVER_DISCOUNTED.includes(p.item.id)),
+            price: holidaySalePrice(
+              p.price,
+              userData?.holiday2026?.opened,
+              Date.now(),
+              p.type === 'pin' && NEVER_DISCOUNTED.includes(p.item.id),
+            ),
           },
     );
   const [purchasing, setPurchasing] = useState(false);

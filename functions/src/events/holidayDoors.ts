@@ -28,6 +28,7 @@ import {
   HOLIDAY_ART_FALLBACK_CREDIT,
   HOLIDAY_DOORS,
   HOLIDAY_PIRATE_CHANCE,
+  HOLIDAY_SALE_DISCOUNT,
 } from '../shared/rules/holidayEvent';
 import type { GiveawayPrize } from '../shared/rules/giveaways';
 import { rollDailyStock } from '../discord/dailyDropRoll';
@@ -145,7 +146,7 @@ export async function openDoor(uid: string, day: number, now: number) {
         const p: GiveawayPrize = ready ? reward : { kind: 'credit', amount: HOLIDAY_ART_FALLBACK_CREDIT };
         paid.push({ kind: p.kind, label: prize(p) });
       } else if (reward.kind === 'sale') {
-        paid.push({ kind: 'sale', label: 'Shop Sale Day' });
+        paid.push({ kind: 'sale', label: `${Math.round(HOLIDAY_SALE_DISCOUNT * 100)}% off the shop for 24 hours` });
       }
       // 'tickets' rewards are counted by doorTickets below.
     }

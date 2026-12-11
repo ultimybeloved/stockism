@@ -27,9 +27,14 @@ export const HOLIDAY_BASE_TICKETS = 1;
 /** The raffle draws when the event closes, so door 12's tickets count. */
 export const HOLIDAY_RAFFLE_AT = HOLIDAY_END;
 
-/** Shop Sale Day: this much off everything in the shop for that UTC day. */
+/**
+ * Shop Sale Day: opening door 8 takes this much off everything in the shop for
+ * that player, for 24 hours from the moment they open it (so a door opened on
+ * catch-up still gets its full day). Players who haven't opened it pay full price.
+ */
 export const HOLIDAY_SALE_DISCOUNT = 0.35;
 export const HOLIDAY_SALE_DAY = 8;
+export const HOLIDAY_SALE_MS = 24 * 60 * 60 * 1000;
 
 // Seasonal art. A door whose pin collection or cosmetic doesn't exist yet pays
 // HOLIDAY_ART_FALLBACK_CREDIT instead, so the art can land mid-event.
@@ -115,15 +120,28 @@ export const canOpenDoor = (day: number, opened: Record<string, unknown> | null 
 export const doorTickets = (door: HolidayDoor) =>
   HOLIDAY_BASE_TICKETS + door.rewards.reduce((s, r) => s + (r.kind === 'tickets' ? r.amount : 0), 0);
 
-/** Whether the shop sale is running at this time. */
-export const holidaySaleActive = (now: number = Date.now()) => holidayDay(now) === HOLIDAY_SALE_DAY;
+/** When this player's sale ends: 24 hours after they opened door 8, or null if they haven't. */
+export const holidaySaleEndsAt = (opened: Record<string, unknown> | null | undefined) => {
+  const at = opened?.[HOLIDAY_SALE_DAY];
+  return typeof at === 'number' && Number.isFinite(at) ? at + HOLIDAY_SALE_MS : null;
+};
+
+/** Whether this player's shop sale is running at this time. */
+export const holidaySaleActive = (opened: Record<string, unknown> | null | undefined, now: number = Date.now()) => {
+  const end = holidaySaleEndsAt(opened);
+  return end !== null && now < end;
+};
 
 /**
- * A shop price with the holiday sale taken off, if it's running. Items the
- * shop never discounts (`neverDiscounted`) keep their price. Whole dollars.
+ * A shop price with this player's holiday sale taken off, if it's running.
+ * Items the shop never discounts (`neverDiscounted`) keep their price. Whole dollars.
  */
-export const holidaySalePrice = (price: number, now: number = Date.now(), neverDiscounted = false) =>
-  holidaySaleActive(now) && !neverDiscounted ? Math.round(price * (1 - HOLIDAY_SALE_DISCOUNT)) : price;
+export const holidaySalePrice = (
+  price: number,
+  opened: Record<string, unknown> | null | undefined,
+  now: number = Date.now(),
+  neverDiscounted = false,
+) => (holidaySaleActive(opened, now) && !neverDiscounted ? Math.round(price * (1 - HOLIDAY_SALE_DISCOUNT)) : price);
 
 // The raffle: the Thanksgiving shape, scaled up, plus a Pirate Token and the
 // one-of-one cosmetic. Draw 1 first, nobody wins twice within a draw.

@@ -25,6 +25,8 @@ const { openDoor } =
   require('../../functions/src/events/holidayDoors') as typeof import('../../functions/src/events/holidayDoors');
 const { runHolidayRaffle } =
   require('../../functions/src/events/holidayRaffle') as typeof import('../../functions/src/events/holidayRaffle');
+const { chargeShop } =
+  require('../../functions/src/shared/shopPayment') as typeof import('../../functions/src/shared/shopPayment');
 const { HOLIDAY_START, HOLIDAY_END } =
   require('../../functions/src/shared/rules/holidayEvent') as typeof import('../../functions/src/shared/rules/holidayEvent');
 
@@ -103,6 +105,21 @@ async function main() {
   u = await user('h1');
   check('door 5 pays 1 + 3 tickets', u.holiday2026.tickets === 1 + 1 + 1 + 1 + 4 + 1, u.holiday2026.tickets);
   check('door 8 pays $10,000 credit', u.shopCredit === 10000, u.shopCredit);
+  // The sale is only for players who opened door 8 (a dry charge, rolled back).
+  const charged = async (uid: string) => {
+    let paid = 0;
+    await db
+      .runTransaction(async (tx: Loose) => {
+        const doc = (await tx.get(db.collection('users').doc(uid))).data();
+        const r = chargeShop(tx, uid, { ...doc, cash: 1e6 }, 10000, { type: 'pin_purchase', ref: 'xm26_present' });
+        paid = r.paid.cash + r.paid.credit;
+        throw new Error('rollback');
+      })
+      .catch(() => {});
+    return paid;
+  };
+  check('door 8 opens 35% off the shop for its opener', (await charged('h1')) === 6500);
+  check('players who didn’t open door 8 pay full price', (await charged('h_banned')) === 10000);
 
   // ── Day 9: jackpot drop ──
   at(9);

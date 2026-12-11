@@ -6,6 +6,7 @@ import {
   holidayDay,
   holidaySaleActive,
   holidaySalePrice,
+  HOLIDAY_SALE_MS,
   HOLIDAY_DOORS,
   HOLIDAY_END,
   HOLIDAY_START,
@@ -68,11 +69,17 @@ describe('12 Days of Stockism calendar', () => {
   });
 
   it('takes 35% off only on Shop Sale Day, and never off never-discounted items', () => {
-    expect(holidaySaleActive(onDay(7))).toBe(false);
-    expect(holidaySaleActive(onDay(8, 0))).toBe(true);
-    expect(holidaySaleActive(onDay(9, 0))).toBe(false);
-    expect(holidaySalePrice(10_000, onDay(8))).toBe(6_500);
-    expect(holidaySalePrice(10_000, onDay(7))).toBe(10_000);
-    expect(holidaySalePrice(10_000, onDay(8), true)).toBe(10_000);
+    // Only for a player who opened door 8, for 24 hours from opening it.
+    const openedAt = onDay(9, 15);
+    const opened = { 7: onDay(7), 8: openedAt };
+    expect(holidaySaleActive({ 7: onDay(7) }, onDay(8))).toBe(false);
+    expect(holidaySaleActive(undefined, onDay(8))).toBe(false);
+    expect(holidaySaleActive(opened, openedAt)).toBe(true);
+    expect(holidaySaleActive(opened, openedAt + HOLIDAY_SALE_MS - 1)).toBe(true);
+    expect(holidaySaleActive(opened, openedAt + HOLIDAY_SALE_MS)).toBe(false);
+    expect(holidaySalePrice(10_000, opened, openedAt + 1000)).toBe(6_500);
+    expect(holidaySalePrice(10_000, {}, openedAt + 1000)).toBe(10_000);
+    expect(holidaySalePrice(10_000, opened, openedAt + 1000, true)).toBe(10_000);
+    expect(holidaySalePrice(10_000, { 8: 'junk' }, openedAt + 1000)).toBe(10_000);
   });
 });
