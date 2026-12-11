@@ -34,7 +34,7 @@ export const HOLIDAY_SALE_DAY = 8;
 // Seasonal art. A door whose pin collection or cosmetic doesn't exist yet pays
 // HOLIDAY_ART_FALLBACK_CREDIT instead, so the art can land mid-event.
 export const HOLIDAY_PIN_COLLECTION = 'christmas_2026';
-export const HOLIDAY_COSMETIC_ID = 'bg_christmas_2026';
+export const HOLIDAY_COSMETIC_ID = 'backdrop_christmas_2026';
 export const HOLIDAY_ART_FALLBACK_CREDIT = 10_000;
 
 export type DoorReward =

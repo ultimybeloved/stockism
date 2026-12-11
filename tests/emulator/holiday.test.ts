@@ -114,6 +114,12 @@ async function main() {
   check('the drop opens a free dividend lot', Object.keys(u.holdingCohorts || {}).length > 0);
   check('opened doors are recorded', Object.keys(u.holiday2026.opened).sort().join(',') === '1,4,5,6,7,8,9');
 
+  // ── Day 11: the Christmas Eve backdrop ──
+  at(11);
+  await open('h1', 11);
+  u = await user('h1');
+  check('door 11 pays the Christmas Eve backdrop', (u.ownedCosmetics || []).includes('backdrop_christmas_2026'));
+
   // ── The raffle ──
   fakeNow = HOLIDAY_END - 1000;
   check('the raffle doesn’t draw early', (await runHolidayRaffle(fakeNow)) === null);

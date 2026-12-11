@@ -158,7 +158,7 @@ A Christmas advent calendar on the home page (src/rules/holidayEvent.ts, functio
 | 11 | A Christmas cosmetic |
 | 12 | $25,000 cash and 5 extra raffle tickets |
 
-Drop rolls use the daily drop tables (with its GAP, SHNG, and KTAE cap) and never move prices. A pin or cosmetic whose art isn't in the shop yet pays $10,000 shop credit instead.
+Drop rolls use the daily drop tables (with its GAP, SHNG, and KTAE cap) and never move prices. Day 11's cosmetic is the Christmas Eve row backdrop (snow on the pines under a string of lights; earned only, booked at $30,000). The raffle's one-of-one is the North Star row frame (a red, gold, and green ribbon under a gold star; earned only, booked at $250,000). Art: src/styles/holidayCosmetics.css. A pin or cosmetic missing from the catalog would pay $10,000 shop credit instead.
 
 - **Raffle tickets.** Every door is 1 ticket, plus any extra tickets it pays. The raffle draws by itself at 2026-12-26 00:00 UTC (`holidayRaffleDraw`), in the app, with no Discord entry needed: one ticket is one chance. Draw 1: a Pirate Token, a one-of-one cosmetic (never sold), 2 x $150,000, 3 x $100,000, and 5 x $50,000 shop credit. Draw 2: 2 x $75,000 cash (skips the top 10) and 3 x $25,000 cash. Nobody wins twice in one draw. Banned accounts, bots, and accounts behind the Discord wall are left out. Paid once even if the job reruns (ledger type `holiday_raffle`); winners get a bell notification and a DM if linked, and the winners post in Discord.
 - **Pirate Token.** Every door has a 1% chance to add one: 1 share of every launched stock and ETF at no cost, as free shares (dividend loyalty starts that day). The bot posts the find in Discord.

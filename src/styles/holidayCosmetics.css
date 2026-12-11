@@ -1,0 +1,166 @@
+/* 12 Days of Stockism 2026 cosmetics. Earned only, never sold.
+   - Christmas Eve (backdrop, door 11): a winter night with slow snow, a stand
+     of pines in the gap between the name and the value, a snowy drift along
+     the bottom, and a string of lights whose bulbs hold, then dim one group at
+     a time. Markup: FX_MARKUP.xmas.
+   - North Star (frame, the raffle's one-of-one): a red, gold, and green ribbon
+     ring that drifts slowly, with a gold star on the top-left that rests, then
+     flares now and then.
+   Reduced motion stills both (effects.css for the backdrop, index.css for
+   frames). */
+
+/* ---------- Christmas Eve ---------- */
+.cos-bd-xmas > .cos-bd {
+  background: radial-gradient(ellipse at 80% 120%, #1d4a73, transparent 70%), linear-gradient(180deg, #0a1a33, #12304f);
+}
+.cos-bd-xmas .fl {
+  top: -4px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  opacity: 0.75;
+  animation: cosXmasSnow var(--t) linear infinite;
+  animation-delay: var(--d);
+}
+.cos-bd-xmas .fl.big {
+  width: 3px;
+  height: 3px;
+  opacity: 0.9;
+}
+@keyframes cosXmasSnow {
+  to {
+    transform: translate(var(--w), 84px);
+  }
+}
+.cos-bd-xmas .wire {
+  top: 3px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #33415580;
+}
+.cos-bd-xmas .bulb {
+  width: 4px;
+  height: 5px;
+  border-radius: 45% 45% 50% 50%;
+  background: var(--c);
+  box-shadow: 0 0 6px 1px var(--c);
+  animation: cosXmasBulb 6s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+@keyframes cosXmasBulb {
+  0%,
+  70%,
+  100% {
+    opacity: 1;
+  }
+  78%,
+  88% {
+    opacity: 0.25;
+    box-shadow: none;
+  }
+}
+.cos-bd-xmas .pine {
+  bottom: 4px;
+  height: var(--h);
+  width: calc(var(--h) * 0.72);
+  background:
+    linear-gradient(
+      180deg,
+      #e2e8f0 0 8%,
+      transparent 8% 34%,
+      #e2e8f0cc 34% 39%,
+      transparent 39% 62%,
+      #e2e8f0aa 62% 66%,
+      transparent 66%
+    ),
+    #0f3d2c;
+  clip-path: polygon(
+    50% 0,
+    70% 34%,
+    62% 34%,
+    84% 62%,
+    74% 62%,
+    100% 90%,
+    56% 90%,
+    56% 100%,
+    44% 100%,
+    44% 90%,
+    0 90%,
+    26% 62%,
+    16% 62%,
+    38% 34%,
+    30% 34%
+  );
+}
+.cos-bd-xmas .pine.far {
+  background: linear-gradient(180deg, #cbd5e1aa 0 8%, transparent 8% 34%, #cbd5e180 34% 39%, transparent 39%), #123b33;
+  opacity: 0.75;
+}
+.cos-bd-xmas .drift {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background:
+    radial-gradient(ellipse 16% 80% at 10% 100%, #e2e8f0 96%, transparent 100%),
+    radial-gradient(ellipse 20% 70% at 40% 100%, #e2e8f0 96%, transparent 100%),
+    radial-gradient(ellipse 14% 100% at 59% 100%, #e2e8f0 96%, transparent 100%),
+    radial-gradient(ellipse 24% 80% at 88% 100%, #e2e8f0 96%, transparent 100%),
+    linear-gradient(transparent 70%, #e2e8f0 70%);
+  opacity: 0.85;
+}
+/* A phone row: fewer flakes and only the near pines. */
+@container (max-width: 460px) {
+  .cos-bd-xmas .fl:nth-of-type(2n),
+  .cos-bd-xmas .pine.far {
+    display: none;
+  }
+  .cos-bd-xmas .pine {
+    margin-left: -4%;
+    opacity: 0.8;
+  }
+}
+
+/* ---------- North Star ---------- */
+.cos-frame-northstar::before {
+  background-image: linear-gradient(
+    90deg,
+    #991b1b,
+    #ef4444,
+    #fbbf24,
+    #fff7d6,
+    #fbbf24,
+    #15803d,
+    #22c55e,
+    #15803d,
+    #fbbf24,
+    #fff7d6,
+    #fbbf24,
+    #ef4444,
+    #991b1b
+  );
+  background-size: 200% 100%;
+  animation: cosBgMove 16s linear infinite;
+}
+.cos-frame-northstar::after {
+  box-shadow:
+    var(--cos-frame-outer, 0 0 #0000),
+    inset 0 0 14px #fbbf2433;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z' fill='%23fbbf24' stroke='%2392400e' stroke-width='0.9' stroke-linejoin='round'/%3E%3Ccircle cx='10' cy='10' r='1.6' fill='%23fff'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 17px 17px;
+  background-position: 9px 1px;
+  animation: cosNorthStar 7s ease-in-out infinite;
+}
+@keyframes cosNorthStar {
+  0%,
+  76%,
+  100% {
+    filter: drop-shadow(0 0 1px #fbbf2480);
+  }
+  84% {
+    filter: drop-shadow(0 0 5px #fde68a) brightness(1.25);
+  }
+}

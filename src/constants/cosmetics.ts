@@ -467,6 +467,32 @@ export const COSMETICS: Cosmetic[] = [
     earned: true,
   },
 
+  // 12 Days of Stockism 2026 (src/rules/holidayEvent.ts): door 11, and the
+  // raffle's one-of-one. Earned only. Art in src/styles/holidayCosmetics.css.
+  {
+    id: 'backdrop_christmas_2026',
+    name: 'Christmas Eve',
+    type: 'rowBackdrop',
+    color: '#143559',
+    price: 30000,
+    rarity: 'rare',
+    effectClass: 'cos-bd-xmas',
+    description: 'Snow falling on the pines under a string of lights. From 12 Days of Stockism 2026.',
+    earned: true,
+  },
+  {
+    id: 'frame_christmas_2026_one',
+    name: 'North Star',
+    type: 'rowFrame',
+    color: '#FBBF24',
+    price: 250000,
+    rarity: 'legendary',
+    effectClass: 'cos-frame cos-frame-northstar',
+    description:
+      'One of one. A red, gold, and green ribbon under a guiding star. Won in the 12 Days of Stockism 2026 raffle.',
+    earned: true,
+  },
+
   // Animated glows — one pulsing variant per standard glow color
   {
     id: 'glow_pulse_gold',

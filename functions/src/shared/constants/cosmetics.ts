@@ -56,6 +56,8 @@ export const COSMETIC_CATALOG: Record<string, CatalogEntry> = {
   frame_p1_gold: { type: 'rowFrame', price: 60000, name: 'Preseason Gold', earned: true },
   frame_p1_platinum: { type: 'rowFrame', price: 100000, name: 'Preseason Platinum', earned: true },
   frame_p1_diamond: { type: 'rowFrame', price: 200000, name: 'Preseason Diamond', earned: true },
+  backdrop_christmas_2026: { type: 'rowBackdrop', price: 30000, name: 'Christmas Eve', earned: true },
+  frame_christmas_2026_one: { type: 'rowFrame', price: 250000, name: 'North Star', earned: true },
   glow_pulse_gold: { type: 'rowGlow', price: 10000, name: 'Pulsing Gold' },
   glow_pulse_crimson: { type: 'rowGlow', price: 10000, name: 'Pulsing Crimson' },
   glow_pulse_neon: { type: 'rowGlow', price: 10000, name: 'Pulsing Neon' },

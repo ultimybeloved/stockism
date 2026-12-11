@@ -35,6 +35,7 @@ export const BACKDROP_LAYERS: Record<string, string> = {
   backdrop_stars: 'stars',
   backdrop_rooftop: '',
   backdrop_fightnight: 'fightnight',
+  backdrop_christmas_2026: 'xmas',
 };
 
 export const SPLIT_FLAP_ID = 'name_splitflap';
