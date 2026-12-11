@@ -1,5 +1,6 @@
 // Draws the limited-time seasonal shop pins (20x20 pixel art) into
 // public/pins/shop/. Original artwork. Run: node scripts/pixel-shop-seasonal.cjs
+// Thanksgiving 2026 (tg26_*) and Christmas 2026 (xm26_*).
 // The pins themselves (names, prices, sale window) live in src/crews.ts.
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +22,11 @@ const SEASON_PAL = {
   L: '#c9732b', // pumpkin dark
   e: '#e8e2cf', // cream shade
   o: '#fb9d4b', // pie top, pumpkin middle
+  i: '#dfe9f5', // snow shade
+  j: '#b0703c', // gingerbread
+  J: '#7a4524', // gingerbread shadow
+  u: '#ffe38a', // gold shine
+  w: '#1f6b3f', // pine
 };
 
 // Fill every cell inside a tapered capsule from A to B (radius ra -> rb).
@@ -176,6 +182,111 @@ const pins = {
       }
     }
     rect(9, 18, 10, 18, 'G');
+  },
+
+  // Christmas 2026: a striped candy cane, hook to the right.
+  xm26_candycane: ({ px }) => {
+    const stripe = (x, y) => ((x + y) % 4 < 2 ? 'R' : 'W');
+    for (let y = 0; y < 20; y++)
+      for (let x = 0; x < 20; x++) {
+        const cx = x + 0.5;
+        const cy = y + 0.5;
+        const shaft = cx >= 6 && cx <= 9 && cy >= 7 && cy <= 18;
+        const r = Math.hypot(cx - 10.5, cy - 7);
+        const hook = cy <= 7 && r >= 1.6 && r <= 4.6;
+        const tip = cx >= 12 && cx <= 15 && cy > 7 && cy <= 9;
+        if (shaft || hook || tip) px(x, y, stripe(x, y));
+      }
+  },
+
+  // A glass bauble with a gold band and cap.
+  xm26_ornament: ({ px, rect, disc }) => {
+    disc(10, 11.5, 6.6, 'R');
+    disc(10, 11.5, 6.6, 'r', (x, y) => x + y > 25);
+    rect(4, 11, 16, 12, 'Y');
+    for (let x = 4; x <= 16; x += 2) px(x, 11, 'u');
+    disc(7.5, 8.2, 1.3, 'q');
+    px(7, 7, 'W');
+    rect(8, 3, 12, 4, 'd');
+    rect(9, 3, 11, 3, 'Y');
+    px(10, 2, 'S');
+    px(9, 1, 'S');
+    px(11, 1, 'S');
+    px(10, 0, 'S');
+  },
+
+  // A hung stocking: fur cuff, red body, green heel and toe.
+  xm26_stocking: ({ px, rect, disc }) => {
+    rect(6, 6, 11, 13, 'R');
+    disc(11, 14.5, 3.6, 'R');
+    rect(12, 12, 15, 17, 'R');
+    disc(15, 15, 2.6, 'R');
+    disc(16, 15.5, 2, 'w', (x) => x >= 16);
+    disc(7.7, 15, 1.9, 'w', (x, y) => y >= 14 && x <= 8);
+    rect(6, 9, 11, 9, 'r');
+    rect(5, 2, 12, 5, 'W');
+    rect(5, 5, 12, 5, 'i');
+    px(6, 3, 'i');
+    px(9, 2, 'i');
+    px(11, 4, 'i');
+  },
+
+  // A gingerbread trader with a green up arrow: it only goes up.
+  xm26_gingerbread: ({ px, rect, disc, line }) => {
+    disc(9, 5, 3.2, 'j');
+    rect(6, 8, 12, 14, 'j');
+    rect(3, 9, 15, 11, 'j');
+    rect(6, 15, 8, 18, 'j');
+    rect(10, 15, 12, 18, 'j');
+    rect(6, 14, 12, 14, 'J');
+    px(8, 4, 'K');
+    px(10, 4, 'K');
+    line(8, 6, 10, 6, 'W');
+    px(9, 7, 'j');
+    px(9, 10, 'W');
+    px(9, 12, 'W');
+    for (const x of [3, 15]) rect(x, 9, x, 11, 'W');
+    rect(6, 17, 8, 17, 'W');
+    rect(10, 17, 12, 17, 'W');
+    // the up arrow
+    rect(17, 5, 17, 11, 'g');
+    rect(16, 3, 18, 3, 'g');
+    rect(15, 4, 19, 4, 'g');
+    px(17, 2, 'g');
+  },
+
+  // A snowman in a top hat and red scarf.
+  xm26_snowman: ({ px, rect, disc }) => {
+    disc(10, 14, 5, 'W');
+    disc(10, 14, 5, 'i', (x, y) => x + y > 27);
+    disc(10, 7.8, 3.4, 'W');
+    disc(10, 7.8, 3.4, 'i', (x, y) => x + y > 20);
+    rect(7, 4, 13, 4, 'x');
+    rect(8, 0, 12, 3, 'x');
+    rect(8, 3, 12, 3, 'R');
+    px(9, 7, 'K');
+    px(11, 7, 'K');
+    rect(11, 8, 13, 8, 'y');
+    rect(7, 11, 13, 11, 'R');
+    rect(12, 12, 13, 14, 'r');
+    px(10, 13, 'K');
+    px(10, 15, 'K');
+  },
+
+  // A wrapped present with a gold ribbon and bow.
+  xm26_present: ({ px, rect, disc }) => {
+    rect(3, 8, 16, 18, 'w');
+    rect(3, 8, 16, 9, 'G');
+    rect(9, 8, 10, 18, 'Y');
+    rect(3, 12, 16, 13, 'Y');
+    rect(10, 8, 10, 18, 'd');
+    disc(6.8, 5.4, 2.4, 'Y');
+    disc(13.2, 5.4, 2.4, 'Y');
+    disc(6.8, 5.4, 1, 'd');
+    disc(13.2, 5.4, 1, 'd');
+    rect(9, 5, 10, 7, 'u');
+    px(4, 10, 'g');
+    px(15, 16, 'g');
   },
 };
 

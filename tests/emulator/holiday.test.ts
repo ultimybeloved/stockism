@@ -25,7 +25,7 @@ const { openDoor } =
   require('../../functions/src/events/holidayDoors') as typeof import('../../functions/src/events/holidayDoors');
 const { runHolidayRaffle } =
   require('../../functions/src/events/holidayRaffle') as typeof import('../../functions/src/events/holidayRaffle');
-const { HOLIDAY_START, HOLIDAY_END, HOLIDAY_ART_FALLBACK_CREDIT } =
+const { HOLIDAY_START, HOLIDAY_END } =
   require('../../functions/src/shared/rules/holidayEvent') as typeof import('../../functions/src/shared/rules/holidayEvent');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -90,11 +90,8 @@ async function main() {
   check('door 4 pays $2,500 of house chips', ladder?.balance === 2500 && ladder?.nonWithdrawable === 2500, ladder);
   await open('h1', 6);
   u = await user('h1');
-  check(
-    'door 6 pays credit while the Christmas pins aren’t made yet',
-    u.shopCredit === HOLIDAY_ART_FALLBACK_CREDIT,
-    u.shopCredit,
-  );
+  const xmasPins = (u.ownedShopPins || []).filter((p: string) => p.startsWith('xm26_'));
+  check('door 6 pays one Christmas pin', xmasPins.length === 1 && !u.shopCredit, u.ownedShopPins);
   await open('h1', 7);
   u = await user('h1');
   check('door 7 pays $10,000 cash', u.cash === 16000, u.cash);
@@ -105,7 +102,7 @@ async function main() {
   await open('h1', 8);
   u = await user('h1');
   check('door 5 pays 1 + 3 tickets', u.holiday2026.tickets === 1 + 1 + 1 + 1 + 4 + 1, u.holiday2026.tickets);
-  check('door 8 pays $10,000 credit', u.shopCredit === HOLIDAY_ART_FALLBACK_CREDIT + 10000, u.shopCredit);
+  check('door 8 pays $10,000 credit', u.shopCredit === 10000, u.shopCredit);
 
   // ── Day 9: jackpot drop ──
   at(9);

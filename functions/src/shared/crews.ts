@@ -55,6 +55,8 @@ export interface PinCollection {
   limited: boolean;
   /** Last moment it is on sale (ms, UTC). Null = no end date. */
   expiresAt: number | null;
+  /** First moment it is on sale (ms, UTC). Absent = already on sale. */
+  startsAt?: number;
   pins: string[];
 }
 
@@ -274,6 +276,17 @@ export const PIN_COLLECTIONS: Record<string, PinCollection> = {
     expiresAt: Date.UTC(2026, 10, 30) - 1,
     pins: ['tg26_turkey', 'tg26_pie', 'tg26_drumstick', 'tg26_pilgrim', 'tg26_pumpkin', 'tg26_corn'],
   },
+  // Limited: on sale for 12 Days of Stockism (2026-12-14 00:00 UTC through
+  // Christmas Day 23:59 UTC). Door 6 pays a random one the player doesn't own.
+  christmas_2026: {
+    id: 'christmas_2026',
+    name: 'Christmas 2026',
+    active: true,
+    limited: true,
+    startsAt: Date.UTC(2026, 11, 14),
+    expiresAt: Date.UTC(2026, 11, 26) - 1,
+    pins: ['xm26_gingerbread', 'xm26_ornament', 'xm26_candycane', 'xm26_stocking', 'xm26_snowman', 'xm26_present'],
+  },
 };
 
 export const SHOP_PINS: Record<string, ShopPin> = {
@@ -390,15 +403,63 @@ export const SHOP_PINS: Record<string, ShopPin> = {
     price: 5000,
     collection: 'thanksgiving_2026',
   },
+  xm26_gingerbread: {
+    id: 'xm26_gingerbread',
+    name: 'Gingerbread Trader',
+    image: 'shop/xm26_gingerbread.svg',
+    description: 'Baked fresh, only goes up. Christmas 2026.',
+    price: 10000,
+    collection: 'christmas_2026',
+  },
+  xm26_ornament: {
+    id: 'xm26_ornament',
+    name: 'Ornament',
+    image: 'shop/xm26_ornament.svg',
+    description: 'Red, gold, and hung with care. Christmas 2026.',
+    price: 7500,
+    collection: 'christmas_2026',
+  },
+  xm26_candycane: {
+    id: 'xm26_candycane',
+    name: 'Candy Cane',
+    image: 'shop/xm26_candycane.svg',
+    description: 'Peppermint, hook and all. Christmas 2026.',
+    price: 5000,
+    collection: 'christmas_2026',
+  },
+  xm26_stocking: {
+    id: 'xm26_stocking',
+    name: 'Stocking',
+    image: 'shop/xm26_stocking.svg',
+    description: 'Hung by the chimney. Christmas 2026.',
+    price: 5000,
+    collection: 'christmas_2026',
+  },
+  xm26_snowman: {
+    id: 'xm26_snowman',
+    name: 'Snowman',
+    image: 'shop/xm26_snowman.svg',
+    description: 'Top hat, red scarf, carrot nose. Christmas 2026.',
+    price: 5000,
+    collection: 'christmas_2026',
+  },
+  xm26_present: {
+    id: 'xm26_present',
+    name: 'Present',
+    image: 'shop/xm26_present.svg',
+    description: 'Wrapped in green, tied in gold. Christmas 2026.',
+    price: 7500,
+    collection: 'christmas_2026',
+  },
 };
 
 /** A pin collection by id (own keys only, so "constructor" isn't one). */
 export const getPinCollection = (id: string): PinCollection | undefined =>
   Object.prototype.hasOwnProperty.call(PIN_COLLECTIONS, id) ? PIN_COLLECTIONS[id] : undefined;
 
-/** Whether a collection is on sale right now: switched on and not past its end date. */
+/** Whether a collection is on sale right now: switched on and inside its sale window. */
 export const isCollectionOnSale = (c: PinCollection | undefined, now = Date.now()) =>
-  !!c && c.active && (c.expiresAt == null || now <= c.expiresAt);
+  !!c && c.active && (c.startsAt == null || now >= c.startsAt) && (c.expiresAt == null || now <= c.expiresAt);
 
 export const getActiveShopPins = (now = Date.now()) => {
   return Object.values(PIN_COLLECTIONS)

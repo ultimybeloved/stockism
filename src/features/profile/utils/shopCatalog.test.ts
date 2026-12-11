@@ -68,6 +68,16 @@ describe('shop shelves', () => {
     expect(shopPinSections().map((c) => c.id)).toEqual(['shop_2026']);
     expect(shopPins().map((p) => p.id)).toEqual(REGULAR);
   });
+
+  it('sells the Christmas pins only during 12 Days of Stockism', () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 13, 23, 59) });
+    expect(shopPinSections().map((c) => c.id)).toEqual(['shop_2026']);
+    vi.setSystemTime(Date.UTC(2026, 11, 14));
+    expect(shopPinSections().map((c) => c.id)).toEqual(['christmas_2026', 'shop_2026']);
+    expect(shopPins()).toHaveLength(13);
+    vi.setSystemTime(Date.UTC(2026, 11, 26));
+    expect(shopPinSections().map((c) => c.id)).toEqual(['shop_2026']);
+  });
 });
 
 describe('effect layers', () => {
