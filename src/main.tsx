@@ -17,6 +17,7 @@ import './styles/cosmetics/swatches.css';
 import './styles/cosmetics/marks.css';
 import './styles/cosmetics/profileBackgrounds.css';
 import './styles/trophies.css';
+import './styles/holiday.css';
 
 captureRecruitRef();
 

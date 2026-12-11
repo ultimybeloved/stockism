@@ -1,0 +1,206 @@
+/* 12 Days of Stockism: the cardboard advent calendar (features/events).
+   A door is two flaps over an evergreen inside, split down a pre-slit
+   dotted line. Pressing sinks the door in and holds a beat, then the flaps
+   swing open along the cut. Dark mode needs the html prefix (see
+   reference_theme_helper_scope): plain .dark loses to these selectors. */
+
+.hd-door {
+  --kraft: #d3ae7f;
+  --kraft-edge: #b48a5a;
+  --kraft-ink: #6e4e2e;
+  --cut: #7a5a3c;
+  --pine: #1f4d3a;
+  --gold: #e3c068;
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 6px;
+  perspective: 600px;
+  background: var(--pine);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  transition: transform 140ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+html.dark .hd-door {
+  --kraft: #8a6a48;
+  --kraft-edge: #6b5136;
+  --kraft-ink: #f1dfc4;
+  --cut: #3e2c1b;
+  --pine: #163a2b;
+}
+
+.hd-door:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* The inside: what the door paid. */
+.hd-inside {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
+  color: var(--gold);
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.hd-inside small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* The flaps. Each holds the whole number, clipped to its half, so the
+   number tears along the cut when the door opens. */
+.hd-flap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.035) 0 2px, transparent 2px 5px), var(--kraft);
+  border: 1px solid var(--kraft-edge);
+  backface-visibility: hidden;
+  transition: transform 620ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.hd-flap-l {
+  z-index: 1;
+  left: 0;
+  border-radius: 6px 0 0 6px;
+  border-right: none;
+  transform-origin: left center;
+}
+.hd-flap-r {
+  right: 0;
+  border-radius: 0 6px 6px 0;
+  border-left: none;
+  transform-origin: right center;
+}
+/* The pre-slit perforation: a dotted window inset from the edge on each
+   flap, open along the middle, where the cut runs. */
+.hd-flap::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  border: 2px dotted var(--cut);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.hd-flap-l::before {
+  left: 6px;
+  right: 0;
+  border-right: none;
+  border-radius: 3px 0 0 3px;
+}
+.hd-flap-r::before {
+  left: 0;
+  right: 6px;
+  border-left: none;
+  border-radius: 0 3px 3px 0;
+}
+/* The cut down the middle. */
+.hd-flap-l::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: 0;
+  border-right: 2px dashed var(--cut);
+  pointer-events: none;
+}
+.hd-num {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(22px, 4.2vw, 34px);
+  font-weight: 800;
+  color: var(--kraft-ink);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.hd-flap-l .hd-num {
+  left: 100%;
+}
+.hd-flap-r .hd-num {
+  left: 0;
+}
+
+/* Today: the one red thing on the card, a ribbon tab on the right flap. */
+.hd-ribbon {
+  position: absolute;
+  top: 6px;
+  right: -1px;
+  padding: 1px 5px 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  background: #b23a3a;
+  border-radius: 2px 0 0 2px;
+}
+
+/* Openable: a soft gold edge says "this one". */
+.hd-door[data-state='open'] {
+  cursor: pointer;
+  box-shadow:
+    0 0 0 2px var(--gold),
+    inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+/* Not yet: plain cardboard. Missed: darker, no cut, never opens. */
+.hd-door[data-state='locked'] .hd-flap {
+  filter: saturate(0.85);
+}
+.hd-door[data-state='missed'] .hd-flap {
+  filter: brightness(0.7) saturate(0.6);
+}
+.hd-door[data-state='missed'] .hd-flap::before,
+.hd-door[data-state='missed'] .hd-flap-l::after {
+  display: none;
+}
+
+/* Press: sink in and hold. */
+.hd-door.is-pressing {
+  transform: scale(0.95) translateY(1px);
+}
+.hd-door.is-pressing .hd-flap {
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
+/* Peel: the flaps swing open along the cut. */
+.hd-door.is-peeled .hd-flap-l {
+  transform: rotateY(-112deg);
+}
+.hd-door.is-peeled .hd-flap-r {
+  transform: rotateY(112deg);
+}
+.hd-door.is-peeled .hd-flap {
+  pointer-events: none;
+}
+
+/* A Pirate Token door keeps a gold edge. */
+.hd-door.is-pirate {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 14px rgb(227 192 104 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-door,
+  .hd-flap {
+    transition: opacity 200ms linear;
+  }
+  .hd-door.is-pressing {
+    transform: none;
+  }
+  .hd-door.is-peeled .hd-flap-l,
+  .hd-door.is-peeled .hd-flap-r {
+    transform: none;
+    opacity: 0;
+  }
+}

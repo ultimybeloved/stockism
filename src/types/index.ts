@@ -188,6 +188,8 @@ export interface UserData {
   discordUsername?: string | null;
   /** The /welcome week's progress (server-written). */
   welcomeStreak?: WelcomeStreakState;
+  /** 12 Days of Stockism (rules/holidayEvent). Server-written. */
+  holiday2026?: { opened?: Record<string, number>; tickets?: number; pirateTokens?: number };
   /** Sell-back value of open long-term market positions (server-written). */
   eventPositionsValue?: number;
   lastSyncedAt?: TimestampLike;
