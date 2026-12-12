@@ -1,3 +1,4 @@
+import { DISCORD_INVITE_URL } from '../../../constants/links';
 import { themeClasses } from '../../../utils/theme';
 import { formatTimeRemaining, formatUTCDateTime } from '../../../utils/formatters';
 import { HOLIDAY_CATCH_UP_DAYS, HOLIDAY_RAFFLE_AT } from '../../../rules/holidayEvent';
@@ -38,7 +39,16 @@ export default function HolidayCalendar() {
       </div>
       <p className={`text-xs mt-3 ${mutedClass}`}>
         {status} Open today&apos;s door and up to {HOLIDAY_CATCH_UP_DAYS} you missed. Every door is a raffle ticket,
-        drawn {formatUTCDateTime(HOLIDAY_RAFFLE_AT)}.
+        drawn {formatUTCDateTime(HOLIDAY_RAFFLE_AT)}. Winners are revealed in our{' '}
+        <a
+          href={DISCORD_INVITE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-orange-500 hover:underline"
+        >
+          Discord
+        </a>
+        .
       </p>
     </section>
   );
