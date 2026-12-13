@@ -391,7 +391,7 @@ const LadderBoard = ({
             letterSpacing: '0.02em',
           }}
         >
-          Purchase ratio changeable based on draw #
+          First game may take a moment to load
         </div>
       </div>
     </div>

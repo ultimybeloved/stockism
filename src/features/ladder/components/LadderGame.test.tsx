@@ -103,7 +103,7 @@ describe('LadderGame', () => {
     expect(screen.getByText('Transfer')).toBeInTheDocument();
     expect(screen.getByText('Leaderboard')).toBeInTheDocument();
     expect(screen.getByText('My Stats')).toBeInTheDocument();
-    expect(screen.getByText(/Purchase ratio changeable/i)).toBeInTheDocument();
+    expect(screen.getByText(/First game may take a moment/i)).toBeInTheDocument();
     expect(screen.getByText(/CHOOSE ODDS/)).toBeInTheDocument(); // init banner
     expect(screen.getAllByText('X')).toHaveLength(2); // two ladder start buttons
     expect(screen.getByText('O')).toBeInTheDocument(); // history circles
