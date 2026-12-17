@@ -1,14 +1,16 @@
-// Questions that have their answer: one line each with how the player did.
+// Questions that have their answer: every answer as a chip with the winner
+// filled in, the player's own pick marked, and how they did on the right.
 // Admins can hide a line once nobody needs it; with nothing left, the whole
 // section goes away.
 import { themeClasses, getChangeColors } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
 import { useSession } from '../../../context/AppContext';
 import type { EventMarketDoc } from '../../../types';
-import { winnersOf } from '../utils/odds';
+import { optionsOf, winnersOf } from '../utils/odds';
 
 // Futures keep their answer list in `outcomes`, so the winner is `outcome` alone.
 const winners = (p: EventMarketDoc) => (p.type === 'event' ? (p.outcome ? [p.outcome] : []) : winnersOf(p));
+const answers = (p: EventMarketDoc) => (p.type === 'event' ? p.outcomes || p.options || [] : optionsOf(p));
 
 interface SettledListProps {
   items: EventMarketDoc[];
@@ -39,16 +41,29 @@ const SettledList = ({ items, isAdmin, onHide }: SettledListProps) => {
       : [`Lost ${formatCurrency(bet.amount)}`, false];
   };
 
+  // The answers the player put money on.
+  const picks = (p: EventMarketDoc): string[] => {
+    if (p.type === 'event') {
+      const shares = userData?.eventPositions?.[p.id]?.shares || {};
+      return Object.keys(shares).filter((o) => (shares[o] || 0) > 0);
+    }
+    const option = userData?.bets?.[p.id]?.option;
+    return option ? [option] : [];
+  };
+  const win = getChangeColors(true, cb);
+
   return (
     <section className="mt-8">
       <h2 className={`text-sm font-bold mb-2 ${textClass}`}>Settled</h2>
       <ul className={`text-sm border-y divide-y ${borderClass} ${divideClass}`}>
         {items.map((p) => {
           const r = result(p);
+          const won = winners(p);
+          const mine = picks(p);
           return (
-            <li key={p.id} className="py-2 flex items-baseline justify-between gap-3">
-              <span className={`min-w-0 ${textClass}`}>
-                {p.question} <span className={mutedClass}>{winners(p).join(' & ')}</span>
+            <li key={p.id} className="py-2.5 flex items-start justify-between gap-3">
+              <div className={`min-w-0 ${textClass}`}>
+                {p.question}
                 {isAdmin && (
                   <button
                     type="button"
@@ -58,7 +73,24 @@ const SettledList = ({ items, isAdmin, onHide }: SettledListProps) => {
                     Hide
                   </button>
                 )}
-              </span>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {answers(p).map((o) => {
+                    const isWin = won.includes(o);
+                    return (
+                      <span
+                        key={o}
+                        className={`px-2 py-0.5 rounded text-xs border ${
+                          isWin ? `${win.bg} ${win.border} text-white font-bold` : `${borderClass} ${mutedClass}`
+                        }`}
+                      >
+                        {isWin && '✓ '}
+                        {o}
+                        {mine.includes(o) && <span className="ml-1 font-normal opacity-80">(you)</span>}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
               <span
                 className={`shrink-0 tabular-nums font-semibold ${r ? getChangeColors(r[1], cb).text : `font-normal ${mutedClass}`}`}
               >
