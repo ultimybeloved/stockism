@@ -23,6 +23,11 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: vi.fn(),
   getDocs: vi.fn(async () => ({ docs: [], empty: true })),
 }));
+// Pin the clock outside Thursday's pre-market window, where Sell reads "Queue sell".
+vi.mock('../../../shared/hooks/usePreMarket', async (orig) => ({
+  ...(await orig<typeof import('../../../shared/hooks/usePreMarket')>()),
+  usePreMarket: () => false,
+}));
 vi.mock('../../../context/AppContext', () => ({
   useTheme: () => h.ctx,
   useSession: () => h.ctx,

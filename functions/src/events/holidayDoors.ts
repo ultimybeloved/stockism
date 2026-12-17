@@ -17,6 +17,7 @@ import { COSMETIC_CATALOG } from '../shared/constants';
 import { PIN_COLLECTIONS } from '../shared/crews';
 import { pxe, sendDiscordMessage } from '../shared/discordApi';
 import { getLadderChips } from '../shared/ladderMath';
+import { grantedValueUpdate } from '../shared/equity';
 import { recordLedger } from '../shared/ledger';
 import { ownEntry } from '../shared/lookup';
 import { applyPrize, pirateTokenGrants } from '../shared/prizes';
@@ -52,15 +53,19 @@ export const openHolidayDoor = cf().https.onCall(async (data, context) => {
   return openDoor(context.auth.uid, Number(data?.day), Date.now());
 });
 
-/** Opens one door for one player at `now`. The callable's body; tests call it with their own clock. */
-export async function openDoor(uid: string, day: number, now: number) {
+const rollPirate = () => randomInt(0, PIRATE_ROLL_SCALE) < HOLIDAY_PIRATE_CHANCE * PIRATE_ROLL_SCALE;
+
+/**
+ * Opens one door for one player at `now`. The callable's body; tests call it
+ * with their own clock and can force the Pirate Token roll.
+ */
+export async function openDoor(uid: string, day: number, now: number, pirate: boolean = rollPirate()) {
   const door = HOLIDAY_DOORS.find((d) => d.day === day);
   if (!door) throw new functions.https.HttpsError('invalid-argument', 'That door does not exist.');
 
   const userRef = db.collection('users').doc(uid);
   const ladderRef = db.collection('ladderGameUsers').doc(uid);
   const needsLadder = door.rewards.some((r) => r.kind === 'ladderChips');
-  const pirate = randomInt(0, PIRATE_ROLL_SCALE) < HOLIDAY_PIRATE_CHANCE * PIRATE_ROLL_SCALE;
   const needsMarket = pirate || door.rewards.some((r) => r.kind === 'drop');
 
   const result = await db.runTransaction(async (tx) => {
@@ -85,7 +90,9 @@ export async function openDoor(uid: string, day: number, now: number) {
     const updates: Record<string, unknown> = {};
     const paid: Paid[] = [];
     const grants: ShareGrant[] = [];
+    let cashGranted = 0;
     const prize = (p: GiveawayPrize) => {
+      if (p.kind === 'cash') cashGranted += p.amount;
       const r = applyPrize(tx, uid, user, p, entry);
       Object.assign(updates, r.updates);
       return r.said;
@@ -160,7 +167,9 @@ export async function openDoor(uid: string, day: number, now: number) {
     // ticker stack instead of one overwriting the other.
     if (grants.length) {
       const grant = shareGrantUpdates(user, grants);
-      Object.assign(updates, grant.updates);
+      // Cash and shares each book grantedValue as an increment on the same
+      // field, so the second would replace the first: book the sum once.
+      Object.assign(updates, grant.updates, grantedValueUpdate(cashGranted + grant.grantedMarketValue, now));
       recordLedger(tx, {
         uid,
         type: LEDGER_TYPE,

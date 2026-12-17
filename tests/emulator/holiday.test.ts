@@ -35,7 +35,7 @@ let fakeNow = 0;
 const at = (day: number) => {
   fakeNow = HOLIDAY_START + (day - 1) * DAY + 12 * 60 * 60 * 1000;
 };
-const open = (uid: string, day: number) => openDoor(uid, day, fakeNow);
+const open = (uid: string, day: number, pirate = false) => openDoor(uid, day, fakeNow, pirate);
 const user = async (uid: string) => (await db.collection('users').doc(uid).get()).data();
 const refused = async (uid: string, day: number) => {
   try {
@@ -78,6 +78,14 @@ async function main() {
     'the cash is in the ledger',
     (await ledger('h1', 'holiday_door')).some((e: Loose) => e.amount === 5000),
   );
+  // A cash door that also finds a Pirate Token books both as granted value.
+  await db.collection('users').doc('h_pirate').set({ displayName: 'hp', cash: 1000 });
+  await open('h_pirate', 1, true);
+  const hp = await user('h_pirate');
+  const tokenValue = Object.values(PRICES).reduce((s, p) => s + p, 0);
+  check('a Pirate Token on a cash door pays the shares', hp.holdings?.GAP === 1, hp.holdings);
+  check('cash and Pirate Token both count as granted value', hp.grantedValue === 5000 + tokenValue, hp.grantedValue);
+  await db.collection('users').doc('h_pirate').delete(); // keep the raffle pool below as it was
   check('door 1 can’t be opened twice', await refused('h1', 1));
   check('a future door stays shut', await refused('h1', 2));
   check('the Discord wall holds', await refused('h_wall', 1));
