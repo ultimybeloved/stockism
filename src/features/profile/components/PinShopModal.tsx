@@ -224,7 +224,10 @@ const PinShopModal = ({
               <ShopDeals
                 budget={budget}
                 onRequestPurchase={requestPurchase}
-                onRequestGift={setGift}
+                // Bundles arrive at list price; the server's chargeShop takes the holiday sale off gifts too.
+                onRequestGift={(g) =>
+                  setGift({ ...g, price: holidaySalePrice(g.price, userData?.holiday2026?.opened, Date.now()) })
+                }
                 onTryOn={setTryOn}
               />
             </div>
