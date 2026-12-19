@@ -12,9 +12,10 @@ import * as admin from 'firebase-admin';
 import * as logger from 'firebase-functions/logger';
 const db = admin.firestore();
 
-import { discordApi, sendDiscordMessage, pxe } from '../shared/discordApi';
+import { discordApi, sendDiscordDM, pxe } from '../shared/discordApi';
 import { reportError } from '../shared/sentry';
 import {
+  ADMIN_DISCORD_USER_ID,
   CREWS,
   DISCORD_GUILD_ID,
   CREW_HEAD_ROLE_IDS,
@@ -389,7 +390,7 @@ export async function syncCrewHeadRoles({
       });
     }
     if (stoppedEarly) {
-      await sendDiscordMessage(null, [
+      await sendDiscordDM(ADMIN_DISCORD_USER_ID, null, [
         {
           title: `${pxe('warning')} Crew head roles did not finish`,
           description: problems.join('\n').slice(0, 3000),

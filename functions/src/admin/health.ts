@@ -1,14 +1,15 @@
 import { cf } from '../shared/fnConfig';
-import { sendDiscordMessage, discordApi, pxe } from '../shared/discordApi';
+import { sendDiscordDM, discordApi, pxe } from '../shared/discordApi';
 import { reportError } from '../shared/sentry';
 import { HEARTBEAT_DOC } from '../shared/activity';
-import { DISCORD_DAILY_DROP_CHANNEL, WATCHED_SCHEDULED_JOBS } from '../shared/constants';
+import { ADMIN_DISCORD_USER_ID, DISCORD_DAILY_DROP_CHANNEL, WATCHED_SCHEDULED_JOBS } from '../shared/constants';
 import * as logger from 'firebase-functions/logger';
 
 /**
  * Scheduled self-check for the Discord Updates bot. Verifies the bot token is valid and
  * that the bot can actually reach the channels it posts to. If anything is wrong it reports
- * to Sentry (reliable) AND tries to post an admin alert to any channel that still works.
+ * to Sentry (reliable) AND tries to DM the admin. Never the public channel: players
+ * should not see the game's plumbing.
  *
  * This is the guard that would have caught the wrong-bot-token outage on its own: a token
  * that belongs to the wrong bot passes the /users/@me check but 403s on every channel.
@@ -72,23 +73,17 @@ export const discordHealthCheck = cf()
       reachable,
     });
 
-    // Best effort: alert in any channel that still works. If the bot is fully broken
-    // (e.g. wrong token), reachable is empty and Sentry is the only signal — by design.
-    if (reachable.length > 0) {
-      await sendDiscordMessage(
-        null,
-        [
-          {
-            title: `${pxe('warning')} Discord config health check failed`,
-            description: problems.map((p) => `• ${p}`).join('\n'),
-            color: 0xe74c3c,
-            footer: { text: 'Automated self-check • fix functions/.env and redeploy' },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-        reachable[0],
-      );
-    }
+    // Best effort: if the bot is fully broken (e.g. wrong token) the DM fails too
+    // and Sentry is the only signal, by design.
+    await sendDiscordDM(ADMIN_DISCORD_USER_ID, null, [
+      {
+        title: `${pxe('warning')} Discord config health check failed`,
+        description: problems.map((p) => `• ${p}`).join('\n'),
+        color: 0xe74c3c,
+        footer: { text: 'Automated self-check • fix functions/.env and redeploy' },
+        timestamp: new Date().toISOString(),
+      },
+    ]);
 
     return null;
   });
@@ -101,7 +96,8 @@ export const discordHealthCheck = cf()
  * Without this, a failed Thursday auction or a skipped dividend run is entirely
  * silent: no error reaches a player, and nothing in the app looks wrong.
  *
- * Reports to Sentry (the reliable channel) and mirrors to Discord when it can.
+ * Reports to Sentry (the reliable channel) and DMs the admin. Not the public
+ * channel: a stale job is admin business, and players saw these until 2026-12-19.
  *
  * A job with NO heartbeat is only reported once its whole budget window has
  * passed since this watchdog was installed. Otherwise every weekly Thursday job
@@ -166,7 +162,7 @@ export const scheduledJobWatchdog = cf()
       never,
     });
 
-    await sendDiscordMessage(null, [
+    await sendDiscordDM(ADMIN_DISCORD_USER_ID, null, [
       {
         title: `${pxe('warning')} Scheduled job watchdog`,
         description: problems.map((p) => `• ${p}`).join('\n'),
