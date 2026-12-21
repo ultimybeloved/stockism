@@ -68,6 +68,14 @@ async function main() {
   at('22:40');
   const placed = await err(createPreMarketOrder, { ticker: TICKER, action: 'buy', shares: 2 }, 'lo_buyer');
   check('the queue opens 30 minutes before the late open', placed === null, placed);
+  // A dividend-dust position queued for sale in full: the check used to round
+  // what the player holds to four decimals and refuse the six they asked for.
+  await db
+    .collection('users')
+    .doc('lo_dust')
+    .set({ displayName: 'lo_dust', cash: 0, holdings: { [TICKER]: 1.234543 } });
+  const dust = await err(createPreMarketOrder, { ticker: TICKER, action: 'sell', shares: 1.234543 }, 'lo_dust');
+  check('a six-decimal position can be queued for sale in full', dust === null, dust);
   const orderSnap = await db.collection('preMarketOrders').where('userId', '==', 'lo_buyer').get();
   const orderRef = orderSnap.docs[0]?.ref;
   // The emulator stamps createdAt with the real clock; this test's clock is set.

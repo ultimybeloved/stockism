@@ -187,7 +187,9 @@ function emailDomain(email: unknown): string | null {
   const domain = email
     .slice(at + 1)
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    // "mailinator.com." is the same mailbox as "mailinator.com" but missed the lists.
+    .replace(/\.+$/, '');
   return domain || null;
 }
 

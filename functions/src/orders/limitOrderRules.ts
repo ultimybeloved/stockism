@@ -8,7 +8,7 @@
 
 import * as functions from 'firebase-functions/v1';
 import { oppositePositionError } from '../shared/oppositePosition';
-import { lockedShares } from '../shared/cohorts';
+import { heldOnExitGrid, lockedShares } from '../shared/cohorts';
 import { checkDiscordWall } from '../shared/accountGuards';
 import type { LimitOrder, UserData } from '../shared/types';
 
@@ -45,7 +45,7 @@ export function assertOrderFits(
 
   if (isExit) {
     // Holdings, minus shares already reserved by live sells / stop losses
-    const currentHoldings = userData.holdings?.[ticker] || 0;
+    const currentHoldings = heldOnExitGrid(userData.holdings?.[ticker]);
     if (currentHoldings < shares) throw fail('failed-precondition', 'Insufficient holdings to sell.');
     const reserved = liveOrders
       .filter((o) => o.ticker === ticker && isExitOrder(o))

@@ -152,6 +152,12 @@ export const remainingShares = (held: number | null | undefined, sold: number | 
   return left < MIN_EXIT_SHARES ? 0 : left;
 };
 
+// A holding as an exit check should read it: on the six-decimal grid. Adding
+// share counts leaves crumbs (0.7 + 0.1 is 0.7999999999999999), and a sell for
+// the 0.8 the player sees was refused as more than they own.
+export const heldOnExitGrid = (held: number | null | undefined) =>
+  Math.round((held || 0) * EXIT_SHARE_STEP) / EXIT_SHARE_STEP;
+
 export const lockedShares = (userData: UserData | null | undefined, ticker: string, now = Date.now()) => {
   const ipo = userData?.ipoLockup?.[ticker];
   const margin = userData?.marginLockup?.[ticker];

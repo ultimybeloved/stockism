@@ -517,6 +517,17 @@ async function testSell() {
     JSON.stringify(uFrac.holdings),
   );
 
+  // 0.7 + 0.1 shares is stored as 0.7999999999999999. Selling the 0.8 the
+  // player sees used to be refused as more than they own.
+  await setUser('sell_crumb', { cash: 0, holdings: { [T]: 0.7 + 0.1 }, costBasis: { [T]: 80 } });
+  const okCrumb = await ok({ ticker: T, action: 'sell', amount: 0.8 }, 'sell_crumb');
+  const uCrumb = await getUser('sell_crumb');
+  check(
+    'sell: a float-crumb position sells at the size shown',
+    okCrumb.success === true && !(T in (uCrumb.holdings || {})),
+    JSON.stringify(uCrumb.holdings),
+  );
+
   // Insufficient shares
   await setUser('sell_none', { cash: 0, holdings: { [T]: 1 } });
   const eNone = await err({ ticker: T, action: 'sell', amount: 2 }, 'sell_none');

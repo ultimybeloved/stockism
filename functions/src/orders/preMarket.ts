@@ -18,7 +18,7 @@ import {
   msUntilWeekly,
 } from '../shared/constants';
 import { touchLastActive } from '../shared/activity';
-import { lockedShares } from '../shared/cohorts';
+import { heldOnExitGrid, lockedShares } from '../shared/cohorts';
 import { checkDiscordWall } from '../shared/accountGuards';
 import { maxTradeSharesFor } from '../shared/impact';
 import type { UserData } from '../shared/types';
@@ -226,7 +226,7 @@ export const createPreMarketOrder = cf().https.onCall(
       // Locked shares (IPO / margin holds) can't be queued for sale either, so a
       // pre-market order can't be used to dodge the hold.
       const locked = lockedShares(userData, ticker).total;
-      const availableShares = Math.round((currentHoldings - reservedShares - locked) * 10000) / 10000;
+      const availableShares = heldOnExitGrid(currentHoldings - reservedShares - locked);
 
       if (availableShares < shares) {
         throw new functions.https.HttpsError(

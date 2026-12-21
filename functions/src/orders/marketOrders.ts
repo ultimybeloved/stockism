@@ -11,7 +11,14 @@ import { liquidityFor, calculateMarginalImpact, washRuleRemainingMs, heavySellSt
 import { writeNotification } from '../shared/notifications';
 import { applyDueIPOJumps, appendPriceHistory } from '../shared/marketData';
 import { reportError } from '../shared/sentry';
-import { lockedShares, floorExitShares, remainingShares, cohortAddUpdate, cohortRemoveUpdate } from '../shared/cohorts';
+import {
+  heldOnExitGrid,
+  lockedShares,
+  floorExitShares,
+  remainingShares,
+  cohortAddUpdate,
+  cohortRemoveUpdate,
+} from '../shared/cohorts';
 import { buildTradeCreditUpdates, recordTrade } from '../shared/tradeRecords';
 import { round2 } from '../shared/money';
 import { spreadFor } from '../shared/roster';
@@ -395,7 +402,7 @@ const openingRun = async (trigger: string) => {
 
             const currentHoldings = ud.holdings?.[order.ticker] || 0;
             const currentCostBasis = ud.costBasis?.[order.ticker] || 0;
-            const newHoldings = Math.round((currentHoldings + localFillShares) * 10000) / 10000;
+            const newHoldings = heldOnExitGrid(currentHoldings + localFillShares);
             const newCostBasis =
               currentHoldings > 0
                 ? round2((currentCostBasis * currentHoldings + executionPrice * localFillShares) / newHoldings)

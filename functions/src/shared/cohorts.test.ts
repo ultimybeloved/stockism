@@ -57,3 +57,13 @@ describe('decrementCohort', () => {
     expect(left).not.toBeNull();
   });
 });
+
+describe('heldOnExitGrid', () => {
+  it('reads a float-crumb holding as the size the player sees', () => {
+    const { heldOnExitGrid } = require('./cohorts') as Mod;
+    expect(0.7 + 0.1).toBeLessThan(0.8);
+    expect(heldOnExitGrid(0.7 + 0.1)).toBe(0.8);
+    expect(heldOnExitGrid(1.234543)).toBe(1.234543);
+    expect(heldOnExitGrid(undefined)).toBe(0);
+  });
+});

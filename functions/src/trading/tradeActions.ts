@@ -16,7 +16,7 @@ import {
   TRADE_HOLD_PERIOD_MS,
 } from '../shared/constants';
 import { calculateMarginalImpact, traderMarginalImpact, liquidityFor, stampMs } from '../shared/impact';
-import { lockedShares, remainingShares } from '../shared/cohorts';
+import { heldOnExitGrid, lockedShares, remainingShares } from '../shared/cohorts';
 import { shortCooldownRemainingMs, blockTimeLeft, type BlockState } from '../shared/rules/tradeBlocks';
 import { shortsEquity } from '../shared/equity';
 import { exitLoyaltyDiscount } from '../shared/characters';
@@ -178,7 +178,7 @@ export function computeSell({
   newHoldings,
 }: ComputeArgs): ComputeResult {
   // Validate holdings
-  const currentHoldings = holdings[ticker] || 0;
+  const currentHoldings = heldOnExitGrid(holdings[ticker]);
   if (currentHoldings < amount) {
     throw new functions.https.HttpsError('failed-precondition', 'Insufficient shares to sell.');
   }

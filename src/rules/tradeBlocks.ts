@@ -73,7 +73,10 @@ export const shortCooldownRemainingMs = (user: BlockState | null | undefined, ti
 
 /** "5h 12m" or "40m": what's left on a block. */
 export const blockTimeLeft = (ms: number) => {
-  const hrs = Math.floor(ms / HOUR_MS);
-  const mins = Math.ceil((ms % HOUR_MS) / 60000);
+  // Round up to whole minutes first: rounding only the minutes part turned
+  // 1h 59m 30s into "1h 60m".
+  const total = Math.max(0, Math.ceil(ms / 60000));
+  const hrs = Math.floor(total / 60);
+  const mins = total % 60;
   return `${hrs > 0 ? `${hrs}h ` : ''}${mins}m`;
 };
