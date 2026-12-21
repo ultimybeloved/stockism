@@ -181,9 +181,15 @@ export function assertIpAccountCap({
 
 // Global 3-second cooldown between trades, plus the 10-second same-ticker
 // cooldown on position-opening actions.
-export function assertCooldowns(userData: UserData, ticker: string, action: string, now: number) {
+export function assertCooldowns(
+  userData: UserData,
+  ticker: string,
+  action: string,
+  now: number,
+  { skipTradeCooldown = false }: { skipTradeCooldown?: boolean } = {},
+) {
   const lastTradeTime = userData.lastTradeTime as Stamp | undefined;
-  if (lastTradeTime) {
+  if (lastTradeTime && !skipTradeCooldown) {
     const lastTradeMs = stampMs(lastTradeTime);
     const timeSinceLastTrade = now - lastTradeMs;
 

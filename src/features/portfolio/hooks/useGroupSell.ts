@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { playSound } from '../../../utils/sounds';
-import { executeTradeFunction } from '../../../api/callables';
+import { sellPositionsFunction } from '../../../api/callables';
 import { errorMessage, isContentionError } from '../../../utils/errors';
+import type { SellPositionResult } from '../../../api/types';
 
-// The server allows one trade every 3 seconds per player (TRADE_COOLDOWN_MS),
-// so a group sell is one ordinary sell per stock, spaced just past that. Each
-// goes through the normal trade path with every rule it already enforces.
+// The server sells up to BATCH stocks per call (sellPositions), each an
+// ordinary sale. Between calls it still wants the usual 3 seconds since the
+// player's last trade (TRADE_COOLDOWN_MS), so the batches are spaced past that.
+const BATCH = 50;
 const GAP_MS = 3300;
 
 export interface GroupSellLine {
@@ -13,35 +15,31 @@ export interface GroupSellLine {
   shares: number;
 }
 
-export interface GroupSellResult {
-  ticker: string;
-  ok: boolean;
-  proceeds?: number;
-  error?: string;
-}
+export type GroupSellResult = SellPositionResult;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const isCooldown = (err: unknown) => /cooldown/i.test(errorMessage(err));
 
 export function useGroupSell() {
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState<GroupSellResult[]>([]);
   const stopped = useRef(false);
 
-  const sellOne = async ({ ticker, shares }: GroupSellLine): Promise<GroupSellResult> => {
-    const call = () => executeTradeFunction({ ticker, action: 'sell', amount: shares });
+  // One batch. A busy market or a trade placed a moment ago is worth one more try.
+  const sellBatch = async (tickers: string[]): Promise<GroupSellResult[]> => {
+    const call = async () => (await sellPositionsFunction({ tickers })).data.results;
     try {
-      let res;
       try {
-        res = await call();
+        return await call();
       } catch (err) {
-        if (!isContentionError(err)) throw err;
-        await wait(500);
-        res = await call();
+        if (isCooldown(err)) await wait(GAP_MS);
+        else if (isContentionError(err)) await wait(500);
+        else throw err;
+        return await call();
       }
-      const { totalCost, executionPrice } = res.data;
-      return { ticker, ok: true, proceeds: totalCost ?? executionPrice * shares };
     } catch (err) {
-      return { ticker, ok: false, error: errorMessage(err) || 'Sell failed' };
+      const error = errorMessage(err) || 'Sell failed';
+      return tickers.map((ticker) => ({ ticker, ok: false, error }));
     }
   };
 
@@ -49,13 +47,14 @@ export function useGroupSell() {
     stopped.current = false;
     setResults([]);
     setRunning(true);
-    for (let i = 0; i < lines.length; i++) {
+    const tickers = lines.map((l) => l.ticker);
+    for (let i = 0; i < tickers.length; i += BATCH) {
       if (stopped.current) break;
       if (i > 0) await wait(GAP_MS);
       if (stopped.current) break;
-      const result = await sellOne(lines[i]!);
-      playSound(result.ok ? 'sell' : 'error');
-      setResults((prev) => [...prev, result]);
+      const batch = await sellBatch(tickers.slice(i, i + BATCH));
+      playSound(batch.some((r) => r.ok) ? 'sell' : 'error');
+      setResults((prev) => [...prev, ...batch]);
     }
     setRunning(false);
   };

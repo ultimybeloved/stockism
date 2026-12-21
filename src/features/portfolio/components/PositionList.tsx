@@ -1,5 +1,6 @@
 // Phones: long positions as compact rows. Tap one for its details and history
-// in a sheet from the bottom; swipe left to sell, right to buy more.
+// in a sheet from the bottom; swipe left to sell, right to buy more. In select
+// mode a tap ticks the row instead.
 import { useState } from 'react';
 import SwipeRow from './SwipeRow';
 import PositionDetail, { type PositionActions } from './PositionDetail';
@@ -11,6 +12,10 @@ import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, formatChange } from '../../../utils/formatters';
 import { formatShares } from '../utils/shared';
 import type { PortfolioItem } from '../utils/buildPositionItems';
+import type { RowSelection } from '../hooks/useSellSelection';
+
+const ROW = 'w-full flex items-center gap-3 px-3 py-2.5 text-left rounded-sm border';
+const ROW_BORDER = 'light:border-amber-200 dark:border-zinc-800';
 
 const PositionSheet = ({
   item,
@@ -55,8 +60,9 @@ const PositionSheet = ({
 const PositionList = ({
   items,
   totalValue,
+  selection,
   ...actions
-}: PositionActions & { items: PortfolioItem[]; totalValue: number }) => {
+}: PositionActions & { items: PortfolioItem[]; totalValue: number; selection?: RowSelection }) => {
   const { userData, getColorBlindColors } = useSession();
   const { textClass, mutedClass } = themeClasses;
   const [open, setOpen] = useState<string | null>(null);
@@ -66,18 +72,9 @@ const PositionList = ({
   return (
     <>
       <div className="space-y-1.5">
-        {items.map((item) => (
-          <SwipeRow
-            key={item.ticker}
-            onSwipeLeft={() => actions.onOrder(item.ticker, 'sell')}
-            onSwipeRight={() => actions.onOrder(item.ticker, 'buy')}
-            colorBlindMode={userData?.colorBlindMode}
-          >
-            <button
-              type="button"
-              onClick={() => setOpen(item.ticker)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 text-left rounded-sm border light:border-amber-200 dark:border-zinc-800"
-            >
+        {items.map((item) => {
+          const body = (
+            <>
               <div className="min-w-0 flex-1">
                 <div className="text-orange-500 font-mono text-sm font-semibold">${item.ticker}</div>
                 <div className={`text-xs truncate ${mutedClass}`}>
@@ -91,9 +88,43 @@ const PositionList = ({
                   {formatCurrency(item.totalReturnDollar)} ({formatChange(item.totalReturnPercent)})
                 </div>
               </div>
-            </button>
-          </SwipeRow>
-        ))}
+            </>
+          );
+          if (selection) {
+            const can = selection.canPick(item.ticker);
+            const picked = selection.isPicked(item.ticker);
+            return (
+              <label
+                key={item.ticker}
+                className={`${ROW} ${
+                  picked ? 'border-orange-500/70 light:bg-orange-50 dark:bg-orange-500/10' : ROW_BORDER
+                } ${can ? 'cursor-pointer' : 'opacity-50'}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={picked}
+                  disabled={!can}
+                  onChange={() => selection.toggle(item.ticker)}
+                  aria-label={`Select $${item.ticker}`}
+                  className="accent-orange-600 w-4 h-4 shrink-0"
+                />
+                {body}
+              </label>
+            );
+          }
+          return (
+            <SwipeRow
+              key={item.ticker}
+              onSwipeLeft={() => actions.onOrder(item.ticker, 'sell')}
+              onSwipeRight={() => actions.onOrder(item.ticker, 'buy')}
+              colorBlindMode={userData?.colorBlindMode}
+            >
+              <button type="button" onClick={() => setOpen(item.ticker)} className={`${ROW} ${ROW_BORDER}`}>
+                {body}
+              </button>
+            </SwipeRow>
+          );
+        })}
       </div>
       {openItem && (
         <PositionSheet item={openItem} weight={weightOf(openItem)} onClose={() => setOpen(null)} {...actions} />

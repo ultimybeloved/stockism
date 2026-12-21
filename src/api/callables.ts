@@ -38,6 +38,9 @@ export const broadcastNotificationFunction = callable<
 >('broadcastNotification');
 // Trade execution & anti-exploit
 export const executeTradeFunction = callable<Api.ExecuteTradeRequest, Api.ExecuteTradeResponse>('executeTrade');
+export const sellPositionsFunction = callable<{ tickers: string[] }, { results: Api.SellPositionResult[] }>(
+  'sellPositions',
+);
 export const sweepDustPositionsFunction = callable<{ side: 'short' } | void, Api.SweepDustResponse>(
   'sweepDustPositions',
 );

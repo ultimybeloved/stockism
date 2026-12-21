@@ -1,6 +1,8 @@
 // Tablets and desktops: long positions as a real brokerage table. Click a
 // column to sort, click a row to open its details and trade history under it.
+// In select mode a click ticks the row instead.
 import { Fragment } from 'react';
+import type { RowSelection } from '../hooks/useSellSelection';
 import PositionDetail, { type PositionActions } from './PositionDetail';
 import { useSession } from '../../../context/AppContext';
 import { themeClasses } from '../../../utils/theme';
@@ -17,6 +19,7 @@ interface PositionsTableProps extends PositionActions {
   onSort: (key: string) => void;
   expanded: string | null;
   setExpanded: (ticker: string | null) => void;
+  selection?: RowSelection;
 }
 
 const COLUMNS: { key: string | null; label: string; right?: boolean }[] = [
@@ -38,6 +41,7 @@ const PositionsTable = ({
   onSort,
   expanded,
   setExpanded,
+  selection,
   ...actions
 }: PositionsTableProps) => {
   const { getColorBlindColors } = useSession();
@@ -72,19 +76,37 @@ const PositionsTable = ({
         </thead>
         <tbody>
           {items.map((item) => {
-            const open = expanded === item.ticker;
+            const open = !selection && expanded === item.ticker;
             const weight = totalValue > 0 ? (item.value / totalValue) * 100 : 0;
+            const can = selection?.canPick(item.ticker) ?? false;
+            const picked = selection?.isPicked(item.ticker) ?? false;
             return (
               <Fragment key={item.ticker}>
                 <tr
-                  onClick={() => setExpanded(open ? null : item.ticker)}
-                  aria-expanded={open}
-                  className={`cursor-pointer border-b light:border-amber-100 dark:border-zinc-800/70 light:hover:bg-amber-50 dark:hover:bg-zinc-800/50 ${
-                    open ? 'light:bg-amber-50 dark:bg-zinc-800/40' : ''
+                  onClick={() => (selection ? selection.toggle(item.ticker) : setExpanded(open ? null : item.ticker))}
+                  aria-expanded={selection ? undefined : open}
+                  className={`border-b light:border-amber-100 dark:border-zinc-800/70 ${
+                    selection && !can
+                      ? 'opacity-50'
+                      : 'cursor-pointer light:hover:bg-amber-50 dark:hover:bg-zinc-800/50'
+                  } ${open || picked ? 'light:bg-amber-50 dark:bg-zinc-800/40' : ''} ${
+                    picked ? 'shadow-[inset_3px_0_0_theme(colors.orange.500)]' : ''
                   }`}
                 >
                   <td className="px-3 py-2.5">
-                    <span className={`mr-1.5 text-xs ${mutedClass}`}>{open ? '▼' : '▶'}</span>
+                    {selection ? (
+                      <input
+                        type="checkbox"
+                        checked={picked}
+                        disabled={!can}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => selection.toggle(item.ticker)}
+                        aria-label={`Select $${item.ticker}`}
+                        className="accent-orange-600 w-4 h-4 mr-2 align-middle"
+                      />
+                    ) : (
+                      <span className={`mr-1.5 text-xs ${mutedClass}`}>{open ? '▼' : '▶'}</span>
+                    )}
                     <span className="text-orange-500 font-mono font-semibold">${item.ticker}</span>
                     <span className={`ml-2 text-xs ${mutedClass}`}>{item.character?.name}</span>
                   </td>
@@ -115,7 +137,10 @@ const PositionsTable = ({
                       <span className={`text-xs w-9 text-right ${mutedClass}`}>{weight.toFixed(0)}%</span>
                     </div>
                   </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                  <td
+                    className={`px-3 py-2.5 text-right whitespace-nowrap ${selection ? 'invisible' : ''}`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       onClick={() => actions.onOrder(item.ticker, 'buy')}
                       className={`px-2.5 py-1 text-xs font-semibold uppercase rounded-sm text-white ${up.bg}`}

@@ -23,6 +23,7 @@ const db = admin.firestore();
 type Callable = { run: (data: unknown, context: unknown) => Promise<unknown> };
 const load = (p: string) => require(`../../functions/src/${p}`) as Record<string, Callable>;
 const trading = load('trading/trading');
+const sellPos = load('trading/sellPositions');
 const limit = load('orders/limitOrders');
 const pre = load('orders/preMarket');
 const margin = load('margin/margin');
@@ -54,6 +55,7 @@ const COSMETIC = Object.keys(COSMETIC_CATALOG).find((id) => !COSMETIC_CATALOG[id
 type Case = { name: string; fn: Callable; base: Loose; pays?: boolean };
 const CASES: Case[] = [
   { name: 'executeTrade', fn: trading.executeTrade!, base: { ticker: 'JAY', action: 'buy', amount: 1 }, pays: true },
+  { name: 'sellPositions', fn: sellPos.sellPositions!, base: { tickers: ['JAY'] }, pays: true },
   {
     name: 'createLimitOrder',
     fn: limit.createLimitOrder!,

@@ -1,6 +1,7 @@
 // The portfolio's positions: the Long / Short tabs, search and sort, dust
 // clean-up, and one row per position. On phones each long row can be swiped:
-// left to sell, right to buy more (it only opens the order form).
+// left to sell, right to buy more (it only opens the order form). Select turns
+// on a tickbox per long row, to sell several stocks at once.
 import { useMemo, useState, type ComponentProps } from 'react';
 import type PositionDetail from './PositionDetail';
 import { themeClasses } from '../../../utils/theme';
@@ -20,6 +21,10 @@ import { isWeeklyHalt } from '../../../utils/marketHours';
 import type { TradeAction } from '../../../types';
 import SegmentedSwitch from '../../../shared/components/SegmentedSwitch';
 import { usePreMarket } from '../../../shared/hooks/usePreMarket';
+import { getMarketClosedState } from '../../../utils/marketHours';
+import SelectSellBar from './SelectSellBar';
+import GroupSellSheet from './GroupSellSheet';
+import { useSellSelection } from '../hooks/useSellSelection';
 
 type DetailProps = ComponentProps<typeof PositionDetail>;
 type PositionTab = 'long' | 'short';
@@ -33,8 +38,6 @@ interface PositionsPanelProps {
   onLimitSell?: DetailProps['onLimitSell'];
   drip?: DetailProps['drip'];
   onToggleDrip?: DetailProps['onToggleDrip'];
-  /** Opens the sell-a-group window. */
-  onGroupSell?: () => void;
 }
 
 const PositionsPanel = ({
@@ -44,7 +47,6 @@ const PositionsPanel = ({
   onLimitSell,
   drip = {},
   onToggleDrip,
-  onGroupSell,
 }: PositionsPanelProps) => {
   const { userData, holdings, shorts, showNotification } = useSession();
   const { prices, marketData } = useMarket();
@@ -108,6 +110,15 @@ const PositionsPanel = ({
     onToggleDrip,
   };
 
+  const selection = useSellSelection(portfolioItems);
+  const [selling, setSelling] = useState(false);
+  const closedReason = getMarketClosedState(marketData).closed
+    ? 'The market is closed, so nothing can be sold right now.'
+    : null;
+  const selectProps = selection.selecting
+    ? { selection: { isPicked: selection.isPicked, canPick: selection.canPick, toggle: selection.toggle } }
+    : {};
+
   if (portfolioItems.length === 0 && shortItems.length === 0) return null;
 
   return (
@@ -155,24 +166,40 @@ const PositionsPanel = ({
             <p className={`text-sm text-center py-4 ${mutedClass}`}>No holdings match your search.</p>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                {onGroupSell && !pre && portfolioItems.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={onGroupSell}
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-sm border ${ghostBtnClass}`}
-                  >
-                    Sell a group
-                  </button>
-                ) : (
-                  <span />
-                )}
-                {totalWeeklyDividends > 0 && (
-                  <p className={`text-xs ${mutedClass}`}>~{formatCurrency(totalWeeklyDividends)} / week in dividends</p>
-                )}
-              </div>
+              {selection.selecting ? (
+                <SelectSellBar selection={selection} closedReason={closedReason} onSell={() => setSelling(true)} />
+              ) : (
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  {!pre && portfolioItems.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={selection.start}
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-sm border ${ghostBtnClass}`}
+                    >
+                      Select
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  {totalWeeklyDividends > 0 && (
+                    <p className={`text-xs ${mutedClass}`}>
+                      ~{formatCurrency(totalWeeklyDividends)} / week in dividends
+                    </p>
+                  )}
+                </div>
+              )}
+              {selling && (
+                <GroupSellSheet
+                  rows={selection.chosen}
+                  onBack={() => setSelling(false)}
+                  onDone={() => {
+                    setSelling(false);
+                    selection.cancel();
+                  }}
+                />
+              )}
               {phone ? (
-                <PositionList items={visibleItems} totalValue={totalValue} {...actions} />
+                <PositionList items={visibleItems} totalValue={totalValue} {...actions} {...selectProps} />
               ) : (
                 <PositionsTable
                   items={visibleItems}
@@ -183,6 +210,7 @@ const PositionsPanel = ({
                   expanded={expandedTicker}
                   setExpanded={setExpandedTicker}
                   {...actions}
+                  {...selectProps}
                 />
               )}
             </>

@@ -34,6 +34,15 @@ export interface SweepDustResponse {
   proceeds?: number;
 }
 
+/** One stock's outcome in a sellPositions batch. */
+export interface SellPositionResult {
+  ticker: string;
+  ok: boolean;
+  shares?: number;
+  proceeds?: number;
+  error?: string;
+}
+
 export interface BuyIPOSharesRequest {
   ticker: string;
   quantity: number;
