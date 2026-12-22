@@ -105,9 +105,15 @@ describe('select mode', () => {
         .find(Boolean)!,
     );
     expect(within(bar).getByText('1 selected')).toBeInTheDocument();
-    fireEvent.click(within(bar).getByRole('button', { name: 'Select all' }));
+    fireEvent.click(within(bar).getByRole('checkbox', { name: 'Select all' }));
     expect(within(bar).getByText('2 selected')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Select $GAP' })).not.toBeChecked();
+
+    fireEvent.click(within(bar).getByRole('button', { name: 'Quick picks' }));
+    const menu = screen.getByRole('menu', { name: 'Quick picks' });
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /None/ }));
+    expect(within(bar).getByText('Tick the stocks to sell')).toBeInTheDocument();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('sells the ticked stocks in one batch and lists each result', async () => {
@@ -123,7 +129,7 @@ describe('select mode', () => {
     view();
     fireEvent.click(await screen.findByRole('button', { name: 'Select' }));
     const bar = screen.getByRole('toolbar', { name: 'Selected stocks' });
-    fireEvent.click(within(bar).getByRole('button', { name: 'Select all' }));
+    fireEvent.click(within(bar).getByRole('checkbox', { name: 'Select all' }));
     fireEvent.click(within(bar).getByRole('button', { name: 'Sell 2' }));
 
     const sheet = screen.getByRole('dialog', { name: 'Sell selected stocks' });
