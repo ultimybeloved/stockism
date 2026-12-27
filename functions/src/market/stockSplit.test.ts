@@ -74,6 +74,20 @@ describe('buildUserSplitUpdates', () => {
     expect(buildUserSplitUpdates({ ...player, splitsApplied: { s1: true } }, 'SHNG', 10, 's1')).toEqual({});
   });
 
+  it('rescales mission buys, dollars unchanged', () => {
+    const buy = { shares: 2, low: 100, high: 120, value: 210 };
+    const up = buildUserSplitUpdates(
+      { weeklyMissions: { '2026-12-24': { buys: { SHNG: buy, GOO: buy } } } },
+      'SHNG',
+      10,
+      's1',
+    );
+    expect(up).toEqual({
+      'weeklyMissions.2026-12-24.buys.SHNG': { shares: 20, low: 10, high: 12, value: 210 },
+      'splitsApplied.s1': true,
+    });
+  });
+
   it('writes nothing for someone with no stake', () => {
     expect(buildUserSplitUpdates({ holdings: { GOO: 5 } }, 'SHNG', 10, 's1')).toEqual({});
   });

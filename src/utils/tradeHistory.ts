@@ -5,6 +5,7 @@
 // Trades that filled on their own. Without a label these look like trades the
 // player never made.
 import type { TimestampLike } from '../types';
+import { yearIfPast } from './date';
 
 export interface TradeRecord {
   action: string;
@@ -33,7 +34,13 @@ export const getTimestampDate = (ts: TradeRecord['timestamp']): Date | null => {
 export const formatTimestamp = (ts: TradeRecord['timestamp']): string => {
   const date = getTimestampDate(ts);
   if (!date) return '';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...yearIfPast(date),
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 };
 
 /**

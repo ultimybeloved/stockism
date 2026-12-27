@@ -83,6 +83,23 @@ export const buildUserSplitUpdates = (
   }
   if (has('tickerTradeHistory')) up[`tickerTradeHistory.${t}`] = splitTradeHistory(u.tickerTradeHistory[t], n);
 
+  // Mission progress keeps the shares and prices of this week's buys. Left at the
+  // old price, a buy no longer read as a dip against the split day and week prices.
+  for (const field of ['dailyMissions', 'weeklyMissions']) {
+    for (const [period, progress] of Object.entries((u[field] || {}) as Record<string, DocumentData | null>)) {
+      for (const map of ['buys', 'limitBuys', 'auctionBuys', 'shorts']) {
+        const e = progress?.[map]?.[t];
+        if (!e || typeof e !== 'object') continue;
+        up[`${field}.${period}.${map}.${t}`] = {
+          ...e,
+          ...(e.shares !== undefined ? { shares: splitShares(e.shares, n) } : {}),
+          ...(e.low !== undefined ? { low: splitPrice(e.low, n) } : {}),
+          ...(e.high !== undefined ? { high: splitPrice(e.high, n) } : {}),
+        };
+      }
+    }
+  }
+
   if (!Object.keys(up).length) return {};
   up[`splitsApplied.${splitId}`] = true;
   return up;

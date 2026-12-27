@@ -8,6 +8,7 @@ import { useRecentTrades } from '../hooks/usePlayerTrades';
 import { recentlyClosed } from '../utils/tradeSummary';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
+import { yearIfPast } from '../../../utils/date';
 import { formatShares } from '../utils/shared';
 import { formatTimestamp, getTradeProfit, SOURCE_LABELS } from '../../../utils/tradeHistory';
 import SegmentedSwitch from '../../../shared/components/SegmentedSwitch';
@@ -112,7 +113,11 @@ const ActivityPanel = ({ onOpenTradeHistory }: { onOpenTradeHistory?: () => void
               </Link>
               <span className={`flex-1 text-xs ${mutedClass}`}>
                 Sold {formatShares(c.sold)} · last{' '}
-                {new Date(c.closedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                {new Date(c.closedAt).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  ...yearIfPast(new Date(c.closedAt)),
+                })}
               </span>
               <span className={getColorBlindColors(c.realized >= 0).text}>{plText(c.realized)}</span>
             </li>

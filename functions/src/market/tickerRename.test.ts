@@ -150,6 +150,19 @@ describe('remapMessage', () => {
   });
 });
 
+describe('remapChapterMarkers', () => {
+  it('renames the move and leaves the rest of the marker alone', () => {
+    const quiet = { weekId: 'a', moves: { [OTHER]: 1 }, index: 0 };
+    const hit = { weekId: 'b', moves: { [OLD]: 4.5, [OTHER]: -2 }, index: 1, label: 'Chapter 600' };
+    expect(R.remapChapterMarkers([quiet, hit], OLD, NEW)).toEqual([
+      quiet,
+      { ...hit, moves: { [NEW]: 4.5, [OTHER]: -2 } },
+    ]);
+    expect(R.remapChapterMarkers([quiet], OLD, NEW)).toBeNull();
+    expect(R.remapChapterMarkers(undefined, OLD, NEW)).toBeNull();
+  });
+});
+
 describe('collapseAliasChain', () => {
   it('records a first rename', () => {
     expect(R.collapseAliasChain({}, OLD, NEW)).toEqual({ [OLD]: NEW });
@@ -199,6 +212,22 @@ describe('buildUserUpdates', () => {
       expect(R.USER_TICKER_MAPS).toContain(map);
     }
     expect(R.MARKET_TICKER_MAPS).toContain('breakerCounts');
+  });
+
+  it('moves mission buys inside each day and week', () => {
+    const buy = { shares: 2, low: 10, value: 20 };
+    const out = R.buildUserUpdates(
+      {
+        dailyMissions: { '2026-12-27': { buys: { [OLD]: buy, [OTHER]: buy }, checkedIn: true } },
+        weeklyMissions: { '2026-12-24': { auctionBuys: { [OLD]: buy } }, '2026-12-17': null },
+      },
+      OLD,
+      NEW,
+    );
+    expect(out[`dailyMissions.2026-12-27.buys.${NEW}`]).toEqual(buy);
+    expect(isDelete(out[`dailyMissions.2026-12-27.buys.${OLD}`])).toBe(true);
+    expect(out[`weeklyMissions.2026-12-24.auctionBuys.${NEW}`]).toEqual(buy);
+    expect(Object.keys(out)).toHaveLength(4);
   });
 
   it('rewrites the watchlist array', () => {

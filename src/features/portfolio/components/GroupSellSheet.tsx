@@ -1,6 +1,6 @@
 // Selling the stocks ticked in select mode: confirm, then each one's result as
 // the batches come back. Each stock is sold whole (minus any locked shares)
-// through the normal sell, on the server, up to 50 per batch (sellPositions).
+// through the normal sell, on the server, a batch at a time (sellPositions).
 import { useState } from 'react';
 import SheetHandle from '../../../shared/components/SheetHandle';
 import PixelIcon from '../../../shared/components/PixelIcon';

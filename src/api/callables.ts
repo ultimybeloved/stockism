@@ -13,6 +13,14 @@ import type { GiveawayTier } from '../rules/giveaways';
 // function deletes and recreates it.
 const callable = <Req = unknown, Res = unknown>(name: string) => httpsCallable<Req, Res>(functions, name);
 
+// For functions the server gives more than a minute (timeoutSeconds). The browser
+// otherwise gives up at 70 seconds and reports a failure while the server carries
+// on: a batch sale read "failed" for stocks that had sold. The wait covers the
+// longest server limit (540s). callables.test.ts checks none is missed.
+const SLOW_CALL_TIMEOUT_MS = 550_000;
+const slowCallable = <Req = unknown, Res = unknown>(name: string) =>
+  httpsCallable<Req, Res>(functions, name, { timeout: SLOW_CALL_TIMEOUT_MS });
+
 export const createUserFunction = callable<{ displayName: string; ref?: string | null }, { success: boolean }>(
   'createUser',
 );
@@ -32,13 +40,13 @@ export const fixBasePriceCliffsFunction = callable<Record<string, never>, Api.Fi
 export const triggerManualBackupFunction = callable<void, { filename?: string }>('triggerManualBackup');
 export const listBackupsFunction = callable<void, { backups?: Api.BackupFile[]; total?: number }>('listBackups');
 export const restoreBackupFunction = callable<{ backupName: string }, { tickersRestored?: number }>('restoreBackup');
-export const broadcastNotificationFunction = callable<
+export const broadcastNotificationFunction = slowCallable<
   { title: string; message: string; predictionId?: string },
   { sent?: number }
 >('broadcastNotification');
 // Trade execution & anti-exploit
 export const executeTradeFunction = callable<Api.ExecuteTradeRequest, Api.ExecuteTradeResponse>('executeTrade');
-export const sellPositionsFunction = callable<{ tickers: string[] }, { results: Api.SellPositionResult[] }>(
+export const sellPositionsFunction = slowCallable<{ tickers: string[] }, { results: Api.SellPositionResult[] }>(
   'sellPositions',
 );
 export const sweepDustPositionsFunction = callable<{ side: 'short' } | void, Api.SweepDustResponse>(
@@ -56,10 +64,10 @@ export const withdrawFromLadderGameFunction = callable<{ amount: number }, Api.L
 export const getLadderLeaderboardFunction = callable<{ board: Api.LadderBoard }, Api.LadderLeaderboardResponse>(
   'getLadderLeaderboard',
 );
-export const triggerDailyMarketSummaryFunction = callable<Record<string, never>, Api.JobResult>(
+export const triggerDailyMarketSummaryFunction = slowCallable<Record<string, never>, Api.JobResult>(
   'triggerDailyMarketSummary',
 );
-export const triggerReviewChangesFunction = callable<Record<string, never>, { tickerCount?: number }>(
+export const triggerReviewChangesFunction = slowCallable<Record<string, never>, { tickerCount?: number }>(
   'triggerReviewChanges',
 );
 export const triggerDailyFreeStockFunction = callable<Record<string, never>, Api.JobResult>('triggerDailyFreeStock');
@@ -102,11 +110,12 @@ export const buyIPOSharesFunction = callable<Api.BuyIPOSharesRequest>('buyIPOSha
 // Event prediction markets (long-term, AMM-priced)
 export const buyEventSharesFunction = callable<Api.EventSharesRequest, Api.EventSharesResponse>('buyEventShares');
 export const sellEventSharesFunction = callable<Api.EventSharesRequest, Api.EventSharesResponse>('sellEventShares');
-export const triggerEventSettlementsFunction = callable<void>('triggerEventSettlements');
-export const adminCancelPredictionFunction = callable<{ predictionId: string }, { refunded?: number; total?: number }>(
-  'adminCancelPrediction',
-);
-export const cancelEventMarketFunction = callable<{ marketId: string }, { refunded?: number; total?: number }>(
+export const triggerEventSettlementsFunction = slowCallable<void>('triggerEventSettlements');
+export const adminCancelPredictionFunction = slowCallable<
+  { predictionId: string },
+  { refunded?: number; total?: number }
+>('adminCancelPrediction');
+export const cancelEventMarketFunction = slowCallable<{ marketId: string }, { refunded?: number; total?: number }>(
   'cancelEventMarket',
 );
 export const repayMarginFunction = callable<{ amount: number }, Api.RepayMarginResponse>('repayMargin');
@@ -179,19 +188,19 @@ export const adminChangeDisplayNameFunction = callable<{ userId: string; display
   'adminChangeDisplayName',
 );
 // Admin: 30-day return distribution, for calibrating season tier thresholds
-export const adminReturnDistributionFunction = callable<Record<string, never>, Api.ReturnDistributionReport>(
+export const adminReturnDistributionFunction = slowCallable<Record<string, never>, Api.ReturnDistributionReport>(
   'adminReturnDistribution',
 );
 // Seasons — standings are public; the rest are admin-only
-export const getSeasonStandingsFunction = callable<Record<string, never>, Api.SeasonStandingsResponse>(
+export const getSeasonStandingsFunction = slowCallable<Record<string, never>, Api.SeasonStandingsResponse>(
   'getSeasonStandings',
 );
-export const adminStartSeasonFunction = callable<
+export const adminStartSeasonFunction = slowCallable<
   { name: string; preseason: boolean; countThisWeek: boolean },
   Api.StartSeasonResponse
 >('adminStartSeason');
-export const adminEndSeasonFunction = callable<Record<string, never>, Api.EndSeasonResponse>('adminEndSeason');
-export const triggerSeasonCheckpointFunction = callable<Record<string, never>, Api.SeasonCheckpointResponse>(
+export const adminEndSeasonFunction = slowCallable<Record<string, never>, Api.EndSeasonResponse>('adminEndSeason');
+export const triggerSeasonCheckpointFunction = slowCallable<Record<string, never>, Api.SeasonCheckpointResponse>(
   'triggerSeasonCheckpoint',
 );
 // Keeping repeat coordinators out of Platinum/Diamond — admin-only
@@ -201,15 +210,15 @@ export const getSeasonCoordFlagsFunction = callable<Record<string, never>, { pla
 export const setSeasonTopTierExclusionFunction = callable<{ uid: string; excluded: boolean }>(
   'setSeasonTopTierExclusion',
 );
-export const getCoordProfitFunction = callable<{ uid: string }, Api.CoordProfitResponse>('getCoordProfit');
+export const getCoordProfitFunction = slowCallable<{ uid: string }, Api.CoordProfitResponse>('getCoordProfit');
 export const adminRemoveCoordProfitFunction = callable<Api.RemoveCoordProfitRequest, Api.CoordRemovalPreview>(
   'adminRemoveCoordProfit',
 );
 // Season dry runs — the weekly rehearsal that runs while no season is on
-export const triggerSeasonDryRunFunction = callable<Record<string, never>, { ran?: boolean; reason?: string }>(
+export const triggerSeasonDryRunFunction = slowCallable<Record<string, never>, { ran?: boolean; reason?: string }>(
   'triggerSeasonDryRun',
 );
-export const adminSeasonDryRunReportFunction = callable<Record<string, never>, Api.SeasonDryRunReport>(
+export const adminSeasonDryRunReportFunction = slowCallable<Record<string, never>, Api.SeasonDryRunReport>(
   'adminSeasonDryRunReport',
 );
 export const adminSetCrewFunction = callable<{ userId: string; crewId: string | null }, { unchanged?: boolean }>(
@@ -228,17 +237,17 @@ export const adminSetHoldingFunction = callable<
   { previousShares: number; shares: number }
 >('adminSetHolding');
 // Admin: delete an account with the full clean-up (archive, tombstones, sign-in)
-export const adminDeleteUserFunction = callable<{ userId: string }, { success: boolean; userId: string }>(
+export const adminDeleteUserFunction = slowCallable<{ userId: string }, { success: boolean; userId: string }>(
   'adminDeleteUser',
 );
 // Admin: move an account onto another uid; the old account is removed
-export const adminTransferAccountFunction = callable<
+export const adminTransferAccountFunction = slowCallable<
   { fromUserId: string; toUserId: string },
   { success: boolean; fromName: string | null }
 >('adminTransferAccount');
 // Admin: rename ticker across all data
-export const renameTickerFunction = callable<Api.RenameTickerRequest, Api.RenameTickerResponse>('renameTicker');
-export const splitStockFunction = callable<Api.SplitStockRequest, Api.SplitStockResponse>('splitStock');
+export const renameTickerFunction = slowCallable<Api.RenameTickerRequest, Api.RenameTickerResponse>('renameTicker');
+export const splitStockFunction = slowCallable<Api.SplitStockRequest, Api.SplitStockResponse>('splitStock');
 export const setMarketHaltFunction = callable<{ halted: boolean; reason: string }>('setMarketHalt');
 export const adminDelayOpenFunction = callable<{ minutes: number }, { success: boolean; openAt: number | null }>(
   'adminDelayOpen',
@@ -257,7 +266,7 @@ export const getWatchlistFunction = callable<void, Api.WatchlistResponse>('getWa
 export const getIpTrackingHealthFunction = callable<void, Api.IpHealthReport>('getIpTrackingHealth');
 export const getRecentSignupReportFunction = callable<{ hoursBack: number }, Api.SignupReport>('getRecentSignupReport');
 // Admin: proactive alt detection
-export const triggerAltScanFunction = callable<{ dryRun: boolean }, Api.AltScanResponse>('triggerAltScan');
+export const triggerAltScanFunction = slowCallable<{ dryRun: boolean }, Api.AltScanResponse>('triggerAltScan');
 export const reviewWatchlistAlertFunction = callable<
   { alertId: string } | { all: true },
   { success: boolean; marked?: number }
@@ -272,17 +281,17 @@ export const auditUserDropsFunction = callable<{ uid?: string; username?: string
   'auditUserDrops',
 );
 // Dividends
-export const runDividendPayoutNowFunction = callable<void, Api.DividendRunResponse>('runDividendPayoutNow');
+export const runDividendPayoutNowFunction = slowCallable<void, Api.DividendRunResponse>('runDividendPayoutNow');
 // Username reservation audit
 export const auditUsernamesFunction = callable<Record<string, never>, Api.AuditUsernamesResponse>('migrateUsernames');
 // Name players who have none, with a free name change each
-export const adminNameUnnamedFunction = callable<{ dryRun: boolean }, Api.NameUnnamedResponse>('adminNameUnnamed');
+export const adminNameUnnamedFunction = slowCallable<{ dryRun: boolean }, Api.NameUnnamedResponse>('adminNameUnnamed');
 // Admin: initialize prices for new characters
 export const initNewCharacterPricesFunction = callable<void, { initialized: { ticker: string }[]; message: string }>(
   'initNewCharacterPrices',
 );
 // Admin: recompute crew underdog multipliers (+ optionally re-post Discord rankings)
-export const triggerWeeklyCrewRankingsFunction = callable<
+export const triggerWeeklyCrewRankingsFunction = slowCallable<
   { skipDiscord?: boolean; rolesOnly?: boolean; dryRun?: boolean },
   Api.CrewRankingsResponse
 >('triggerWeeklyCrewRankings');
@@ -331,8 +340,10 @@ export const adminDeletePlayerNoteFunction = callable<{ uid: string; noteId: str
 export const adminDashboardFunction = callable<void, Panel.DashboardResponse>('adminDashboard');
 export const adminWelcomeTrackerFunction = callable<void, Panel.WelcomeTrackerResponse>('adminWelcomeTracker');
 export const adminDiscordActivityFunction = callable<void, Panel.DiscordActivityResponse>('adminDiscordActivity');
-export const adminMoneyFlowFunction = callable<{ days: number }, Panel.MoneyFlowResponse>('adminMoneyFlow');
-export const adminBulkActionFunction = callable<Panel.BulkActionRequest, Panel.BulkActionResponse>('adminBulkAction');
+export const adminMoneyFlowFunction = slowCallable<{ days: number }, Panel.MoneyFlowResponse>('adminMoneyFlow');
+export const adminBulkActionFunction = slowCallable<Panel.BulkActionRequest, Panel.BulkActionResponse>(
+  'adminBulkAction',
+);
 export const adminCutAccountFunction = callable<
   { uid: string; target: number; note?: string; dm?: boolean; preview: boolean },
   Panel.CutAccountResponse
@@ -341,7 +352,7 @@ export const adminSetChapterNoteFunction = callable<
   { weekId: string; label: string; note: string },
   { success: boolean }
 >('adminSetChapterNote');
-export const adminCoTradersFunction = callable<{ uid: string; days: number }, Panel.CoTradersResponse>(
+export const adminCoTradersFunction = slowCallable<{ uid: string; days: number }, Panel.CoTradersResponse>(
   'adminCoTraders',
 );
 export const adminMarketGuardFunction = callable<Panel.MarketGuardRequest, Panel.MarketGuardResponse>(

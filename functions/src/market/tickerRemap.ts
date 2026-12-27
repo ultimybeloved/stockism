@@ -124,6 +124,27 @@ export const USER_TICKER_MAPS = [
   'lastHeavyExit',
 ];
 
+// Ticker-keyed maps inside each day of dailyMissions and each week of
+// weeklyMissions: what the player bought or shorted, which missions count. Left
+// under the old name, this week's buys of the renamed stock stopped counting.
+export const MISSION_TICKER_MAPS = {
+  dailyMissions: ['buys', 'limitBuys', 'shorts'],
+  weeklyMissions: ['buys', 'auctionBuys'],
+};
+
+/** The chapter markers ([{ moves: { [ticker]: percent } }]) with one ticker renamed. */
+export const remapChapterMarkers = (markers: unknown, old: string, nw: string): unknown[] | null => {
+  if (!Array.isArray(markers)) return null;
+  let hit = false;
+  const out = markers.map((m: { moves?: Record<string, number> } | null) => {
+    if (m?.moves?.[old] === undefined) return m;
+    hit = true;
+    const { [old]: move, ...rest } = m.moves;
+    return { ...m, moves: { ...rest, [nw]: move } };
+  });
+  return hit ? out : null;
+};
+
 // Ticker-keyed maps on market/current.
 export const MARKET_TICKER_MAPS = [
   'prices',
@@ -146,6 +167,13 @@ export const buildUserUpdates = (userData: Doc, old: string, nw: string) => {
   const updates: Updates = {};
   for (const mapName of USER_TICKER_MAPS) {
     Object.assign(updates, mapMoveUpdates(mapName, userData[mapName], old, nw));
+  }
+  for (const [field, maps] of Object.entries(MISSION_TICKER_MAPS)) {
+    for (const [period, progress] of Object.entries((userData[field] || {}) as Record<string, Doc | null>)) {
+      for (const map of maps) {
+        Object.assign(updates, mapMoveUpdates(`${field}.${period}.${map}`, progress?.[map], old, nw));
+      }
+    }
   }
   const watchlist = remapArrayOfStrings(userData.watchlist, old, nw);
   if (watchlist) updates.watchlist = watchlist;

@@ -3,6 +3,13 @@
 // ============================================
 
 /**
+ * Date options that add the year once a date is from another year, so a trade
+ * from last December doesn't read like one from this December.
+ */
+export const yearIfPast = (date: Date, now: Date = new Date()): { year?: 'numeric' } =>
+  date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' };
+
+/**
  * Get today's date as a string (YYYY-MM-DD format)
  * Used for daily mission tracking
  * @returns {string} Today's date string

@@ -1,4 +1,5 @@
 // Series helpers for the portfolio value charts (portfolio modal, profile page).
+import { yearIfPast } from '../../../utils/date';
 
 export interface ValuePoint {
   timestamp: number;
@@ -16,6 +17,7 @@ export const formatChartDate = (timestamp: number) =>
   new Date(timestamp).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
+    ...yearIfPast(new Date(timestamp)),
     hour: '2-digit',
     minute: '2-digit',
   });

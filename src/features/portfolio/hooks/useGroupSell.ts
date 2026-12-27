@@ -4,10 +4,12 @@ import { sellPositionsFunction } from '../../../api/callables';
 import { errorMessage, isContentionError } from '../../../utils/errors';
 import type { SellPositionResult } from '../../../api/types';
 
-// The server sells up to BATCH stocks per call (sellPositions), each an
-// ordinary sale. Between calls it still wants the usual 3 seconds since the
+// Each call sells BATCH stocks (sellPositions), each an ordinary sale taking 2 to
+// 4 seconds. The server takes up to 50, but that ran for 2 to 3 minutes with
+// nothing on screen; 15 is under a minute, so results show and Stop works sooner.
+// Between calls it still wants the usual 3 seconds since the
 // player's last trade (TRADE_COOLDOWN_MS), so the batches are spaced past that.
-const BATCH = 50;
+const BATCH = 15;
 const GAP_MS = 3300;
 
 export interface GroupSellLine {

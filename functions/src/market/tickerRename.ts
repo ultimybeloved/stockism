@@ -42,6 +42,7 @@ import {
   remapArrayOfStrings,
   remapObjectArray,
   remapMessage,
+  remapChapterMarkers,
   collapseAliasChain,
   buildUserUpdates,
   buildMarketUpdates,
@@ -163,6 +164,11 @@ export const PHASES: { name: string; label: string; run: (args: PhaseArgs) => Pr
       await move(m.doc('preHaltSnapshot'), (d) => mapMoveUpdates('prices', d.prices, old, nw));
       // The halt price lock (chapter markers, "this week" mission moves).
       await move(m.doc('callBaseline'), (d) => mapMoveUpdates('prices', d.prices, old, nw));
+      // What each chapter did to the stock, shown on its chart's flags.
+      await move(m.doc('chapterMarkers'), (d) => {
+        const markers = remapChapterMarkers(d.markers, old, nw);
+        return markers ? { markers } : {};
+      });
       // tickerStats keys flow stats by ticker at the TOP level, and also
       // carries a nested shortInterest map that the neglect decay reads. Miss
       // that one and a renamed stock looks un-shorted, which silently switches
@@ -454,6 +460,7 @@ export {
   remapArrayOfStrings,
   remapObjectArray,
   remapMessage,
+  remapChapterMarkers,
   collapseAliasChain,
   buildUserUpdates,
   buildMarketUpdates,

@@ -47,6 +47,7 @@ vi.mock('../../../context/AppContext', () => ({
 
 import { MemoryRouter } from 'react-router-dom';
 import PortfolioView from './PortfolioView';
+import { CHARACTERS } from '../../../characters';
 import { getChangeColors } from '../../../utils/theme';
 
 const ctx = () => ({
@@ -144,6 +145,24 @@ describe('select mode', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: /Done \(1 not sold\)/ }));
     expect(screen.queryByRole('toolbar', { name: 'Selected stocks' })).not.toBeInTheDocument();
   });
+
+  it('sends a big selection in small batches, so one call never runs for minutes', async () => {
+    const tickers = CHARACTERS.slice(0, 20).map((c) => c.ticker);
+    const each = (v: number) => Object.fromEntries(tickers.map((t) => [t, v]));
+    h.ctx = { ...ctx(), userData: {}, prices: each(10), holdings: each(1), costBasis: each(10) };
+    h.sell.mockImplementation(async ({ tickers: sent }: { tickers: string[] }) => ({
+      data: { results: sent.map((ticker) => ({ ticker, ok: true, shares: 1, proceeds: 10 })) },
+    }));
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Select' }));
+    const bar = screen.getByRole('toolbar', { name: 'Selected stocks' });
+    fireEvent.click(within(bar).getByRole('checkbox', { name: 'Select all' }));
+    fireEvent.click(within(bar).getByRole('button', { name: 'Sell 20' }));
+    const sheet = screen.getByRole('dialog', { name: 'Sell selected stocks' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Sell 20 stocks' }));
+    await waitFor(() => expect(within(sheet).getByText(/Sold 20 of 20 for/)).toBeInTheDocument(), { timeout: 8000 });
+    expect(h.sell.mock.calls.map((c) => c[0].tickers.length)).toEqual([15, 5]);
+  }, 15_000);
 
   it('on a phone, a tap ticks the row instead of opening it', async () => {
     h.ctx = ctx();

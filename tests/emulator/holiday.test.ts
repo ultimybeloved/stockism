@@ -119,8 +119,15 @@ async function main() {
     await db
       .runTransaction(async (tx: Loose) => {
         const doc = (await tx.get(db.collection('users').doc(uid))).data();
-        const r = chargeShop(tx, uid, { ...doc, cash: 1e6 }, 10000, { type: 'pin_purchase', ref: 'xm26_present' });
-        paid = r.paid.cash + r.paid.credit;
+        // chargeShop reads the real clock; give it the event's, or this fails once the sale is over.
+        const realNow = Date.now;
+        Date.now = () => fakeNow;
+        try {
+          const r = chargeShop(tx, uid, { ...doc, cash: 1e6 }, 10000, { type: 'pin_purchase', ref: 'xm26_present' });
+          paid = r.paid.cash + r.paid.credit;
+        } finally {
+          Date.now = realNow;
+        }
         throw new Error('rollback');
       })
       .catch(() => {});

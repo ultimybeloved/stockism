@@ -16,7 +16,7 @@ export default function HolidayCalendar() {
   const status = !h.started
     ? `Door 1 opens ${formatUTCDateTime(h.nextUnlock!)}, in ${formatTimeRemaining(h.nextUnlock! - h.now)}.`
     : h.ended
-      ? 'The calendar is closed. Raffle winners are in Discord and your notifications.'
+      ? 'The calendar is closed and the raffle has been drawn.'
       : h.nextUnlock
         ? `Next door in ${formatTimeRemaining(h.nextUnlock - h.now)}.`
         : 'Last door. The raffle draws when today ends (00:00 UTC).';
@@ -38,8 +38,10 @@ export default function HolidayCalendar() {
         ))}
       </div>
       <p className={`text-xs mt-3 ${mutedClass}`}>
-        {status} Open today&apos;s door and up to {HOLIDAY_CATCH_UP_DAYS} you missed. Every door is a raffle ticket,
-        drawn {formatUTCDateTime(HOLIDAY_RAFFLE_AT)}. Winners are revealed in our{' '}
+        {status}{' '}
+        {!h.ended &&
+          `Open today's door and up to ${HOLIDAY_CATCH_UP_DAYS} you missed. Every door is a raffle ticket, drawn ${formatUTCDateTime(HOLIDAY_RAFFLE_AT)}. `}
+        {h.ended ? 'The winners are listed in our' : 'Winners are revealed in our'}{' '}
         <a
           href={DISCORD_INVITE_URL}
           target="_blank"
