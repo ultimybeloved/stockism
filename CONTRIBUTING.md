@@ -19,8 +19,9 @@ each kind of code lives and which rules are enforced.
    `npm run dev:emulator`). Plain `npm run dev` writes to the live game.
 4. Deploy the backend by hand, following [docs/runbooks/deploy.md](docs/runbooks/deploy.md).
 
-The pre-commit hook (husky + lint-staged) runs ESLint and Prettier on staged
-files. CI runs everything above on every push to `main`.
+The pre-commit hook (husky) first runs `scripts/check-private.cjs`, then ESLint
+and Prettier on staged files. The pre-push hook runs the private check again over
+every commit going out. CI runs everything above on every push to `main`.
 
 ## Conventions
 
@@ -44,6 +45,13 @@ files. CI runs everything above on every push to `main`.
 Short, plain messages ("Fix bug", "Update portfolio"). No co-author lines.
 
 Never commit `.env.local`, `functions/.env` or `service-account-key.json`.
+
+The repo is public, and a pushed file stays readable in its history after it is
+deleted. `scripts/check-private.cjs` blocks per-machine files, home-folder paths,
+tokens, other account names and emails, and commits made under another account.
+Never skip it with `--no-verify`. Add any word that must stay private to
+`.git/private-words`, one per line; that file never leaves the computer. Stage
+files by name, not with `git add -A`.
 
 ## Before you commit
 

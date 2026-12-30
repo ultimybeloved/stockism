@@ -12,9 +12,9 @@ functions/.env
 functions/.env.*
 !functions/.env.example
 
-# Claude Code's per-machine settings
-.claude/settings.local.json
-.claude/launch.json
+# Claude Code's per-machine files. Only the shared skills are public.
+.claude/*
+!.claude/skills/
 
 # IDE
 .vscode/

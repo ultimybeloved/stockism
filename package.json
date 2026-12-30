@@ -16,6 +16,7 @@
     "check:env": "node scripts/check-env.cjs",
     "check:data": "node scripts/check-data.cjs",
     "check:sync": "node scripts/check-sync.cjs",
+    "check:private": "node scripts/check-private.cjs --all",
     "audit:halt": "node scripts/halt-price-audit.cjs",
     "status:market": "tsx scripts/market-status.cjs",
     "discord:commands": "node scripts/register-discord-commands.cjs",

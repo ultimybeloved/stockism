@@ -102,6 +102,7 @@ Sign up a fresh account in the sandbox. Restarting the emulators wipes it.
 | `npm run check:data` | Character, crew and ETF data consistency |
 | `npm run sync:chars` | Copy the shared files into `functions/` (see architecture) |
 | `npm run check:sync` | Fail if those copies are stale |
+| `npm run check:private` | Fail if anything private is in the repo (also runs on every commit and push) |
 | `npm run deploy:functions` | Batched backend deploy (see the deploy runbook) |
 | `npm run status:market` | Read-only summary of the live market |
 

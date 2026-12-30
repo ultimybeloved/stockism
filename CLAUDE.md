@@ -69,6 +69,7 @@ needs Java 21+), where nothing can touch live players.
 * Do NOT add "Co-Authored-By: Claude" or any co-author attribution to commit messages
 * Keep commit messages short and vague (e.g., "Update portfolio", "Fix bug", "Add feature")
 * Never commit `.env.local`, `functions/.env` or `service-account-key.json`
+* The repo is public. Stage files by name, never `git add -A` or `git add .`, and read `git status` before every commit. Never use `--no-verify`: `scripts/check-private.cjs` blocks private details at commit and at push
 
 ## Deploy safety
 
