@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  formatShares,
   getDynamicPrices,
   getMaxShares,
   lockedSharesOf,
@@ -276,5 +277,21 @@ describe('sellableShares', () => {
     expect(sellableShares(locked, 'POLR', 0.5, now)).toBe(0);
     expect(sellableShares(null, 'POLR', 12.345678, now)).toBe(12.345678);
     expect(sellableShares(null, 'POLR', undefined, now)).toBe(0);
+  });
+});
+
+describe('formatShares', () => {
+  it('puts commas in counts of a thousand or more', () => {
+    expect(formatShares(1200)).toBe('1,200');
+    expect(formatShares(1234567.5)).toBe('1,234,567.50');
+    expect(formatShares(-1200)).toBe('-1,200');
+  });
+
+  it('keeps small counts short and shows dust as it is', () => {
+    expect(formatShares(0)).toBe('0');
+    expect(formatShares(undefined)).toBe('0');
+    expect(formatShares(12)).toBe('12');
+    expect(formatShares(12.346)).toBe('12.35');
+    expect(formatShares(0.0042)).toBe('0.0042');
   });
 });

@@ -9,7 +9,7 @@ import { recentlyClosed } from '../utils/tradeSummary';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
 import { yearIfPast } from '../../../utils/date';
-import { formatShares } from '../utils/shared';
+import { formatShares } from '../../../utils/tradeLimits';
 import { formatTimestamp, getTradeProfit, SOURCE_LABELS } from '../../../utils/tradeHistory';
 import SegmentedSwitch from '../../../shared/components/SegmentedSwitch';
 

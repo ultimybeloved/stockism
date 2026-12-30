@@ -5,6 +5,7 @@ import { db } from '../../../firebase';
 import { broadcastNotificationFunction } from '../../../api/callables';
 import { EVENT_AMM_LIQUIDITY, MS_PER_HOUR, WEEKLY_PREDICTION_SEED_MAX } from '../../../constants/economy';
 import { lmsrSeedQ } from '../../../utils/calculations';
+import { HALT_START_MINUTE } from '../../../utils/marketHours';
 import type { AdminHookDeps } from '../utils/adminShared';
 import type { PredictionDoc } from '../../../types';
 import { resolveOpeningOdds } from '../utils/openingOdds';
@@ -33,12 +34,13 @@ export function useAdminPredictionCreate({
     : ('' as const);
   const chapter = chapterInput ?? suggestedChapter;
 
-  // Calculate end time at 13:55 UTC (7:55 AM CST) on target day (5 min before chapter release)
+  // Betting ends on the target day at the time the Thursday halt begins (13:00
+  // UTC, an hour before the chapter); the server refuses bets from then on.
   const getEndTime = (days: number) => {
     const now = new Date();
     const target = new Date(now);
     target.setDate(target.getDate() + days);
-    target.setUTCHours(13, 55, 0, 0);
+    target.setUTCHours(0, HALT_START_MINUTE, 0, 0);
     return target.getTime();
   };
 

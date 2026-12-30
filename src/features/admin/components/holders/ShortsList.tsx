@@ -3,6 +3,7 @@
 // critical here is one the server is about to liquidate.
 import type { AdminCommonProps } from '../types';
 import type { ShortHolderRow } from '../../hooks/useAdminHolders';
+import { formatShares } from '../../../../utils/tradeLimits';
 import AdminIcon from '../AdminIcon';
 
 type ShortsListProps = Pick<AdminCommonProps, 'textClass' | 'mutedClass'> & {
@@ -36,7 +37,7 @@ const ShortsList = ({ textClass, mutedClass, shortsData }: ShortsListProps) => {
                 ) : null}
               </div>
               <div className="text-right">
-                <span className="font-bold text-red-400">{s.shares}</span>
+                <span className="font-bold text-red-400">{formatShares(s.shares)}</span>
                 <span className={`text-xs ${mutedClass} ml-1`}>short</span>
                 <p className={`text-xs font-semibold ${s.pnl >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                   {s.pnl >= 0 ? '+' : '-'}${Math.abs(s.pnl).toFixed(2)}

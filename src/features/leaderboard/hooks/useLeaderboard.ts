@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import type { User } from 'firebase/auth';
-import { docKey, fetchCallerRank, freshBoard, loadBoard, recallRank, type CachedBoard } from './boardCache';
+import {
+  docKey,
+  fetchCallerRank,
+  freshBoard,
+  loadBoard,
+  recallRank,
+  withoutLeaver,
+  type CachedBoard,
+} from './boardCache';
 import type { RankedLeader } from './boardCache';
 
 export type { RankedLeader } from './boardCache';
@@ -28,24 +36,25 @@ export function useLeaderboard(
     const uid = user?.uid ?? null;
 
     const show = (board: CachedBoard) => {
-      setLeaders(board.leaders);
+      const listed = withoutLeaver(board.leaders, crew, uid, userCrew);
+      setLeaders(listed);
       setLoading(false);
-      const inList = uid ? board.leaders.findIndex((e) => e.id === uid) : -1;
+      const inList = uid ? listed.findIndex((e) => e.id === uid) : -1;
       if (inList !== -1) {
         setUserRank(inList + 1);
+        setNextGap(null);
+        return;
+      }
+      // Rank only exists server-side for the net-worth sort, and a rank inside
+      // a crew the player isn't in (or just left) means nothing.
+      if (!uid || sortBy !== 'value' || (crew && crew !== userCrew)) {
+        setUserRank(null);
         setNextGap(null);
         return;
       }
       if (board.callerRankUid === uid && board.callerRank != null) {
         setUserRank(board.callerRank);
         setNextGap(board.nextGap);
-        return;
-      }
-      // Rank only exists server-side for the net-worth sort, and a rank inside
-      // a crew the player isn't in means nothing.
-      if (!uid || sortBy !== 'value' || (crew && crew !== userCrew)) {
-        setUserRank(null);
-        setNextGap(null);
         return;
       }
       const last = recallRank(uid, key);

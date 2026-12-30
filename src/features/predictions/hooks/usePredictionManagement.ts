@@ -2,10 +2,12 @@ import { useCallback } from 'react';
 import { placeBetFunction, buyEventSharesFunction, sellEventSharesFunction } from '../../../api/callables';
 import { formatCurrency } from '../../../utils/formatters';
 import { getTotalInvested } from '../../../utils/calculations';
+import { formatShares } from '../../../utils/tradeLimits';
 import { isWeeklyHalt } from '../../../utils/marketHours';
 import { marketTimes } from '../../../utils/localTime';
 import { reportUnexpected } from '../../../monitoring';
 import { errorMessage } from '../../../utils/errors';
+import { bettingClosesAt } from '../utils/closing';
 import type { ActionHookDeps } from '../../../shared/hooks/types';
 
 export function usePredictionManagement({
@@ -53,7 +55,7 @@ export function usePredictionManagement({
       // The shared side-game limit is what the stocks would sell for, not what
       // they cost: the slip caps the amount at it and the server checks it.
       const prediction = getMarket().predictions.find((p) => p.id === predictionId);
-      if (!prediction || prediction.resolved || (prediction.endsAt as number) < Date.now()) {
+      if (!prediction || prediction.resolved || bettingClosesAt(prediction.endsAt) < Date.now()) {
         showNotification('error', 'Betting has ended!');
         return false;
       }
@@ -96,7 +98,7 @@ export function usePredictionManagement({
       try {
         const res = await buyEventSharesFunction({ marketId, outcome, shares });
         const cost = res?.data?.cost || 0;
-        showNotification('success', `Bought ${shares} "${outcome}" for ${formatCurrency(cost)}`);
+        showNotification('success', `Bought ${formatShares(shares)} "${outcome}" for ${formatCurrency(cost)}`);
         return res?.data || null;
       } catch (error) {
         reportUnexpected(error, { where: 'handleBuyEventShares', marketId, outcome, shares });
@@ -125,7 +127,7 @@ export function usePredictionManagement({
       try {
         const res = await sellEventSharesFunction({ marketId, outcome, shares });
         const refund = res?.data?.refund || 0;
-        showNotification('success', `Sold ${shares} "${outcome}" for ${formatCurrency(refund)}`);
+        showNotification('success', `Sold ${formatShares(shares)} "${outcome}" for ${formatCurrency(refund)}`);
         return res?.data || null;
       } catch (error) {
         reportUnexpected(error, { where: 'handleSellEventShares', marketId, outcome, shares });

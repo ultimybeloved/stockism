@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { formatShares } from '../../../../utils/tradeLimits';
 import type { AdminCommonProps } from '../types';
 import type { HolderRow, ShortHolderRow } from '../../hooks/useAdminHolders';
 // Long vs short totals for one ticker. Net shares is the number worth watching:
@@ -28,13 +29,17 @@ const PositionSummary = ({ textClass, mutedClass, holdersData, shortsData }: Pos
     <div className="p-3 rounded-sm mb-3 space-y-3 light:bg-slate-100 dark:bg-slate-800">
       <div className="grid grid-cols-3 gap-2 text-center">
         <Cell label="Holders" value={holdersData.length} />
-        <Cell label="Long Shares" value={longShares} />
+        <Cell label="Long Shares" value={formatShares(longShares)} />
         <Cell label="Long Value" value={`$${longValue.toFixed(2)}`} tone="text-green-500" />
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center pt-3 border-t light:border-slate-300 dark:border-slate-700">
         <Cell label="Shorting" value={shortsData.length} tone={shortsData.length > 0 ? 'text-red-400' : textClass} />
-        <Cell label="Short Shares" value={shortShares} tone={shortShares > 0 ? 'text-red-400' : textClass} />
+        <Cell
+          label="Short Shares"
+          value={formatShares(shortShares)}
+          tone={shortShares > 0 ? 'text-red-400' : textClass}
+        />
         <Cell
           label="Short Value"
           value={`$${shortValue.toFixed(2)}`}
@@ -45,7 +50,7 @@ const PositionSummary = ({ textClass, mutedClass, holdersData, shortsData }: Pos
       {shortShares > 0 && (
         <div className="text-center pt-3 border-t light:border-slate-300 dark:border-slate-700">
           <p className={`text-xs ${mutedClass}`}>Net Shares (long minus short)</p>
-          <p className={`font-bold ${netShares >= 0 ? textClass : 'text-red-400'}`}>{netShares}</p>
+          <p className={`font-bold ${netShares >= 0 ? textClass : 'text-red-400'}`}>{formatShares(netShares)}</p>
         </div>
       )}
     </div>

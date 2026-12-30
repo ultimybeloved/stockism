@@ -5,7 +5,7 @@ import { useStockTrades } from '../hooks/usePlayerTrades';
 import { summarizeStock } from '../utils/tradeSummary';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, formatChange } from '../../../utils/formatters';
-import { formatShares } from '../utils/shared';
+import { formatShares } from '../../../utils/tradeLimits';
 import { formatTimestamp, getTradeProfit, SOURCE_LABELS } from '../../../utils/tradeHistory';
 
 const ACTION_LABEL: Record<string, string> = {

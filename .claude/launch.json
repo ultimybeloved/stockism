@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "test-copy",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/ricky/AppData/Local/Temp/claude/s/920399282060/scratchpad/ui/web.cjs"],
+      "port": 5173
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { formatCurrency } from '../../../utils/formatters';
+import { formatShares } from '../../../utils/tradeLimits';
 import { getShortRisk } from '../../../utils/calculations';
 import type { ShortPosition } from '../../../types';
 import PixelIcon from '../../../shared/components/PixelIcon';
@@ -29,7 +30,7 @@ const ShortRiskTag = ({ shortPosition, ticker, price, colorBlindMode }: ShortRis
 
   return (
     <span className={`text-xs font-semibold ${plColor}`}>
-      {shortPosition.shares} short ({shortPL >= 0 ? '+' : ''}
+      {formatShares(shortPosition.shares)} short ({shortPL >= 0 ? '+' : ''}
       {formatCurrency(shortPL)})
       {risk?.isAtRisk && risk.liquidationPrice && (
         <span

@@ -6,6 +6,7 @@ import { themeClasses } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
 import type { EventMarketDoc, EventPosition, PredictionDoc, UserBet } from '../../../types';
 import { optionsOf } from '../utils/odds';
+import { bettingClosesAt } from '../utils/closing';
 import type { SlipPick } from '../types';
 import WeeklySlip from './WeeklySlip';
 import FuturesSlip from './FuturesSlip';
@@ -89,7 +90,8 @@ const BetSlip = (props: BetSlipProps) => {
         />
       );
     }
-    if (q.resolved || (q.endsAt ?? 0) <= Date.now()) return <SlipNote>Betting has closed on this question.</SlipNote>;
+    if (q.resolved || bettingClosesAt(q.endsAt) <= Date.now())
+      return <SlipNote>Betting has closed on this question.</SlipNote>;
     return (
       <WeeklySlip
         key={`${pick.id}:${pick.option}`}

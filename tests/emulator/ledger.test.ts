@@ -101,7 +101,12 @@ async function main() {
   await run(withdrawFromLadderGame, { amount: 500 });
   expected.add('ladder_deposit').add('ladder_withdraw');
 
+  await db.collection('users').doc(UID).update({ portfolioValue: 60000 });
   await run(adminSetCash, { userId: UID, mode: 'add', amount: 123.45, memo: 'ledger test' }, ADMIN_UID);
+  check(
+    'an admin cash change moves the stored total with it',
+    (await db.collection('users').doc(UID).get()).data()!.portfolioValue === 60123.45,
+  );
   expected.add('admin_set_cash');
 
   // Gifting: the giver pays, the item lands with the recipient, both booked.

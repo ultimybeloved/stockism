@@ -1,7 +1,7 @@
 // Player file, holdings tab: every stock and short at live prices, open
 // orders, price alerts and long-term market positions.
 import { sharesOf } from '../../../../utils/holdings';
-import { lockedSharesOf } from '../../../../utils/tradeLimits';
+import { formatShares, lockedSharesOf } from '../../../../utils/tradeLimits';
 import { money, money2, pct, signedMoney, utc } from '../../utils/termFormat';
 import { Empty, Panel, Tag } from '../shell/ui';
 import { signClass, t } from '../shell/terminal';
@@ -91,7 +91,7 @@ const PlayerHoldings = ({ file, prices }: { file: PlayerFileResponse; prices: Pr
               {longs.map((r) => (
                 <tr key={r.ticker} className={t.row}>
                   <td className={`${t.td} font-semibold`}>${r.ticker}</td>
-                  <td className={`${t.td} ${t.num} text-right`}>{r.shares}</td>
+                  <td className={`${t.td} ${t.num} text-right`}>{formatShares(r.shares)}</td>
                   <td className={`${t.td} ${t.num} text-right ${t.muted}`}>{money2(r.avg)}</td>
                   <td className={`${t.td} ${t.num} text-right`}>{money2(r.price)}</td>
                   <td className={`${t.td} ${t.num} text-right`}>{money(r.value)}</td>
@@ -127,7 +127,7 @@ const PlayerHoldings = ({ file, prices }: { file: PlayerFileResponse; prices: Pr
                 {shorts.map((r) => (
                   <tr key={r.ticker} className={t.row}>
                     <td className={`${t.td} font-semibold`}>${r.ticker}</td>
-                    <td className={`${t.td} ${t.num} text-right`}>{r.shares}</td>
+                    <td className={`${t.td} ${t.num} text-right`}>{formatShares(r.shares)}</td>
                     <td className={`${t.td} ${t.num} text-right`}>{money2(r.entry)}</td>
                     <td className={`${t.td} ${t.num} text-right`}>{money2(r.price)}</td>
                     <td className={`${t.td} ${t.num} text-right`}>{money(r.collateral)}</td>

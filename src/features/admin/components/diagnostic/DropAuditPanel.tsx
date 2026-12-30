@@ -3,6 +3,7 @@
 // nothing in common with the ticker-rollback tooling it used to sit above.
 import type { AdminCommonProps } from '../types';
 import type { useAdminDiagnostics } from '../../hooks/useAdminDiagnostics';
+import { formatShares } from '../../../../utils/tradeLimits';
 import AdminIcon from '../AdminIcon';
 
 const DropAuditPanel = ({
@@ -112,7 +113,7 @@ const DropAuditPanel = ({
                       .map(([ticker, info]) => (
                         <tr key={ticker} className="border-t light:border-slate-200 dark:border-slate-600">
                           <td className={`px-2 py-1 font-semibold ${textClass}`}>{ticker}</td>
-                          <td className="px-2 py-1 text-right text-amber-400">{info.shares}</td>
+                          <td className="px-2 py-1 text-right text-amber-400">{formatShares(info.shares)}</td>
                           <td className={`px-2 py-1 text-right ${mutedClass}`}>${info.price.toFixed(2)}</td>
                           <td className="px-2 py-1 text-right text-red-400 font-semibold">${info.value.toFixed(2)}</td>
                         </tr>

@@ -1,6 +1,7 @@
 import { CHARACTER_MAP } from '../../../characters';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, formatTimeRemaining } from '../../../utils/formatters';
+import { formatShares } from '../../../utils/tradeLimits';
 import { IPO_TOTAL_SHARES, IPO_MAX_PER_USER } from '../../../constants';
 import { useSession } from '../../../context/AppContext';
 import type { IPO } from '../../../types';
@@ -41,7 +42,7 @@ const IPOHypeCard = ({ ipo }: { ipo: IPO }) => {
             </div>
             <div>
               <p className={`text-xs ${mutedClass}`}>Shares Available</p>
-              <p className="text-lg font-bold text-orange-500">{ipo.totalShares || IPO_TOTAL_SHARES}</p>
+              <p className="text-lg font-bold text-orange-500">{formatShares(ipo.totalShares || IPO_TOTAL_SHARES)}</p>
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@ import ShortsList from './holders/ShortsList';
 import type { AdminCommonProps } from './types';
 import type { useAdminHolders } from '../hooks/useAdminHolders';
 import type { PriceMap } from '../../../types';
+import { formatShares } from '../../../utils/tradeLimits';
 import { useTheme } from '../../../context/AppContext';
 import AdminIcon from './AdminIcon';
 
@@ -133,7 +134,7 @@ const HoldersTab = ({
                         )}
                       </div>
                       <div className="text-right">
-                        <span className={`font-bold ${textClass}`}>{holder.shares}</span>
+                        <span className={`font-bold ${textClass}`}>{formatShares(holder.shares)}</span>
                         <span className={`text-xs ${mutedClass} ml-1`}>shares</span>
                         <p className="text-xs text-green-500">${holder.value.toFixed(2)}</p>
                       </div>

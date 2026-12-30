@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMarket } from '../../../context/AppContext';
+import { bettingClosesAt } from '../utils/closing';
 
 const SEEN_KEY = 'stockism.predictionsSeenAt';
 
@@ -53,7 +54,7 @@ export function useNewPredictions() {
   // prediction as new, which is the point.
   const now = Date.now();
   const newCount = (predictions || []).filter(
-    (p) => !p.resolved && (!p.endsAt || (p.endsAt as number) > now) && ((p.createdAt as number) || 0) > seenAt,
+    (p) => !p.resolved && (!p.endsAt || bettingClosesAt(p.endsAt) > now) && ((p.createdAt as number) || 0) > seenAt,
   ).length;
 
   return { newCount, markSeen };

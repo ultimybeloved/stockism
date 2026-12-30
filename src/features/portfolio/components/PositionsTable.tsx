@@ -7,7 +7,7 @@ import PositionDetail, { type PositionActions } from './PositionDetail';
 import { useSession } from '../../../context/AppContext';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, formatChange } from '../../../utils/formatters';
-import { formatShares } from '../utils/shared';
+import { formatShares } from '../../../utils/tradeLimits';
 import type { PortfolioItem } from '../utils/buildPositionItems';
 import { usePreMarket, tradeLabel } from '../../../shared/hooks/usePreMarket';
 

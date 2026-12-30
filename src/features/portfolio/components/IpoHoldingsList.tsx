@@ -1,6 +1,6 @@
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, plural } from '../../../utils/formatters';
-import { formatShares } from '../utils/shared';
+import { formatShares } from '../../../utils/tradeLimits';
 import type { Character } from '../../../characters';
 
 export interface IpoHoldingItem {

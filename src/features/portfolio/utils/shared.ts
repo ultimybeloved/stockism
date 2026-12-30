@@ -31,12 +31,6 @@ export const DIVIDEND_TIER_META: Record<string, { label: string; color: string }
   etf: { label: 'ETF', color: 'text-sky-500' },
 };
 
-export const formatShares = (n: number): string => {
-  if (n === 0) return '0';
-  const rounded = Math.round(n * 100) / 100;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
-};
-
 // Sort options for the holdings (long positions) list.
 export const HOLDING_SORTS = [
   { key: 'value', label: 'Value' },

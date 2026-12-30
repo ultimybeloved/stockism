@@ -8,7 +8,7 @@ import { useSheetRef } from '../../../shared/hooks/useSwipeToClose';
 import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
-import { formatShares } from '../utils/shared';
+import { formatShares } from '../../../utils/tradeLimits';
 import { useGroupSell } from '../hooks/useGroupSell';
 import type { SellRow } from '../hooks/useSellSelection';
 

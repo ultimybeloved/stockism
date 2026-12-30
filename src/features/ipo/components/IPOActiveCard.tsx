@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CHARACTER_MAP } from '../../../characters';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, formatTimeRemaining, plural } from '../../../utils/formatters';
+import { formatShares } from '../../../utils/tradeLimits';
 import { IPO_TOTAL_SHARES, IPO_MAX_PER_USER } from '../../../constants';
 import { useSession } from '../../../context/AppContext';
 
@@ -92,7 +93,7 @@ const IPOActiveCard = ({
             <p
               className={`text-lg font-bold ${sharesRemaining <= 20 ? (colorBlindMode ? 'text-purple-500' : 'text-red-500') : 'text-orange-500'}`}
             >
-              {sharesRemaining}/{ipoTotalShares}
+              {formatShares(sharesRemaining)}/{formatShares(ipoTotalShares)}
             </p>
           </div>
           <div>
@@ -196,7 +197,7 @@ const IPOActiveCard = ({
             ) : !canAfford ? (
               'Insufficient Funds'
             ) : (
-              `Buy ${qtyNum} Share${qtyNum > 1 ? 's' : ''}`
+              `Buy ${plural(qtyNum, 'Share')}`
             )}
           </button>
         </div>

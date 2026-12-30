@@ -1,6 +1,6 @@
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, plural } from '../../../utils/formatters';
-import { formatShares } from '../utils/shared';
+import { formatShares } from '../../../utils/tradeLimits';
 import { SHORT_MARGIN_CALL_THRESHOLD, SHORT_MARGIN_WARNING_THRESHOLD } from '../../../constants/economy';
 import type { Dispatch, SetStateAction } from 'react';
 import type { buildShortItems } from '../utils/buildPositionItems';

@@ -14,6 +14,7 @@ import SheetHandle from '../../../shared/components/SheetHandle';
 import PixelIcon from '../../../shared/components/PixelIcon';
 import type { EventMarketDoc } from '../../../types';
 import type { usePredictionManagement } from '../hooks/usePredictionManagement';
+import { bettingClosesAt } from '../utils/closing';
 import type { SlipPick } from '../types';
 import ChapterHero from '../components/ChapterHero';
 import WeeklyQuestion from '../components/WeeklyQuestion';
@@ -64,7 +65,7 @@ const PredictionsPage = ({
   // Still taking bets first, then the ones waiting on their answer.
   const weekly = live
     .filter((p) => p.type !== 'event' && !p.resolved)
-    .sort((a, b) => Number((a.endsAt ?? 0) <= now) - Number((b.endsAt ?? 0) <= now));
+    .sort((a, b) => Number(bettingClosesAt(a.endsAt) <= now) - Number(bettingClosesAt(b.endsAt) <= now));
   const futures = live
     .filter((m) => m.type === 'event' && !m.resolved)
     .sort((a, b) => Number(!!a.opensAt && now < a.opensAt) - Number(!!b.opensAt && now < b.opensAt));

@@ -6,6 +6,7 @@ import { playSound } from '../../../utils/sounds';
 import { ACHIEVEMENTS, ACHIEVEMENT_MAP, achievementToast } from '../../../constants/achievements';
 import { isWeeklyHalt } from '../../../utils/marketHours';
 import { formatCurrency } from '../../../utils/formatters';
+import { formatShares } from '../../../utils/tradeLimits';
 import { errorMessage, isCapacityError, isContentionError, isInfraError } from '../../../utils/errors';
 import { reportError, reportUnexpected } from '../../../monitoring';
 import { marketTimes } from '../../../utils/localTime';
@@ -99,6 +100,7 @@ export function useTradeManagement({
       try {
         const { executionPrice, priceImpact, totalCost, remainingDailyImpact, isLastTrade, shortWarning } = result.data;
 
+        const count = formatShares(amount);
         const earnedAchievements = await checkAndAwardAchievements();
         // Undefined for one this tab is too old to know about.
         const newAchievement = ACHIEVEMENT_MAP[earnedAchievements[0] ?? ''];
@@ -107,10 +109,10 @@ export function useTradeManagement({
 
         if (action === 'buy') {
           if (newAchievement) {
-            showNotification('achievement', ...achievementToast(newAchievement, ` Bought ${amount} ${ticker}`));
+            showNotification('achievement', ...achievementToast(newAchievement, ` Bought ${count} ${ticker}`));
             sendAchievementAlert(earnedAchievements[0]!, newAchievement);
           } else {
-            let message = `Bought ${amount} ${ticker} @ ${formatCurrency(executionPrice)} (${Number(impactPercent) > 0 ? '+' : ''}${impactPercent}% impact)`;
+            let message = `Bought ${count} ${ticker} @ ${formatCurrency(executionPrice)} (${Number(impactPercent) > 0 ? '+' : ''}${impactPercent}% impact)`;
             if (isLastTrade) message += ` • This was your last trade on ${ticker} today`;
             else if (remainingDailyImpact <= 0) message += ` • 1 trade remaining on ${ticker} today`;
             else if (remainingDailyImpact < 0.03)
@@ -127,7 +129,7 @@ export function useTradeManagement({
           } else {
             showNotification(
               'success',
-              `Sold ${amount} ${ticker} @ ${formatCurrency(executionPrice)} (${profitText}, ${impactPercent}% impact)`,
+              `Sold ${count} ${ticker} @ ${formatCurrency(executionPrice)} (${profitText}, ${impactPercent}% impact)`,
             );
           }
         } else if (action === 'short') {
@@ -135,7 +137,7 @@ export function useTradeManagement({
             showNotification('achievement', ...achievementToast(newAchievement));
             sendAchievementAlert(earnedAchievements[0]!, newAchievement);
           } else {
-            let message = `Shorted ${amount} ${ticker} @ ${formatCurrency(executionPrice)} (${impactPercent}% impact)`;
+            let message = `Shorted ${count} ${ticker} @ ${formatCurrency(executionPrice)} (${impactPercent}% impact)`;
             if (isLastTrade) message += ` • This was your last trade on ${ticker} today`;
             else if (remainingDailyImpact <= 0) message += ` • 1 trade remaining on ${ticker} today`;
             else if (remainingDailyImpact < 0.03)
@@ -162,7 +164,7 @@ export function useTradeManagement({
           } else {
             showNotification(
               profit >= 0 ? 'success' : 'error',
-              `Covered ${amount} ${ticker} @ ${formatCurrency(executionPrice)} (${safeProfitMsg}, ${impactPercent}% impact)`,
+              `Covered ${count} ${ticker} @ ${formatCurrency(executionPrice)} (${safeProfitMsg}, ${impactPercent}% impact)`,
             );
           }
         }

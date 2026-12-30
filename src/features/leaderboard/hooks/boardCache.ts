@@ -50,6 +50,20 @@ const decorate = (entries: LeaderRow[]): RankedLeader[] =>
     id: u.userId,
   }));
 
+// Boards are up to five minutes old, so a crew the player just left still lists
+// them. Takes them off their old crew's board. `userCrew` is undefined until the
+// account has loaded, which says nothing about where they are.
+export const withoutLeaver = (
+  leaders: RankedLeader[],
+  crew: string | null,
+  uid: string | null,
+  userCrew: string | null | undefined,
+): RankedLeader[] => {
+  if (!crew || !uid || userCrew === undefined || userCrew === crew) return leaders;
+  const stayed = leaders.filter((l) => l.id !== uid);
+  return stayed.length === leaders.length ? leaders : stayed.map((l, i) => ({ ...l, rank: i + 1, crewRank: i + 1 }));
+};
+
 /** The cached board if it's still fresh. */
 export const freshBoard = (key: string): CachedBoard | null => {
   const s = sessionCache[key];

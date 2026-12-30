@@ -1,6 +1,7 @@
 import type { AdminCommonProps } from './types';
 import { TRADE_LOAD_CAP, type useAdminTrades } from '../hooks/useAdminTrades';
 import type { AdminTradeType } from '../utils/adminTradeRows';
+import { formatShares } from '../../../utils/tradeLimits';
 import AdminIcon from './AdminIcon';
 
 const TYPE_BADGE: Record<AdminTradeType, string> = {
@@ -223,7 +224,7 @@ const TradesTab = ({
                       ) : (
                         <>
                           <span className={mutedClass}> {TYPE_VERB[trade.type]} </span>
-                          <span className="font-bold text-cyan-500">{trade.shares}</span>
+                          <span className="font-bold text-cyan-500">{formatShares(trade.shares)}</span>
                           <span className={mutedClass}> shares of </span>
                           <span className="font-bold">${trade.ticker}</span>
                         </>

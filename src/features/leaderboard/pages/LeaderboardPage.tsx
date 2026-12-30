@@ -50,7 +50,7 @@ const LeaderboardPage = () => {
     userRank,
     nextGap,
     loading,
-  } = useLeaderboard(sortBy, crewFilter, user, userData?.crew);
+  } = useLeaderboard(sortBy, crewFilter, user, userData ? (userData.crew ?? null) : undefined);
   const { scrollContainerRef, userRowRef, userRowPosition } = useUserRowPosition([filteredLeaders, user]);
 
   const { cardClass, textClass, mutedClass, divideClass } = themeClasses;

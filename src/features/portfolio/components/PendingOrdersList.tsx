@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { themeClasses } from '../../../utils/theme';
 import { CHARACTER_MAP } from '../../../characters';
 import type { PendingOrder } from '../hooks/usePortfolioModalData';
+import { formatShares } from '../../../utils/tradeLimits';
 import type { PriceMap } from '../../../types';
 import PixelIcon from '../../../shared/components/PixelIcon';
 
@@ -53,7 +54,7 @@ const PendingOrdersList = ({ orders, prices, onCancel, loadingOrders }: PendingO
                     >
                       {order.type === 'STOP_LOSS' ? 'STOP LOSS' : order.type}
                     </span>{' '}
-                    {order.shares} ${order.ticker}
+                    {formatShares(order.shares)} ${order.ticker}
                   </div>
                   <div className={`text-xs ${mutedClass}`}>{character?.name}</div>
                 </div>
@@ -104,7 +105,7 @@ const PendingOrdersList = ({ orders, prices, onCancel, loadingOrders }: PendingO
 
               {order.status === 'PARTIALLY_FILLED' && (
                 <div className={`mt-2 text-xs ${mutedClass}`}>
-                  Filled: {order.filledShares}/{order.shares} shares
+                  Filled: {formatShares(order.filledShares)}/{formatShares(order.shares)} shares
                 </div>
               )}
             </div>

@@ -6,6 +6,7 @@ import '@fontsource/big-shoulders-display/latin-900';
 import { themeClasses } from '../../../utils/theme';
 import { formatTimeRemaining } from '../../../utils/formatters';
 import type { PredictionDoc } from '../../../types';
+import { bettingClosesAt } from '../utils/closing';
 
 const closeTime = (ms: number) =>
   new Date(ms).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
@@ -21,9 +22,9 @@ const ChapterHero = ({ weekly }: { weekly: PredictionDoc[] }) => {
   const chapters = weekly.map((p) => Number(p.chapter)).filter((n) => n > 0);
   const chapter = chapters.length ? Math.max(...chapters) : null;
   // Extended questions run late; the hero follows the regular ones.
-  const open = weekly.filter((p) => (p.endsAt ?? 0) > now);
+  const open = weekly.filter((p) => bettingClosesAt(p.endsAt) > now);
   const regular = open.filter((p) => !p.reopened);
-  const closesAt = Math.min(...(regular.length ? regular : open).map((p) => p.endsAt ?? 0));
+  const closesAt = Math.min(...(regular.length ? regular : open).map((p) => bettingClosesAt(p.endsAt)));
 
   const [headline, detail] =
     open.length > 0

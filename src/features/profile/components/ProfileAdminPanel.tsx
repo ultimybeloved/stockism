@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
 import { themeClasses } from '../../../utils/theme';
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
+import { formatShares } from '../../../utils/tradeLimits';
 import type { ShareMap, ShortMap } from '../../../types';
 
 /** The admin-only block getPublicProfile adds when an admin views a profile. */
@@ -100,7 +101,7 @@ const ProfileAdminPanel = ({ data }: { data: ProfileAdminData }) => {
                 key={ticker}
                 className="text-xs px-2 py-0.5 rounded font-mono light:bg-white light:text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 border light:border-zinc-200 dark:border-zinc-700"
               >
-                ${ticker} <span className="font-bold">{shares}</span>
+                ${ticker} <span className="font-bold">{formatShares(shares)}</span>
               </span>
             ))}
           </div>
@@ -118,7 +119,7 @@ const ProfileAdminPanel = ({ data }: { data: ProfileAdminData }) => {
                 className="text-xs px-2 py-1.5 rounded font-mono flex flex-wrap gap-x-3 gap-y-0.5 light:bg-red-50 light:border light:border-red-100 dark:bg-zinc-800"
               >
                 <span className="text-red-500 font-bold">${ticker}</span>
-                <span className={textClass}>{pos.shares} shares</span>
+                <span className={textClass}>{plural(pos.shares, 'share', formatShares(pos.shares))}</span>
                 <span className={mutedClass}>basis {formatCurrency(pos.costBasis)}</span>
                 {(pos.margin ?? 0) > 0 && <span className="text-orange-400">margin {formatCurrency(pos.margin)}</span>}
               </div>

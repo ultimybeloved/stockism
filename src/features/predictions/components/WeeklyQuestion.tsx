@@ -5,6 +5,7 @@ import { formatCompactCurrency, formatCurrency, formatMultiplier } from '../../.
 import { formatDateTime } from '../../../utils/localTime';
 import type { PredictionDoc, UserBet } from '../../../types';
 import { PREVIEW_BET, betPayout, optionsOf, poolPayout, poolShare, poolTotal } from '../utils/odds';
+import { bettingClosesAt } from '../utils/closing';
 import { samePick, type SlipPick } from '../types';
 import AnswerLine from './AnswerLine';
 
@@ -17,14 +18,15 @@ interface WeeklyQuestionProps {
 
 const WeeklyQuestion = ({ prediction: p, userBet, pick, onPick }: WeeklyQuestionProps) => {
   const { cardClass, textClass, mutedClass } = themeClasses;
-  const open = (p.endsAt ?? 0) > Date.now();
+  const closesAt = bettingClosesAt(p.endsAt);
+  const open = closesAt > Date.now();
   const total = poolTotal(p);
   // Odds only mean something once there's money in and betting is open.
   const quote = open && total > 0;
 
   const notes: string[] = [];
   if (!open) notes.push('Betting closed. Waiting on the result.');
-  else if (p.reopened) notes.push(`Extended. Betting now closes ${formatDateTime(p.endsAt ?? 0)}.`);
+  else if (p.reopened) notes.push(`Extended. Betting now closes ${formatDateTime(closesAt)}.`);
   if (p.mayExtend) notes.push('The result may take an extra week to confirm.');
 
   return (

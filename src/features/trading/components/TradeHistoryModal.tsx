@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../../../firebase';
 import { formatCurrency } from '../../../utils/formatters';
+import { formatShares } from '../../../utils/tradeLimits';
 import { CHARACTER_MAP } from '../../../characters';
 import { themeClasses } from '../../../utils/theme';
 import { useTheme, useSession } from '../../../context/AppContext';
@@ -305,7 +306,7 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
                           ↻{' '}
                           {dripEntries
                             .slice(0, 4)
-                            .map(([t, d]) => `$${t} +${d.shares}sh`)
+                            .map(([t, d]) => `$${t} +${formatShares(d.shares)}sh`)
                             .join(' • ')}
                           {dripEntries.length > 4 ? ` • +${dripEntries.length - 4} more` : ''}
                         </p>
@@ -340,7 +341,7 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
                           {formatCurrency(Math.abs(trade.totalValue || trade.price * trade.amount))}
                         </p>
                         <p className={`text-xs ${mutedClass}`}>
-                          {trade.amount} @ {formatCurrency(trade.price)}
+                          {formatShares(trade.amount)} @ {formatCurrency(trade.price)}
                         </p>
                         {pl && (
                           <p

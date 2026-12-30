@@ -1,5 +1,6 @@
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
+import { formatShares } from '../../../utils/tradeLimits';
 import { useSession } from '../../../context/AppContext';
 
 import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
@@ -46,7 +47,7 @@ const TradeConfirmModal = ({ confirmation, onConfirm, onCancel, loading }: Trade
           </div>
           <div className="flex justify-between">
             <span>Shares:</span>
-            <span className="font-semibold">{amount}</span>
+            <span className="font-semibold">{formatShares(amount)}</span>
           </div>
           <div className="flex justify-between">
             <span>{action === 'short' ? 'Margin/Share:' : 'Est. Price/Share:'}</span>

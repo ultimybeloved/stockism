@@ -335,7 +335,8 @@ export const formatShares = (n: number | null | undefined): string => {
   // decimals, which reads as owning nothing. Show what is actually there.
   if (Math.abs(n) < 0.01) return String(Math.round(n * 1e6) / 1e6);
   const rounded = Math.round(n * 100) / 100;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+  const decimals = Number.isInteger(rounded) ? 0 : 2;
+  return rounded.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
 
 /**

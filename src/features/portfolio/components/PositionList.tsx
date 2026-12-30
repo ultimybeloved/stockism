@@ -10,7 +10,7 @@ import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
 import { useSession } from '../../../context/AppContext';
 import { themeClasses } from '../../../utils/theme';
 import { formatCurrency, formatChange } from '../../../utils/formatters';
-import { formatShares } from '../utils/shared';
+import { formatShares } from '../../../utils/tradeLimits';
 import type { PortfolioItem } from '../utils/buildPositionItems';
 import type { RowSelection } from '../hooks/useSellSelection';
 

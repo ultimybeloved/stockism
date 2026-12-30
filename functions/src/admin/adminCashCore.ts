@@ -12,6 +12,7 @@ import * as logger from 'firebase-functions/logger';
 import { FieldValue } from 'firebase-admin/firestore';
 import { ADMIN_MEMO_MAX_LENGTH } from '../shared/constants';
 import { grantedValueUpdate } from '../shared/equity';
+import { round2 } from '../shared/money';
 import { notifyCashGrant } from './adminCashNotify';
 import { recordLedger } from '../shared/ledger';
 import { logAdminAction } from '../shared/adminLog';
@@ -106,8 +107,12 @@ export async function applyCashChange(context: functions.https.CallableContext, 
     // Giveaways are the most visible source of fake leaderboard returns — the top
     // of the percent board on 2026-08-13 was one. Only a raise counts as granted;
     // taking cash away is a correction, not a gift, and must not go negative.
+    // The stored total moves with the cash, so the leaderboard and the player's
+    // file are right at once instead of at their next sync.
+    const { portfolioValue } = userData;
     tx.update(userRef, {
       cash: newCash,
+      ...(typeof portfolioValue === 'number' ? { portfolioValue: round2(portfolioValue + newCash - prevCash) } : {}),
       ...grantedValueUpdate(newCash - prevCash),
     });
     // The memo stays in adminCashLog only; the ledger notes who and how.
