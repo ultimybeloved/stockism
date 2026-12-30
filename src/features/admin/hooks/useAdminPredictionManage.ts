@@ -155,12 +155,15 @@ export function useAdminPredictionManage({
       // Weekly predictions: the server marks it cancelled and refunds every
       // stake, with ledger entries and an admin history record.
       const res = await adminCancelPredictionFunction({ predictionId });
-      const { refunded = 0, total = 0 } = res?.data || {};
-      showMessage(
-        'success',
-        `Prediction cancelled: ${refunded} bettor${refunded !== 1 ? 's' : ''} refunded ($${Math.round(total).toLocaleString()})`,
-      );
-      setSelectedPrediction(null);
+      const { refunded = 0, failed = 0, total = 0 } = res?.data || {};
+      const done = `Prediction cancelled: ${refunded} bettor${refunded !== 1 ? 's' : ''} refunded ($${Math.round(total).toLocaleString()})`;
+      if (failed > 0) {
+        // Left selected, so pressing cancel again pays the ones still owed.
+        showMessage('error', `${done}, ${failed} failed. Press cancel again to retry them.`);
+      } else {
+        showMessage('success', done);
+        setSelectedPrediction(null);
+      }
     } catch (err) {
       console.error(err);
       showMessage('error', `Cancel failed: ${errorMessage(err)}`);

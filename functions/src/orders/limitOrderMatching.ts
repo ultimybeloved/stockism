@@ -16,6 +16,7 @@
 
 import * as admin from 'firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import { reportError } from '../shared/sentry';
 import * as logger from 'firebase-functions/logger';
 const db = admin.firestore();
 
@@ -375,7 +376,7 @@ export const runLimitOrderCheck = async () => {
     logger.info('Limit order check complete:', result);
     return result;
   } catch (error) {
-    logger.error('Limit order check failed:', error);
+    reportError(error, { where: 'runLimitOrderCheck' });
     return { success: false, error: (error as Error).message };
   }
 };

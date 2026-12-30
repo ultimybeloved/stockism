@@ -25,6 +25,60 @@ export interface RivalryResult extends RivalryTally {
 const readMatches = (board: DocumentData | undefined): string[][] =>
   (board?.matches || []).map((m: { crews?: string[] }) => m.crews || []).filter((m: string[]) => m.length > 1);
 
+/** One member's rivalry reward, worked out and not yet paid. */
+interface Owed {
+  uid: string;
+  crew: string;
+  won: boolean;
+  reward: number;
+}
+
+/** Pays each reward once. Returns the ones that failed, so a re-run can pay them. */
+async function payRivalry(weekId: string, owed: Owed[]) {
+  let paidCount = 0;
+  let paidTotal = 0;
+  const unpaid: Owed[] = [];
+  for (const entry of owed) {
+    const { uid, crew, won, reward } = entry;
+    const userRef = db.collection('users').doc(uid);
+    try {
+      const paid = await db.runTransaction(async (tx) => {
+        const fresh = (await tx.get(userRef)).data();
+        if (!fresh || fresh.weeklyMissions?.[weekId]?.rivalryPaid) return false;
+        tx.update(userRef, {
+          cash: (fresh.cash || 0) + reward,
+          ...grantedValueUpdate(reward),
+          [`weeklyMissions.${weekId}.rivalryPaid`]: true,
+        });
+        recordLedger(tx, {
+          uid,
+          type: 'rivalry_reward',
+          amount: reward,
+          cashAfter: (fresh.cash || 0) + reward,
+          ref: weekId,
+          detail: { crew, won },
+        });
+        return true;
+      });
+      if (!paid) continue;
+      paidCount++;
+      paidTotal += reward;
+    } catch (err) {
+      unpaid.push(entry);
+      reportError(err, { where: 'settleRivalryWeek', uid, weekId });
+      continue;
+    }
+    await writeNotification(uid, {
+      type: 'system',
+      title: won ? `Rivalry won! +$${reward.toLocaleString()}` : `Rivalry reward +$${reward.toLocaleString()}`,
+      message: won
+        ? 'Your crew won its rivalry this week. Your crest glows for the next week.'
+        : 'Your crew lost its rivalry, but you finished your missions. Thanks for showing up.',
+    }).catch((err) => reportError(err, { where: 'settleRivalryWeek.notify', uid }));
+  }
+  return { paidCount, paidTotal, unpaid };
+}
+
 /**
  * Score the week's matches from the user docs and pay every member who
  * qualified. Re-runnable: a settled week returns its stored results, and each
@@ -40,7 +94,14 @@ export async function settleRivalryWeek(
   const board = snap.data();
   const matches = readMatches(board);
   if (!matches.length) return null;
-  if (board?.settled) return { results: board.results as Record<string, RivalryResult>, winners: board.winners || [] };
+  if (board?.settled) {
+    // Settled, but anyone whose payment failed that time is still owed it.
+    if (board.unpaid?.length) {
+      const { unpaid } = await payRivalry(weekId, board.unpaid as Owed[]);
+      await ref.update({ unpaid });
+    }
+    return { results: board.results as Record<string, RivalryResult>, winners: board.winners || [] };
+  }
 
   const tallies: Record<string, RivalryTally> = {};
   const qualifiers: { uid: string; crew: string }[] = [];
@@ -72,48 +133,15 @@ export async function settleRivalryWeek(
     }
   }
 
-  let paidCount = 0;
-  let paidTotal = 0;
-  for (const { uid, crew } of qualifiers) {
+  const owed: Owed[] = qualifiers.flatMap(({ uid, crew }) => {
     const r = results[crew];
-    if (!r) continue; // a crew with no match this week
+    if (!r) return []; // a crew with no match this week
     const reward = Math.round((r.won ? RIVALRY.winReward : RIVALRY.loseReward) * getCrewMultiplier(crewStats, crew));
-    const userRef = db.collection('users').doc(uid);
-    try {
-      const paid = await db.runTransaction(async (tx) => {
-        const fresh = (await tx.get(userRef)).data();
-        if (!fresh || fresh.weeklyMissions?.[weekId]?.rivalryPaid) return false;
-        tx.update(userRef, {
-          cash: (fresh.cash || 0) + reward,
-          ...grantedValueUpdate(reward),
-          [`weeklyMissions.${weekId}.rivalryPaid`]: true,
-        });
-        recordLedger(tx, {
-          uid,
-          type: 'rivalry_reward',
-          amount: reward,
-          cashAfter: (fresh.cash || 0) + reward,
-          ref: weekId,
-          detail: { crew, won: r.won },
-        });
-        return true;
-      });
-      if (!paid) continue;
-      paidCount++;
-      paidTotal += reward;
-      await writeNotification(uid, {
-        type: 'system',
-        title: r.won ? `Rivalry won! +$${reward.toLocaleString()}` : `Rivalry reward +$${reward.toLocaleString()}`,
-        message: r.won
-          ? 'Your crew won its rivalry this week. Your crest glows for the next week.'
-          : 'Your crew lost its rivalry, but you finished your missions. Thanks for showing up.',
-      });
-    } catch (err) {
-      reportError(err, { where: 'settleRivalryWeek', uid, weekId });
-    }
-  }
+    return [{ uid, crew, won: r.won, reward }];
+  });
+  const { paidCount, paidTotal, unpaid } = await payRivalry(weekId, owed);
 
-  await ref.set({ settled: true, settledAt: Date.now(), results, winners }, { merge: true });
+  await ref.set({ settled: true, settledAt: Date.now(), results, winners, unpaid }, { merge: true });
   logger.info(`Rivalries ${weekId}: winners ${winners.join(', ') || 'none'}, ${paidCount} paid $${paidTotal}`);
   return { results, winners, paidCount, paidTotal };
 }

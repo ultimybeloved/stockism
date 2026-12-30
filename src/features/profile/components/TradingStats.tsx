@@ -2,6 +2,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import { calculatePortfolioValue } from '../../../utils/calculations';
 import { themeClasses } from '../../../utils/theme';
 import type { PriceMap, ShareMap, ShortMap, UserData } from '../../../types';
+import { formatShares } from '../../../utils/tradeLimits';
 
 interface TradingStatsProps {
   userData: UserData | null;
@@ -126,7 +127,7 @@ const TradingStats = ({
             <div className="flex justify-between">
               <span className={mutedClass}>Biggest Holding:</span>
               <span className={`font-semibold ${textClass}`}>
-                ${biggestHolding.ticker} ({biggestHolding.shares} shares, {formatCurrency(biggestValue)})
+                ${biggestHolding.ticker} ({formatShares(biggestHolding.shares)} shares, {formatCurrency(biggestValue)})
               </span>
             </div>
           )}
@@ -134,7 +135,7 @@ const TradingStats = ({
             <div className="flex justify-between">
               <span className={mutedClass}>Most Shares:</span>
               <span className={`font-semibold ${textClass}`}>
-                ${mostShares.ticker} ({mostShares.shares} shares)
+                ${mostShares.ticker} ({formatShares(mostShares.shares)} shares)
               </span>
             </div>
           )}

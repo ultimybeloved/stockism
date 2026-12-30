@@ -6,7 +6,7 @@ import { priceHistoryDocRef } from '../utils/adminShared';
 import { recordReviewMoves, loadReviewChanges } from '../utils/reviewChangeTracking';
 import { buildTrailingCascade } from '../utils/trailingCascade';
 import type { AdminHookDeps } from '../utils/adminShared';
-import { errorMessage } from '../../../utils/errors';
+import { errorMessage, reasonOr } from '../../../utils/errors';
 import { logPanelAction } from '../utils/panelLog';
 import type { FieldValue } from 'firebase/firestore';
 import type { Character } from '../../../characters';
@@ -169,7 +169,8 @@ export function useAdminMarketTools({
       setMessage({ type: 'success', text: halted ? 'Market halted.' : 'Market resumed.' });
       if (halted) setHaltReasonInput('');
     } catch (err) {
-      setMessage({ type: 'error', text: halted ? 'Failed to halt market.' : 'Failed to resume market.' });
+      const fallback = halted ? 'Failed to halt market.' : 'Failed to resume market.';
+      setMessage({ type: 'error', text: reasonOr(err, fallback) });
     }
     setLoading(false);
   };

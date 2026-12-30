@@ -24,6 +24,17 @@ describe('ipTrackingKey', () => {
     expect(a).not.toContain(':');
   });
 
+  it('reads through the "::" shorthand, so one connection never gets two keys', () => {
+    const short = ipTrackingKey('2001:db8::1');
+    expect(short).toBe(ipTrackingKey('2001:db8:0:0:1111:2222:3333:4'));
+    expect(ipTrackingKey('2001:db8::2')).toBe(short);
+    expect(ipTrackingKey('2001:db9::1')).not.toBe(short);
+  });
+
+  it('treats an IPv4 address written as IPv6 as the IPv4 address', () => {
+    expect(ipTrackingKey('::ffff:203.0.113.7')).toBe('203_0_113_7');
+  });
+
   it('has no key for a missing address', () => {
     expect(ipTrackingKey('unknown')).toBeNull();
     expect(ipTrackingKey(undefined)).toBeNull();

@@ -13,7 +13,7 @@ import {
   ACTIVE_USER_WINDOW_DAYS,
 } from '../shared/constants';
 import { sendDiscordMessage, sendMarketStatusAlert, pxe } from '../shared/discordApi';
-import { priceHistoryRef, recordDailyCloses } from '../shared/marketData';
+import { closesAt, priceAtOrBefore, priceHistoryRef, recordDailyCloses } from '../shared/marketData';
 import { getLastActiveMs, sumMarketActivity, recordHeartbeat } from '../shared/activity';
 import { isRosterTicker } from '../shared/roster';
 import { reportError } from '../shared/sentry';
@@ -63,20 +63,16 @@ async function doDailyMarketSummary({
   const gainers: Mover[] = [];
   const losers: Mover[] = [];
   const athStocks: string[] = [];
+  const dayAgoCloses = await closesAt(dayAgo);
 
   Object.entries(prices).forEach(([ticker, currentPrice]) => {
     if (!isRosterTicker(ticker)) return;
     const history = priceHistory[ticker] || [];
     if (history.length === 0) return;
 
-    // Find price 24h ago
-    let price24hAgo = history[0]!.price;
-    for (let i = history.length - 1; i >= 0; i--) {
-      if (history[i]!.timestamp <= dayAgo) {
-        price24hAgo = history[i]!.price;
-        break;
-      }
-    }
+    // On a busy stock the live points don't reach back a day, so yesterday's
+    // close stands in. Only a stock that launched today falls to its first point.
+    const price24hAgo = priceAtOrBefore(history, dayAgo) ?? dayAgoCloses[ticker] ?? history[0]!.price;
 
     const change = price24hAgo > 0 ? ((currentPrice - price24hAgo) / price24hAgo) * 100 : 0;
     const stock = { ticker, price: currentPrice, change };
@@ -84,9 +80,10 @@ async function doDailyMarketSummary({
     if (change > 0) gainers.push(stock);
     if (change < 0) losers.push(stock);
 
-    // Check for ATH
-    const highestHistorical = Math.max(...history.map((h) => h.price));
-    if (currentPrice >= highestHistorical) {
+    // A high counts on the day it's made. The recorded mark covers the points
+    // that have left the live chart.
+    const highestHistorical = Math.max(marketData.ath?.[ticker] || 0, ...history.map((h) => h.price));
+    if (change > 0 && currentPrice >= highestHistorical) {
       athStocks.push(ticker);
     }
   });
@@ -288,8 +285,7 @@ export const chapterReviewRecap = cf()
   .timeZone('UTC')
   .onRun(async (_context) => {
     if (await holdForDelayedOpen('chapterReviewRecap')) return null;
-    await runChapterReviewRecap();
-    await recordHeartbeat('chapterReviewRecap');
+    if (await runChapterReviewRecap()) await recordHeartbeat('chapterReviewRecap');
     return null;
   });
 
@@ -394,8 +390,8 @@ export const marketOpenAlert = cf()
 export const setMarketHalt = cf().https.onCall(async (data, context) => {
   requireAdmin(context, 'Only admin can halt the market.');
 
-  const halted = !!data.halted;
-  const reason = typeof data.reason === 'string' ? data.reason.trim() : '';
+  const halted = !!data?.halted;
+  const reason = typeof data?.reason === 'string' ? data.reason.trim() : '';
 
   if (halted && !reason) {
     throw new functions.https.HttpsError('invalid-argument', 'A halt reason is required.');

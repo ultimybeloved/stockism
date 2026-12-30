@@ -213,7 +213,8 @@ export const triggerManualBackup = cf().https.onCall(
 );
 
 /**
- * List Available Backups - Admin can see all available backups
+ * List Available Backups - the ones that can be restored. The leaderboard
+ * backups (backups/users/) hold no price history, so they stay out of the list.
  */
 export const listBackups = cf().https.onCall(async (data, context) => {
   requireAdmin(context, 'Only admin can list backups.');
@@ -221,12 +222,11 @@ export const listBackups = cf().https.onCall(async (data, context) => {
   try {
     const bucket = admin.storage().bucket();
     const [marketFiles] = await bucket.getFiles({ prefix: 'backups/market/' });
-    const [userFiles] = await bucket.getFiles({ prefix: 'backups/users/' });
     const [manualFiles] = await bucket.getFiles({ prefix: 'backups/manual/' });
 
     const backups = [];
 
-    for (const file of [...marketFiles, ...userFiles, ...manualFiles]) {
+    for (const file of [...marketFiles, ...manualFiles]) {
       const [metadata] = await file.getMetadata();
       backups.push({
         name: file.name,
@@ -253,9 +253,9 @@ export const listBackups = cf().https.onCall(async (data, context) => {
 export const restoreBackup = cf().https.onCall(async (data, context) => {
   requireAdmin(context, 'Only admin can restore backups.');
 
-  const { backupName } = data;
+  const backupName = data?.backupName;
 
-  if (!backupName) {
+  if (!backupName || typeof backupName !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'Backup name is required');
   }
 
@@ -268,6 +268,12 @@ export const restoreBackup = cf().https.onCall(async (data, context) => {
     // Download backup
     const [content] = await file.download();
     const backupData = JSON.parse(content.toString());
+
+    // The leaderboard backups sit in the same list and hold no price history.
+    // Restoring one would have blanked every chart.
+    if (!Object.keys(backupData.priceHistory || {}).length) {
+      throw new functions.https.HttpsError('failed-precondition', 'That backup has no price history in it.');
+    }
 
     logger.info(`Backup loaded. Contains ${Object.keys(backupData.priceHistory || {}).length} tickers`);
 
@@ -285,6 +291,18 @@ export const restoreBackup = cf().https.onCall(async (data, context) => {
     if (remapped.length) {
       logger.info(`Backup predates ${remapped.length} rename(s), remapped: ${remapped.join(', ')}`);
     }
+    // The points being replaced are kept too, so a restore can itself be undone.
+    const [current, stamp] = [await priceHistoryRef().get(), new Date().toISOString()];
+    await bucket
+      .file(`backups/manual/${stamp.slice(0, 19).replace('T', '_').replace(/:/g, '-')}_before_restore_market.json`)
+      .save(
+        JSON.stringify({
+          timestamp: stamp,
+          prices: aliasSnap.data()?.prices || {},
+          priceHistory: current.data() || {},
+        }),
+        { contentType: 'application/json', metadata: { metadata: { backupType: 'before_restore', timestamp: stamp } } },
+      );
     await priceHistoryRef().set(restored!);
 
     logger.info('✅ Price history restored successfully!');
@@ -297,6 +315,7 @@ export const restoreBackup = cf().https.onCall(async (data, context) => {
       backupFile: backupName,
     };
   } catch (error) {
+    if (error instanceof functions.https.HttpsError) throw error;
     logger.error('Error restoring backup:', error);
     throw new functions.https.HttpsError('internal', 'Failed to restore backup: ' + (error as Error).message);
   }

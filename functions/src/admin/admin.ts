@@ -5,7 +5,6 @@ import * as functions from 'firebase-functions/v1';
 import { cf, requireAdmin } from '../shared/fnConfig';
 import * as admin from 'firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { Timestamp } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 const db = admin.firestore();
 
@@ -14,69 +13,7 @@ import { ADMIN_DISCORD_USER_ID } from '../shared/constants';
 import { priceHistoryRef } from '../shared/marketData';
 import { recordLedger } from '../shared/ledger';
 import { logAdminAction } from '../shared/adminLog';
-import { readBook, orderSession, type BookChange } from '../orders/preMarketBook';
-import type { PreMarketOrder } from '../orders/preMarket';
-
-/**
- * Cancel every open order a banned user left on the books.
- *
- * The ban itself wipes holdings and resets cash, so a surviving order is either
- * selling shares that no longer exist or spending the rollback cash. The fill
- * paths reject banned users now, but leaving the orders PENDING means the sweep
- * re-reads and re-cancels them every cycle and the player still sees them as
- * live in their order list. Clear them at ban time instead.
- *
- * @param {string} userId - Banned user's ID
- * @returns {Promise<{limit: number, preMarket: number}>} counts cancelled
- */
-const cancelOpenOrders = async (userId: string) => {
-  const counts = { limit: 0, preMarket: 0 };
-  const stamp = FieldValue.serverTimestamp();
-
-  const [limitSnap, preMarketSnap] = await Promise.all([
-    db
-      .collection('limitOrders')
-      .where('userId', '==', userId)
-      .where('status', 'in', ['PENDING', 'PARTIALLY_FILLED'])
-      .get(),
-    db.collection('preMarketOrders').where('userId', '==', userId).where('status', '==', 'PENDING').get(),
-  ]);
-
-  if (limitSnap.empty && preMarketSnap.empty) return counts;
-
-  const batch = db.batch();
-  limitSnap.docs.forEach((doc) => {
-    batch.update(doc.ref, { status: 'CANCELED', cancelReason: 'Account is banned', updatedAt: stamp });
-    counts.limit++;
-  });
-  await batch.commit();
-
-  // Pre-market orders also leave the public queue totals, so they're cancelled
-  // in a transaction with market/preMarketBook.
-  if (!preMarketSnap.empty) {
-    counts.preMarket = await db.runTransaction(async (tx) => {
-      const fresh = await Promise.all(preMarketSnap.docs.map((d) => tx.get(d.ref)));
-      const writeBook = await readBook(tx);
-      const changes: BookChange[] = [];
-      for (const snap of fresh) {
-        const order = snap.data() as PreMarketOrder & { createdAt?: Timestamp };
-        if (!order || order.status !== 'PENDING') continue;
-        tx.update(snap.ref, { status: 'CANCELED', cancelReason: 'Account is banned', updatedAt: stamp });
-        changes.push({
-          ticker: order.ticker,
-          action: order.action,
-          shares: order.shares,
-          sign: -1,
-          session: orderSession(order.createdAt),
-        });
-      }
-      writeBook(changes);
-      return changes.length;
-    });
-  }
-
-  return counts;
-};
+import { cancelOpenOrders } from '../orders/openOrders';
 
 /**
  * Admin function to ban a user and rollback fraudulent gains
@@ -87,10 +24,14 @@ const cancelOpenOrders = async (userId: string) => {
 export const banUser = cf().https.onCall(async (data, context) => {
   requireAdmin(context, 'Only admin can ban users.');
 
-  const { userId, rollbackCash = 1000, reason } = data;
+  const { userId, rollbackCash = 1000 } = data || {};
+  const reason = typeof data?.reason === 'string' ? data.reason : null;
 
-  if (!userId) {
+  if (!userId || typeof userId !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'User ID is required.');
+  }
+  if (typeof rollbackCash !== 'number' || !Number.isFinite(rollbackCash) || rollbackCash < 0) {
+    throw new functions.https.HttpsError('invalid-argument', 'Rollback cash must be a number >= 0.');
   }
 
   try {
@@ -159,7 +100,7 @@ export const banUser = cf().https.onCall(async (data, context) => {
     // shares and cash those orders were written against.
     let cancelled = { limit: 0, preMarket: 0 };
     try {
-      cancelled = await cancelOpenOrders(userId);
+      cancelled = await cancelOpenOrders(userId, 'Account is banned');
     } catch (err) {
       // The ban itself already committed; a failure here is recoverable (the
       // fill paths reject banned users) so don't fail the whole call.

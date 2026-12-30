@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SHORT_MARGIN_REQUIREMENT } from '../../../constants';
+import { MIN_EXIT_SHARES, SHORT_MARGIN_REQUIREMENT } from '../../../constants';
 import { formatCurrency } from '../../../utils/formatters';
 import { themeClasses } from '../../../utils/theme';
 import { calculateMarginStatus } from '../../../utils/calculations';
@@ -152,6 +152,8 @@ const TradeActionModal = ({
   // Selling/covering: always allow full fractional position — prevents getting stuck
   // with unsellable dust shares when partial toggle is off.
   const maxShares = partialShares || action === 'sell' || action === 'cover' ? maxSharesFractional : maxSharesWhole;
+  // Exits go down to dust, so a leftover sliver can always be closed.
+  const minAmount = action === 'sell' || action === 'cover' ? MIN_EXIT_SHARES : partialShares ? 0.01 : 1;
   // The box is '' while being retyped; treat that as zero.
   const amountNum = amount === '' ? 0 : amount;
   const { bid, ask, spread } = getDynamicPrices(character, price, amountNum || 1, action, userData);
@@ -256,7 +258,6 @@ const TradeActionModal = ({
   const tradeCount = getTradeCount(userData, character.ticker, action);
 
   const handleSubmit = async () => {
-    const minAmount = partialShares || action === 'sell' || action === 'cover' ? 0.01 : 1;
     if (blocksSubmit || config.disabled || amountNum < minAmount || amountNum > maxShares || submitting) return;
 
     if (isHalted) {
@@ -396,7 +397,7 @@ const TradeActionModal = ({
               marketClosed ||
               blocksSubmit ||
               config.disabled ||
-              amountNum < (partialShares || action === 'sell' || action === 'cover' ? 0.01 : 1) ||
+              amountNum < minAmount ||
               amountNum > maxShares ||
               submitting ||
               ((isLimitOrder || isStopLoss) && (!limitPrice || parseFloat(limitPrice) <= 0))

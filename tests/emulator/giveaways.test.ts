@@ -195,5 +195,36 @@ async function stacked() {
   check('running again pays nobody twice', again.cash >= 76000 && again.cash <= 101000, JSON.stringify(again.cash));
 }
 
+// A prize that fails to pay used to be lost: the giveaway closed over it and
+// nothing ever tried again.
+async function failedPayout() {
+  const FID = 'gw_fail';
+  await db.collection('users').doc('gf_u').set({ displayName: 'Gf', cash: 0, discordId: '300000000000000001' });
+  const tiers = (prize: Loose) => [{ prize, winners: 1 }];
+  await db
+    .collection('giveaways')
+    .doc(FID)
+    .set({
+      title: 'Fail',
+      channelId: '123456789012345678',
+      endsAt: Date.now() - 1000,
+      status: 'open',
+      entries: 1,
+      tiers: tiers(null), // can't be paid
+    });
+  await db.collection('giveaways').doc(FID).collection('entries').doc('300000000000000001').set({ uid: 'gf_u' });
+  const g = await finishGiveaway(FID);
+  check('an unpaid prize keeps the giveaway open for a retry', g!.status === 'drawing' && !g!.announced, g!.status);
+
+  await db
+    .collection('giveaways')
+    .doc(FID)
+    .update({ tiers: tiers({ kind: 'cash', amount: 500 }) });
+  const done = await finishGiveaway(FID);
+  const u = (await db.collection('users').doc('gf_u').get()).data();
+  check('the retry pays it and closes', done!.status === 'ended' && u.cash === 500, `${done!.status} ${u.cash}`);
+}
+
 it('bot giveaways draw and pay once', main);
+it('a failed payout is retried', failedPayout);
 it('stacked draws, skip-top, and everyone pins pay correctly', stacked);

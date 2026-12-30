@@ -7,7 +7,7 @@ import { getChangeColors, themeClasses } from '../../../utils/theme';
 import { calculatePriceImpactDollars, getBidAskPrices, liquidityFor } from '../../../utils/calculations';
 import { getPreMarketTimeRemaining, formatCountdown, isPreMarketLockout } from '../../../utils/marketHours';
 import { PRE_MARKET_MAX_BUY_BUFFER, MIN_TRADE_SHARES, MIN_EXIT_SHARES } from '../../../constants/economy';
-import { formatShares, roundShares } from '../../../utils/tradeLimits';
+import { formatShares, roundShares, sellableShares } from '../../../utils/tradeLimits';
 import { useSession } from '../../../context/AppContext';
 
 import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
@@ -58,7 +58,10 @@ const PreMarketModal = ({
   const { user, userData, showNotification } = useSession();
   const cb = !!userData?.colorBlindMode;
   const [action, setAction] = useState<PreMarketAction>(initialAction);
-  const [shares, setShares] = useState(initialShares && initialShares > 0 ? Math.floor(initialShares) : 1);
+  // '' while the box is being retyped.
+  const [entered, setEntered] = useState<number | ''>(
+    initialShares && initialShares > 0 ? roundShares(initialShares, initialAction === 'sell') : 1,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [queue, setQueue] = useState<BookSide>(EMPTY_SIDE);
@@ -134,7 +137,7 @@ const PreMarketModal = ({
       ? price > 0
         ? Math.floor((userCash / (price * PRE_MARKET_MAX_BUY_BUFFER)) * 100) / 100
         : 0
-      : holdings || 0;
+      : sellableShares(userData, character.ticker, holdings);
   // Sells go to six decimals and can be smaller than a hundredth of a share.
   // Holdings pick up fractional remainders from dividends and partial fills, and
   // clamping the box to 0.01 made a dust position impossible to queue: the order
@@ -142,10 +145,10 @@ const PreMarketModal = ({
   const isSell = action === 'sell';
   const minShares = isSell ? Math.min(MIN_EXIT_SHARES, maxShares) : MIN_TRADE_SHARES;
   const snap = (n: number) => roundShares(n, isSell);
-  const clampShares = (n: number) => Math.min(maxShares, Math.max(minShares, snap(n)));
+  const shares = entered === '' ? 0 : entered;
 
   const handleSubmit = async () => {
-    if (submitting || shares <= 0 || shares > maxShares) return;
+    if (submitting || shares < minShares || shares > maxShares) return;
     setSubmitting(true);
     try {
       await createPreMarketOrderFunction({ ticker: character.ticker, action, shares, allowPartialFills: true });
@@ -255,7 +258,7 @@ const PreMarketModal = ({
               <div className="flex items-center gap-2">
                 <button
                   aria-label="One fewer share"
-                  onClick={() => setShares((s) => Math.max(minShares, snap(s - 1)))}
+                  onClick={() => setEntered(Math.max(minShares, snap(shares - 1)))}
                   className="px-3 py-2 rounded-sm light:bg-slate-200 dark:bg-zinc-800"
                 >
                   −
@@ -266,22 +269,25 @@ const PreMarketModal = ({
                   min={minShares}
                   max={maxShares}
                   step={isSell ? 'any' : '1'}
-                  value={shares}
+                  value={entered}
                   onChange={(e) => {
                     const n = parseFloat(e.target.value);
-                    if (!isNaN(n)) setShares(clampShares(n));
+                    setEntered(isNaN(n) ? '' : Math.min(maxShares, Math.max(0, snap(n))));
+                  }}
+                  onBlur={() => {
+                    if (shares < minShares) setEntered(minShares);
                   }}
                   className="flex-1 text-center py-2 rounded-sm border light:bg-white light:border-amber-200 light:text-slate-900 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-100"
                 />
                 <button
                   aria-label="One more share"
-                  onClick={() => setShares((s) => Math.min(maxShares, snap(s + 1)))}
+                  onClick={() => setEntered(Math.min(maxShares, snap(shares + 1)))}
                   className="px-3 py-2 rounded-sm light:bg-slate-200 dark:bg-zinc-800"
                 >
                   +
                 </button>
                 <button
-                  onClick={() => setShares(maxShares)}
+                  onClick={() => setEntered(maxShares)}
                   disabled={maxShares === 0}
                   className="px-3 py-2 text-sm font-semibold rounded-sm light:bg-teal-600 light:hover:bg-teal-700 light:text-white dark:bg-teal-700 dark:hover:bg-teal-600 dark:text-white disabled:opacity-50"
                 >
@@ -290,14 +296,14 @@ const PreMarketModal = ({
               </div>
               {maxShares === 0 && (
                 <p className="text-xs text-red-500 mt-1">
-                  {action === 'sell' ? 'No shares owned' : 'Insufficient funds'}
+                  {action === 'buy' ? 'Insufficient funds' : holdings ? 'Your shares are locked' : 'No shares owned'}
                 </p>
               )}
             </div>
 
             <button
               onClick={handleSubmit}
-              disabled={submitting || shares <= 0 || shares > maxShares || maxShares === 0}
+              disabled={submitting || shares < minShares || shares > maxShares || maxShares === 0}
               className={`w-full py-3 text-sm font-semibold rounded-sm mb-3 ${getChangeColors(action === 'buy', cb).bg} ${getChangeColors(action === 'buy', cb).bgHover} text-white disabled:opacity-50`}
             >
               {submitting ? 'Queuing...' : `Queue ${action === 'buy' ? 'Buy' : 'Sell'} for Market Open`}

@@ -30,6 +30,7 @@ import { recordRecruit } from './recruiting';
 import { purgeAccount } from '../shared/accountDeletion';
 import { clientIp } from '../shared/clientIp';
 import { recordLedger } from '../shared/ledger';
+import { cancelOpenOrders } from '../orders/openOrders';
 
 /** Why the per-network cap refused a signup, for the admin alert. */
 type CapBlockInfo = { effectiveAccounts: number; liveAccounts: number; recentlyDeleted: number };
@@ -499,7 +500,7 @@ export const deleteAccount = cf().https.onCall(async (data, context) => {
   }
 
   const uid = context.auth.uid;
-  const confirmUsername = data.confirmUsername;
+  const confirmUsername = data?.confirmUsername;
 
   // Validate confirmation username is provided
   if (!confirmUsername || typeof confirmUsername !== 'string') {
@@ -528,6 +529,7 @@ export const deleteAccount = cf().https.onCall(async (data, context) => {
       throw new functions.https.HttpsError('invalid-argument', 'Username confirmation does not match.');
     }
 
+    await cancelOpenOrders(uid, 'Account deleted');
     // Archive, name reservation, data, IP slot and Discord tombstone, then the
     // sign-in. Shared with the admin panel's delete so both clean up the same way.
     await purgeAccount(uid, userData, 'self');

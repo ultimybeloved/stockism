@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { CREW_MAP } from '../../crews';
 
 const BASE_TITLE = 'Stockism - Lookism Character Exchange';
 
@@ -7,6 +8,9 @@ const PAGE_NAMES = {
   '/leaderboard': 'Leaderboard',
   '/predictions': 'Predictions',
   '/ladder': 'Ladder',
+  '/missions': 'Missions',
+  '/portfolio': 'Portfolio',
+  '/link-discord': 'Link Discord',
   '/achievements': 'Achievements',
   '/profile': 'Stats and settings',
 };
@@ -22,7 +26,14 @@ export function usePageTitle() {
       const ticker = pathname.split('/')[2];
       if (ticker) page = '$' + ticker.toUpperCase();
     } else if (pathname.startsWith('/u/')) {
-      page = decodeURIComponent(pathname.split('/')[2] || '');
+      const name = pathname.split('/')[2] || '';
+      try {
+        page = decodeURIComponent(name);
+      } catch {
+        page = name; // a stray % in the address
+      }
+    } else if (pathname.startsWith('/crew/')) {
+      page = CREW_MAP[(pathname.split('/')[2] || '').toUpperCase()]?.name || 'Crew';
     } else {
       page = (PAGE_NAMES as Record<string, string>)[pathname] || '';
     }

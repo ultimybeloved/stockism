@@ -1,5 +1,5 @@
 // Pure market statistics derived from local price history.
-// No side effects, no Firebase, no React — see CLAUDE.md utils rules.
+// No side effects, no Firebase, no React — see docs/architecture.md.
 
 import { CHARACTER_MAP } from '../characters';
 import type { PriceHistory, PriceMap, PricePoint, Ticker } from '../types';

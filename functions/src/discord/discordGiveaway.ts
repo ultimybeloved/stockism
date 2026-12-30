@@ -6,6 +6,7 @@ import * as admin from 'firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { Response } from 'express';
 import { pxe } from '../shared/discordApi';
+import { DISCORD_API_TIMEOUT_MS } from '../shared/constants';
 import { reportError } from '../shared/sentry';
 import { holdAck } from './discordAck';
 import { refreshEntryCount } from '../admin/giveawayCore';
@@ -29,6 +30,7 @@ export const handleGiveawayButton = async (i: ButtonInteraction, res: Response) 
     fetch(`https://discord.com/api/v10/webhooks/${i.application_id}/${i.token}/messages/@original`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(DISCORD_API_TIMEOUT_MS),
       body: JSON.stringify({ content, ...(components ? { components } : {}) }),
     });
   try {

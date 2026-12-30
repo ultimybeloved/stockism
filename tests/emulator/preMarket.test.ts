@@ -97,6 +97,15 @@ async function main() {
     // and the auction used to round it to cents and fail it as "Insufficient
     // shares" — so the position could be queued but never actually closed.
     pm_dust: { cash: 0, holdings: { [TICKER]: 0.004 } },
+    // Three orders the fill always refuses, so none may move the opening price:
+    // a buy inside the wash rule, a buy while short, and a sell of locked shares.
+    pm_washed: { cash: 1e7, holdings: {}, lastHeavySell: { [TICKER]: Date.now() } },
+    pm_shorter: { cash: 1e7, holdings: {}, shorts: { [TICKER]: { shares: 5, costBasis: basePrice, margin: 100 } } },
+    pm_locked: {
+      cash: 0,
+      holdings: { [TICKER]: 3000 },
+      ipoLockup: { [TICKER]: { shares: 3000, until: Date.now() + 3600000 } },
+    },
     // Dumps enough at the open to move the stock past the wash-rule trigger.
     pm_dumper: { cash: 0, holdings: { [DUMP_TICKER]: 1500 } },
   };
@@ -118,6 +127,9 @@ async function main() {
     { id: 'pm_t5', userId: 'pm_staleUser', ticker: TICKER, action: 'buy', shares: 5, createdAt: eightDaysAgo },
     { id: 'pm_t6', userId: 'pm_ipoUser', ticker: IPO_TICKER, action: 'buy', shares: 5, createdAt: now },
     { id: 'pm_t7', userId: 'pm_dust', ticker: TICKER, action: 'sell', shares: 0.004, createdAt: now },
+    { id: 'pm_t9', userId: 'pm_washed', ticker: TICKER, action: 'buy', shares: 5000, createdAt: now },
+    { id: 'pm_t10', userId: 'pm_shorter', ticker: TICKER, action: 'buy', shares: 5000, createdAt: now },
+    { id: 'pm_t11', userId: 'pm_locked', ticker: TICKER, action: 'sell', shares: 3000, createdAt: now },
     { id: 'pm_t8', userId: 'pm_dumper', ticker: DUMP_TICKER, action: 'sell', shares: 1500, createdAt: now },
   ];
   for (const o of orders) {
@@ -206,6 +218,19 @@ async function main() {
     Math.abs(openPrice - expectedOpen) < 0.011 && openPrice < phantomCapOpen,
     `open=${openPrice}`,
   );
+
+  for (const [id, reason] of [
+    ['pm_t9', 'Wash rule cooldown active on this ticker'],
+    ['pm_t10', 'Short position open on this ticker'],
+    ['pm_t11', 'Insufficient shares'],
+  ] as const) {
+    const o = (await db.collection('preMarketOrders').doc(id).get()).data();
+    check(
+      `${id} is refused before it can move the open`,
+      o.status === 'FAILED' && o.failReason === reason,
+      o.failReason,
+    );
+  }
 
   // Until 2026-08-07 the auction moved only the traded ticker, so a fund whose
   // members all opened higher still opened flat.

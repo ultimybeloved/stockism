@@ -31,13 +31,16 @@ const EmailVerificationModal = ({ user, userData }: { user: User; userData: User
   const handleCheckVerification = () => {
     // Force reload user to check verification status
     if (user) {
-      user.reload().then(() => {
-        if (user.emailVerified) {
-          window.location.reload(); // Refresh to update state
-        } else {
-          setMessage('Email not yet verified. Please check your inbox.');
-        }
-      });
+      user
+        .reload()
+        .then(() => {
+          if (user.emailVerified) {
+            window.location.reload(); // Refresh to update state
+          } else {
+            setMessage('Email not yet verified. Please check your inbox.');
+          }
+        })
+        .catch(() => setMessage("Couldn't check right now. Please try again in a moment."));
     }
   };
 

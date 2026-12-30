@@ -68,6 +68,8 @@ export const giftCosmetic = cf().https.onCall(
 
     // Resolve the name outside the transaction; the transaction re-reads both
     // accounts, so nothing decided here can go stale.
+    // A slash can't be in a name, and as a document id it reads as a path and throws.
+    if (recipientName.includes('/')) throw new functions.https.HttpsError('not-found', 'No player has that name.');
     const nameDoc = await db.collection('usernames').doc(recipientName.toLowerCase()).get();
     const recipientUid: string | undefined = nameDoc.exists ? nameDoc.data()!.uid : undefined;
     if (!recipientUid) throw new functions.https.HttpsError('not-found', 'No player has that name.');

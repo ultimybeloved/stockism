@@ -30,6 +30,7 @@ const db = admin.firestore();
 
 import { RENAME_TIME_BUDGET_MS, SPLIT_HISTORY_DOC } from '../shared/constants';
 import { priceHistoryRef } from '../shared/marketData';
+import { archivePartIds, priceArchiveCol } from '../shared/priceArchive';
 import type { DocumentData, DocumentReference } from 'firebase-admin/firestore';
 import type { PricePoint } from '../shared/types';
 
@@ -105,9 +106,20 @@ export const PHASES: { name: string; label: string; run: (args: PhaseArgs) => Pr
     run: async ({ old, nw }) => {
       let done = 0;
       // The archive keys history by DOCUMENT ID, so this is a real move.
-      const archive = db.collection('market').doc('current').collection('price_history');
+      const archive = priceArchiveCol();
       const oldDoc = await archive.doc(old).get();
       if (oldDoc.exists) {
+        // Older parts first: the main document carries their count, so it has to
+        // stay put until every part has moved.
+        const parts: number = oldDoc.data()?.parts || 0;
+        const to = archivePartIds(nw, parts);
+        for (const [i, id] of archivePartIds(old, parts).entries()) {
+          const part = await archive.doc(id).get();
+          if (!part.exists) continue; // moved by a run that stopped part way
+          await archive.doc(to[i]!).set({ ...part.data(), ticker: nw });
+          await archive.doc(id).delete();
+          done++;
+        }
         const newDoc = await archive.doc(nw).get();
         const oldHist = (oldDoc.data() || {}).history || [];
         const newHist = newDoc.exists ? (newDoc.data() || {}).history || [] : [];
@@ -115,6 +127,7 @@ export const PHASES: { name: string; label: string; run: (args: PhaseArgs) => Pr
         await archive.doc(nw).set(
           {
             history: merged,
+            ...(parts && { parts }),
             lastUpdated: Date.now(),
             renamedFrom: old,
           },

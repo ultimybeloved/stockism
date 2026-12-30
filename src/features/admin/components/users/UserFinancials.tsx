@@ -1,4 +1,4 @@
-import { sharesOf } from '../../../../utils/holdings';
+import { moneyBreakdown } from '../../utils/moneyBreakdown';
 // Extracted from UsersTab.jsx, which was past the 400-line component limit.
 import type { AdminCommonProps } from '../types';
 import type { LoadedAdminUser } from '../../utils/adminShared';
@@ -95,59 +95,18 @@ const UserFinancials = ({
 
     {/* Financial Breakdown */}
     {(() => {
-      const txLog = selectedUser.transactionLog || [];
-
-      let tradingProfit = 0;
-      let betProfit = 0;
-      let checkinBonus = 0;
-      let totalTrades = 0;
-      let profitableTrades = 0;
-      let totalBets = 0;
-      let wonBets = 0;
-
-      txLog.forEach((tx) => {
-        if (tx.type === 'SELL') {
-          totalTrades++;
-          const profit = (tx.totalRevenue || 0) - (tx.totalCost || 0);
-          tradingProfit += profit;
-          if (profit > 0) profitableTrades++;
-        }
-        if (tx.type === 'SHORT_CLOSE') {
-          totalTrades++;
-          const profit = tx.totalProfit || 0;
-          tradingProfit += profit;
-          if (profit > 0) profitableTrades++;
-        }
-        if (tx.type === 'CHECKIN') {
-          checkinBonus += tx.bonus || 0;
-        }
-        if (tx.type === 'BET') {
-          totalBets++;
-        }
-      });
-
-      Object.values(selectedUser.bets || {}).forEach((bet) => {
-        if (bet.paid && (bet.payout ?? 0) > 0) {
-          betProfit += bet.payout! - bet.amount;
-          wonBets++;
-        } else if (bet.paid) {
-          betProfit -= bet.amount;
-        }
-      });
-
-      const holdingsValue = Object.entries(selectedUser.holdings || {}).reduce((sum, [ticker, shares]) => {
-        const shareCount = sharesOf(shares);
-        return sum + (prices[ticker] || 0) * shareCount;
-      }, 0);
-
-      const totalCostBasis = Object.entries(selectedUser.costBasis || {}).reduce((sum, [ticker, cost]) => {
-        const h = selectedUser.holdings || {};
-        const shareCount = sharesOf(h[ticker]);
-        if (shareCount > 0 && typeof cost === 'number' && !isNaN(cost)) return sum + cost;
-        return sum;
-      }, 0);
-
-      const unrealizedGains = holdingsValue - totalCostBasis;
+      const {
+        tradingProfit,
+        betProfit,
+        checkinBonus,
+        totalTrades,
+        profitableTrades,
+        totalBets,
+        wonBets,
+        holdingsValue,
+        totalCostBasis,
+        unrealizedGains,
+      } = moneyBreakdown(selectedUser, prices);
 
       return (
         <div className="p-3 rounded mb-4 light:bg-white dark:bg-slate-600">

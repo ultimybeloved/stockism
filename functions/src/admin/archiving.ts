@@ -12,6 +12,7 @@ import {
   ADMIN_PRICE_PROTECTION_MS,
 } from '../shared/constants';
 import { priceHistoryRef } from '../shared/marketData';
+import { appendToArchive } from '../shared/priceArchive';
 import { writeNotification } from '../shared/notifications';
 import { recordHeartbeat } from '../shared/activity';
 import { reportError } from '../shared/sentry';
@@ -104,8 +105,7 @@ async function doArchivePriceHistory(ticker: string | null = null) {
   // rejected every trade's history append (2026-07-22 incident).
   const MAX_HISTORY_SIZE = PRICE_HISTORY_LIVE_MAX;
   // Live history lives in its own doc; older points are MOVED (never deleted)
-  // to the permanent archive at market/current/price_history/{ticker}.
-  const marketRef = db.collection('market').doc('current');
+  // to the permanent archive (shared/priceArchive.ts).
   const histRef = priceHistoryRef();
   const histSnap = await histRef.get();
 
@@ -152,14 +152,7 @@ async function doArchivePriceHistory(ticker: string | null = null) {
       // to leave EVERY stock untrimmed, which is how the live doc filled up
       // on 2026-07-22. That stock keeps its points live and is reported.
       try {
-        const archiveRef = marketRef.collection('price_history').doc(t);
-        const archiveSnap = await archiveRef.get();
-        const existingArchive = archiveSnap.exists ? archiveSnap.data()!.history || [] : [];
-
-        await archiveRef.set({
-          history: [...existingArchive, ...toArchive].sort((a: PricePoint, b: PricePoint) => a.timestamp - b.timestamp),
-          lastUpdated: FieldValue.serverTimestamp(),
-        });
+        await appendToArchive(t, toArchive);
       } catch (err) {
         reportError(err, { where: 'doArchivePriceHistory', ticker: t, points: toArchive.length });
         continue;
@@ -226,7 +219,7 @@ export const archivePriceHistory = cf().https.onCall(async (data, context) => {
   requireAdmin(context, 'Admin only.');
 
   try {
-    return await doArchivePriceHistory(data.ticker || null);
+    return await doArchivePriceHistory(data?.ticker || null);
   } catch (error) {
     logger.error('Archive error:', error);
     return { success: false, error: (error as Error).message };
@@ -316,8 +309,29 @@ export const syncAllPortfolios = cf({ timeoutSeconds: 540, memory: '512MB' })
       let loyaltyNotified = 0;
       const loyaltyWrites = [];
       const interestDue: string[] = [];
-      let batch = db.batch();
-      let batchCount = 0;
+      let pending: { ref: admin.firestore.DocumentReference; fields: Record<string, unknown> }[] = [];
+
+      // One bad write fails a whole batch (an account deleted since the read above
+      // is enough), so a failed batch is written one player at a time instead.
+      const flush = async () => {
+        const writes = pending;
+        pending = [];
+        if (!writes.length) return;
+        const batch = db.batch();
+        for (const w of writes) batch.update(w.ref, w.fields);
+        try {
+          await batch.commit();
+          logger.info(`Committed batch of ${writes.length} updates`);
+        } catch (err) {
+          logger.warn(`Portfolio batch failed, writing one by one: ${(err as Error).message}`);
+          for (const w of writes) {
+            await w.ref.update(w.fields).catch((e) => {
+              errorCount++;
+              logger.error(`Error syncing user ${w.ref.id}:`, e);
+            });
+          }
+        }
+      };
 
       for (const userDoc of usersSnapshot.docs) {
         try {
@@ -415,7 +429,7 @@ export const syncAllPortfolios = cf({ timeoutSeconds: 540, memory: '512MB' })
             if (loyalty.changed) {
               updateFields.loyaltyTierNotified = loyalty.current;
             }
-            batch.update(userRef, updateFields);
+            pending.push({ ref: userRef, fields: updateFields });
 
             if (loyalty.upgrades.length > 0) {
               // Collected rather than fired and forgotten: the container can be
@@ -428,17 +442,10 @@ export const syncAllPortfolios = cf({ timeoutSeconds: 540, memory: '512MB' })
               );
               loyaltyNotified++;
             }
-            batchCount++;
             syncedCount++;
 
-            // Commit batch every 500 operations (Firestore limit). A committed
-            // WriteBatch can't be reused — start a fresh one.
-            if (batchCount >= 500) {
-              await batch.commit();
-              logger.info(`Committed batch of ${batchCount} updates`);
-              batch = db.batch();
-              batchCount = 0;
-            }
+            // 500 writes is Firestore's limit for one batch.
+            if (pending.length >= 500) await flush();
           }
         } catch (error) {
           logger.error(`Error syncing user ${userDoc.id}:`, error);
@@ -446,11 +453,7 @@ export const syncAllPortfolios = cf({ timeoutSeconds: 540, memory: '512MB' })
         }
       }
 
-      // Commit remaining updates
-      if (batchCount > 0) {
-        await batch.commit();
-        logger.info(`Committed final batch of ${batchCount} updates`);
-      }
+      await flush();
 
       // Margin interest, one transaction per borrower. It used to ride the batch
       // as `marginUsed = <value read at the start> + interest`, so a repayment or

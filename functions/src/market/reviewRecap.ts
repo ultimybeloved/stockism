@@ -11,12 +11,14 @@ import { indexFromStored } from '../shared/indexMaintenance';
 import { writeReviewChanges } from './reviewChanges';
 import { scheduledReviewWindow, type ReviewWindow } from './delayedOpenState';
 import type { PricePoint } from '../shared/types';
+import { reportError } from '../shared/sentry';
 
 const db = admin.firestore();
 
 type RecapLine = { ticker: string; before: number; after: number; change: number };
 
-export async function runChapterReviewRecap(win: ReviewWindow = scheduledReviewWindow()) {
+/** False when the recap failed, so its job doesn't report itself healthy. */
+export async function runChapterReviewRecap(win: ReviewWindow = scheduledReviewWindow()): Promise<boolean> {
   try {
     // Read pre-halt snapshot
     const snapshotRef = db.collection('market').doc('preHaltSnapshot');
@@ -24,7 +26,7 @@ export async function runChapterReviewRecap(win: ReviewWindow = scheduledReviewW
 
     if (!snapshotSnap.exists) {
       logger.warn('No pre-halt snapshot found, skipping chapter review recap');
-      return;
+      return true;
     }
 
     const beforePrices = snapshotSnap.data()!.prices || {};
@@ -33,7 +35,7 @@ export async function runChapterReviewRecap(win: ReviewWindow = scheduledReviewW
     const marketSnap = await db.collection('market').doc('current').get();
     if (!marketSnap.exists) {
       logger.error('No current market data found');
-      return;
+      return false;
     }
 
     const afterPrices = marketSnap.data()!.prices || {};
@@ -205,8 +207,9 @@ export async function runChapterReviewRecap(win: ReviewWindow = scheduledReviewW
       `Chapter review recap sent: ${gainers.length} gainers, ${losers.length} losers, ${unchangedCount} unchanged`,
     );
 
-    return;
+    return true;
   } catch (error) {
-    logger.error('Error in chapterReviewRecap:', error);
+    reportError(error, { where: 'chapterReviewRecap' });
+    return false;
   }
 }

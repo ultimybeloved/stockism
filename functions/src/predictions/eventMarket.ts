@@ -441,7 +441,7 @@ export const cancelEventMarket = cf({ timeoutSeconds: 540, memory: '512MB' }).ht
   const predictionsRef = db.collection('predictions').doc('current');
 
   // 1. Mark the market cancelled first so the trade guards block any new buy/sell
-  //    while we refund. Reject if it is missing, already resolved, or already canceled.
+  //    while we refund. Reject if it is missing, already resolved, or already refunded.
   const market = await db.runTransaction(async (tx) => {
     const snap = await tx.get(predictionsRef);
     if (!snap.exists) throw new functions.https.HttpsError('not-found', 'Markets not found.');
@@ -450,7 +450,12 @@ export const cancelEventMarket = cf({ timeoutSeconds: 540, memory: '512MB' }).ht
     if (idx === -1) throw new functions.https.HttpsError('not-found', 'Market not found.');
     const m = list[idx];
     if (m.resolved) throw new functions.https.HttpsError('failed-precondition', 'Market already resolved.');
-    if (m.cancelled) throw new functions.https.HttpsError('failed-precondition', 'Market already canceled.');
+    // Canceled but never finished: a refund run that stopped part way. Carry on
+    // from where it left off (each refunded position is already marked settled).
+    if (m.cancelled && m.settled) {
+      throw new functions.https.HttpsError('failed-precondition', 'Market already canceled.');
+    }
+    if (m.cancelled) return m;
     list[idx] = { ...m, cancelled: true, cancelledAt: Date.now() };
     tx.update(predictionsRef, { list });
     return list[idx];

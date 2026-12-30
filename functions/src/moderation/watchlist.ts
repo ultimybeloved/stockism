@@ -7,13 +7,20 @@ import * as logger from 'firebase-functions/logger';
 const db = admin.firestore();
 
 import { THIRTY_DAYS_MS } from '../shared/constants';
+import { ipTrackingKey } from '../shared/accountGuards';
 import { normalizeEmail, clusterBy } from '../users/signupCluster';
+
+// signupIp is stored with every . and : turned into _. Four parts was IPv4.
+const readableIp = (stored: string) => {
+  const parts = stored.split('_');
+  return parts.join(parts.length === 4 ? '.' : ':');
+};
 
 export const addWatchedUser = cf().https.onCall(
   withAdminLog('add_watched_user', async (data, context) => {
     requireAdmin(context, 'Admin only.');
 
-    const { userId, reason, maxAccountsPerIP } = data;
+    const { userId, reason, maxAccountsPerIP } = data || {};
 
     if (!userId || typeof userId !== 'string') {
       throw new functions.https.HttpsError('invalid-argument', 'User ID required.');
@@ -82,7 +89,7 @@ export const removeWatchedUser = cf().https.onCall(
   withAdminLog('remove_watched_user', async (data, context) => {
     requireAdmin(context, 'Admin only.');
 
-    const { userId } = data;
+    const { userId } = data || {};
     if (!userId) throw new functions.https.HttpsError('invalid-argument', 'User ID required.');
 
     const watchedDoc = await db.collection('watchedUsers').doc(userId).get();
@@ -122,7 +129,7 @@ export const linkAltAccount = cf().https.onCall(
   withAdminLog('link_alt_account', async (data, context) => {
     requireAdmin(context, 'Admin only.');
 
-    const { watchedUserId, altAccountId } = data;
+    const { watchedUserId, altAccountId } = data || {};
     if (!watchedUserId || !altAccountId) {
       throw new functions.https.HttpsError('invalid-argument', 'Both user IDs required.');
     }
@@ -179,7 +186,7 @@ export const addWatchedIP = cf().https.onCall(
   withAdminLog('add_watched_i_p', async (data, context) => {
     requireAdmin(context, 'Admin only.');
 
-    const { userId, ip } = data;
+    const { userId, ip } = data || {};
     if (!userId || !ip) {
       throw new functions.https.HttpsError('invalid-argument', 'User ID and IP required.');
     }
@@ -189,7 +196,8 @@ export const addWatchedIP = cf().https.onCall(
       throw new functions.https.HttpsError('not-found', 'Watched user not found.');
     }
 
-    const sanitizedIp = ip.replace(/[.:/]/g, '_');
+    const sanitizedIp = ipTrackingKey(ip);
+    if (!sanitizedIp) throw new functions.https.HttpsError('invalid-argument', 'That is not an IP address.');
     const watchedData = watchedDoc.data()!;
 
     // Add to watched user's knownIPs
@@ -316,7 +324,7 @@ export const getRecentSignupReport = cf().https.onCall(async (data, context) => 
       displayName: d.displayName || '(no name)',
       // signupIp is stored sanitized (./:/ → _); un-sanitize for display. The
       // value is consistent per network, so clustering on it stays correct.
-      signupIp: d.signupIp ? d.signupIp.replace(/_/g, '.') : null,
+      signupIp: d.signupIp ? readableIp(d.signupIp) : null,
       email,
       emailDomain,
       normalizedEmail: normalizeEmail(email),
@@ -437,7 +445,10 @@ export const getIpTrackingHealth = cf().https.onCall(async (data, context) => {
 export const trackWatchedIpTrade = async (uid: string, displayName: string | undefined, ip: string) => {
   if (!ip || ip === 'unknown') return;
   try {
-    const sanitizedIp = ip.replace(/[.:/]/g, '_');
+    // The same key every other connection record uses, or an IPv6 player (whose
+    // address changes through the day) never matches.
+    const sanitizedIp = ipTrackingKey(ip);
+    if (!sanitizedIp) return;
     const watchedIpDoc = await db.collection('watchedIPs').doc(sanitizedIp).get();
     if (!watchedIpDoc.exists) return;
 

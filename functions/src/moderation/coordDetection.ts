@@ -43,6 +43,7 @@ import {
 } from '../shared/constants';
 import { sendDiscordDM, pxe } from '../shared/discordApi';
 import { reportError } from '../shared/sentry';
+import { splitForDiscord } from './suspicionReportText';
 import { recordHeartbeat } from '../shared/activity';
 import type { CoordRow } from './coordClustering';
 // Pure clustering lives apart so its thresholds can be tested without a
@@ -203,23 +204,23 @@ async function runCoordScan({ dryRun = false } = {}) {
   }
   if (high.length && ADMIN_DISCORD_USER_ID) {
     try {
-      await sendDiscordDM(
-        ADMIN_DISCORD_USER_ID,
+      const text =
         `${pxe('chart')} **Coordinated pressure** (private — nobody else can see this)\n` +
-          high
-            .slice(0, 5)
-            .map(
-              (c) =>
-                `• **$${c.ticker}** ${c.direction} ${pct(c.combined)}, starting ${discordTime(c.startedAt, 'f')} — ` +
-                c.names!.map((n, i) => `${n} ${pct(c.impacts[i]!)}`).join(', ') +
-                `${c.tight ? ` _(all within ${Math.round(c.spreadMs / 60000)} min)_` : ''}` +
-                allInText(c) +
-                `${c.direction === 'down' && c.tight ? ' — **buy-back and shorting blocked 48h for all of them**' : ''}`,
-            )
-            .join('\n') +
-          (high.length > 5 ? `\n...and ${high.length - 5} more` : '') +
-          `\nAdmin panel → Market → Season to review. A cluster is a lead: check the trades before acting.`,
-      );
+        high
+          .slice(0, 5)
+          .map(
+            (c) =>
+              `• **$${c.ticker}** ${c.direction} ${pct(c.combined)}, starting ${discordTime(c.startedAt, 'f')} — ` +
+              c.names!.map((n, i) => `${n} ${pct(c.impacts[i]!)}`).join(', ') +
+              `${c.tight ? ` _(all within ${Math.round(c.spreadMs / 60000)} min)_` : ''}` +
+              allInText(c) +
+              `${c.direction === 'down' && c.tight ? ' — **buy-back and shorting blocked 48h for all of them**' : ''}`,
+          )
+          .join('\n') +
+        (high.length > 5 ? `\n...and ${high.length - 5} more` : '') +
+        `\nAdmin panel → Market → Season to review. A cluster is a lead: check the trades before acting.`;
+      // Five big clusters can name dozens of players, past Discord's length limit.
+      for (const part of splitForDiscord(text.split('\n'))) await sendDiscordDM(ADMIN_DISCORD_USER_ID, part);
     } catch (err) {
       reportError(err, { where: 'runCoordScan.discordDM' });
     }

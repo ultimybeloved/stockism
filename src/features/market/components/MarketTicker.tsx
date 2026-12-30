@@ -11,6 +11,8 @@ import { marketTimes, localDailyTime } from '../../../utils/localTime';
 import { useSession, useMarket } from '../../../context/AppContext';
 import PixelIcon from '../../../shared/components/PixelIcon';
 import { DISCORD_INVITE_URL } from '../../../constants/links';
+import { CHARACTER_MAP } from '../../../characters';
+import { get24hChange } from '../../../utils/marketStats';
 
 const MarketTicker = () => {
   const { userData } = useSession();
@@ -64,23 +66,10 @@ const MarketTicker = () => {
   // Compute top movers
   const movers = useMemo(() => {
     if (!prices || !priceHistory) return [];
-    const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    // The price map keeps tickers that have left the game; their pages don't exist.
     const entries = Object.entries(prices)
-      .map(([ticker, price]) => {
-        const history = priceHistory[ticker] || [];
-        if (history.length === 0) return null;
-        let price24hAgo = history[0]!.price;
-        for (let i = history.length - 1; i >= 0; i--) {
-          const point = history[i]!;
-          if (point.timestamp <= dayAgo) {
-            price24hAgo = point.price;
-            break;
-          }
-        }
-        const change = price24hAgo > 0 ? ((price - price24hAgo) / price24hAgo) * 100 : 0;
-        return { ticker, price, change };
-      })
-      .filter((m): m is NonNullable<typeof m> => m !== null);
+      .filter(([ticker]) => CHARACTER_MAP[ticker] && priceHistory[ticker]?.length)
+      .map(([ticker, price]) => ({ ticker, price, change: get24hChange(ticker, prices, priceHistory) }));
 
     entries.sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
     return entries.slice(0, 8);

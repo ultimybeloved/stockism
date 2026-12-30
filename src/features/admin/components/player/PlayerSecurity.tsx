@@ -33,7 +33,9 @@ const PlayerSecurity = ({ file }: { file: PlayerFileResponse }) => {
     row.last = Math.max(row.last, at);
   }
   const ipRows = Object.entries(ips).sort((x, y) => y[1].count - x[1].count);
-  const signupIp = s(u.signupIp).replace(/_/g, '.');
+  // Stored with every . and : turned into _. Four numbers was IPv4.
+  const parts = s(u.signupIp).split('_');
+  const signupIp = parts.join(parts.length === 4 ? '.' : ':');
   const watched = file.watched as Record<string, unknown> | null;
 
   // Every Discord that came off this account: self-unlinks leave a binding,

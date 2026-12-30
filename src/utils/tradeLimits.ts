@@ -191,7 +191,7 @@ const maxSharesForAction = ({
   if (action === 'sell') {
     if (getTradeCount(userData, ticker, 'sell') >= MAX_TRADES_PER_TICKER_24H) return 0;
     // Locked shares (IPO / margin holds) aren't sellable; mirror the server.
-    return Math.max(0, (holdings || 0) - lockedSharesOf(userData, ticker));
+    return sellableShares(userData, ticker, holdings);
   }
   if (action === 'short') {
     if (getTradeCount(userData, ticker, 'short') >= MAX_TRADES_PER_TICKER_24H) return 0;
@@ -352,3 +352,11 @@ export const lockedSharesOf = (
   const active = (lock: ShareLock | undefined) => (lock && now < (lock.until || 0) ? lock.shares || 0 : 0);
   return active(userData?.ipoLockup?.[ticker]) + active(userData?.marginLockup?.[ticker]);
 };
+
+/** What can be sold now: the holding less any locked shares, on the exit grid as the server reads it. */
+export const sellableShares = (
+  userData: Pick<UserData, 'ipoLockup' | 'marginLockup'> | null | undefined,
+  ticker: string,
+  held: number | null | undefined,
+  now = Date.now(),
+): number => Math.max(0, roundShares((held || 0) - lockedSharesOf(userData, ticker, now), true));

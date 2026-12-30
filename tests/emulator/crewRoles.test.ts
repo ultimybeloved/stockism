@@ -328,4 +328,12 @@ it('crew head roles', async () => {
     .where('title', '==', 'Your Weekly Slip')
     .get();
   check('E2E: a re-run in the same week sends no second recap', twice.size === 1);
+  const reign = (await db.collection('users').doc('whale').get()).data();
+  const crownBells = await db.collection('users').doc('whale').collection('notifications').get();
+  check(
+    'E2E: a re-run adds no week to the reign and rings no second crown bell',
+    reign.crewHeadStreak === 1 &&
+      crownBells.docs.filter((d: Loose) => String(d.data().title).includes('Crew Head')).length === 1,
+    `streak=${reign.crewHeadStreak}`,
+  );
 });

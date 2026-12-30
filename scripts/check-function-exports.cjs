@@ -14,7 +14,7 @@
 //
 //  2. CONSTANTS IMPORTS — a file that uses a constant without importing it
 //     throws at runtime, in production, only on the code path that touches it.
-//     This is the check documented in CLAUDE.md.
+//     This is the check documented in docs/runbooks/deploy.md.
 //
 // Exits non-zero on any finding so it can gate a deploy.
 

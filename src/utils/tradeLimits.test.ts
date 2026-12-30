@@ -3,6 +3,7 @@ import {
   getDynamicPrices,
   getMaxShares,
   lockedSharesOf,
+  sellableShares,
   getCumulativeVolume,
   tradeBlockMessage,
   dailyImpactLeft,
@@ -258,5 +259,22 @@ describe('lockedSharesOf', () => {
     expect(lockedSharesOf(user, 'YADV', now)).toBe(0);
     expect(lockedSharesOf(user, 'GAP', now)).toBe(0);
     expect(lockedSharesOf(null, 'POLR', now)).toBe(0);
+  });
+});
+
+describe('sellableShares', () => {
+  const now = 1_000_000;
+  const locked = { marginLockup: { POLR: { shares: 0.7, until: now + 1 } } };
+
+  it('leaves out locked shares, on the six-decimal grid the server reads', () => {
+    // 0.8 - 0.7 is 0.10000000000000009, which the server refuses as too fine.
+    expect(sellableShares(locked, 'POLR', 0.8, now)).toBe(0.1);
+    expect(sellableShares(locked, 'POLR', 0.8, now + 2)).toBe(0.8);
+  });
+
+  it('is never negative, and keeps the fraction of a whole position', () => {
+    expect(sellableShares(locked, 'POLR', 0.5, now)).toBe(0);
+    expect(sellableShares(null, 'POLR', 12.345678, now)).toBe(12.345678);
+    expect(sellableShares(null, 'POLR', undefined, now)).toBe(0);
   });
 });

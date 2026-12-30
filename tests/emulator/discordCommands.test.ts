@@ -83,7 +83,7 @@ async function seed() {
     });
   await db
     .collection('market')
-    .doc('preHaltSnapshot')
+    .doc('callBaseline')
     .set({
       prices: { [TICKER_A]: 100 },
     });

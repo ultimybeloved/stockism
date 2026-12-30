@@ -5,6 +5,7 @@ import { formatCurrency, formatChange } from '../../../utils/formatters';
 import { themeClasses } from '../../../utils/theme';
 import type { Character } from '../../../characters';
 import type { useStockPageData } from '../hooks/useStockPageData';
+import { get24hChange } from '../../../utils/marketStats';
 
 interface EtfLinksProps {
   character: Character;
@@ -54,10 +55,7 @@ const EtfLinks = ({ character, memberOfETFs }: EtfLinksProps) => {
             {[...constituents]
               .sort((a, b) => (prices[b] || 0) - (prices[a] || 0))
               .map((t) => {
-                const tHistory = priceHistory[t] || [];
-                const tFiltered = tHistory.filter((p) => p.timestamp >= Date.now() - 86400000);
-                const tFirst = tFiltered[0]?.price || prices[t] || 0;
-                const tChange = tFirst > 0 ? (((prices[t] ?? 0) - tFirst) / tFirst) * 100 : 0;
+                const tChange = get24hChange(t, prices, priceHistory);
                 return (
                   <button
                     key={t}

@@ -113,7 +113,7 @@ export const sellEventSharesFunction = callable<Api.EventSharesRequest, Api.Even
 export const triggerEventSettlementsFunction = slowCallable<void>('triggerEventSettlements');
 export const adminCancelPredictionFunction = slowCallable<
   { predictionId: string },
-  { refunded?: number; total?: number }
+  { refunded?: number; failed?: number; total?: number }
 >('adminCancelPrediction');
 export const cancelEventMarketFunction = slowCallable<{ marketId: string }, { refunded?: number; total?: number }>(
   'cancelEventMarket',

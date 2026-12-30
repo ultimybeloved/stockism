@@ -172,6 +172,7 @@ export const forceCoverShort = async ({
       amount: freshPosition.shares,
       price: coverPrice,
       totalValue: coverPrice * freshPosition.shares,
+      costBasisAtTrade: freshCostBasis,
       cashBefore: freshUserData.cash || 0,
       cashAfter: newCash,
       timestamp: FieldValue.serverTimestamp(),

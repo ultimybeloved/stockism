@@ -100,14 +100,15 @@ export function useTradeManagement({
         const { executionPrice, priceImpact, totalCost, remainingDailyImpact, isLastTrade, shortWarning } = result.data;
 
         const earnedAchievements = await checkAndAwardAchievements();
+        // Undefined for one this tab is too old to know about.
+        const newAchievement = ACHIEVEMENT_MAP[earnedAchievements[0] ?? ''];
         const tickerPrice = prices[ticker] ?? 0;
         const impactPercent = (tickerPrice > 0 ? (priceImpact / tickerPrice) * 100 : 0).toFixed(2);
 
         if (action === 'buy') {
-          if (earnedAchievements.length > 0) {
-            const achievement = ACHIEVEMENT_MAP[earnedAchievements[0]!]!;
-            showNotification('achievement', ...achievementToast(achievement, ` Bought ${amount} ${ticker}`));
-            sendAchievementAlert(earnedAchievements[0]!, achievement);
+          if (newAchievement) {
+            showNotification('achievement', ...achievementToast(newAchievement, ` Bought ${amount} ${ticker}`));
+            sendAchievementAlert(earnedAchievements[0]!, newAchievement);
           } else {
             let message = `Bought ${amount} ${ticker} @ ${formatCurrency(executionPrice)} (${Number(impactPercent) > 0 ? '+' : ''}${impactPercent}% impact)`;
             if (isLastTrade) message += ` • This was your last trade on ${ticker} today`;
@@ -120,10 +121,9 @@ export function useTradeManagement({
           const costBasis = userData.costBasis?.[ticker] || 0;
           const profitPercent = costBasis > 0 ? ((executionPrice - costBasis) / costBasis) * 100 : 0;
           const profitText = profitPercent >= 0 ? `+${profitPercent.toFixed(1)}%` : `${profitPercent.toFixed(1)}%`;
-          if (earnedAchievements.length > 0) {
-            const achievement = ACHIEVEMENT_MAP[earnedAchievements[0]!]!;
-            showNotification('achievement', ...achievementToast(achievement));
-            sendAchievementAlert(earnedAchievements[0]!, achievement);
+          if (newAchievement) {
+            showNotification('achievement', ...achievementToast(newAchievement));
+            sendAchievementAlert(earnedAchievements[0]!, newAchievement);
           } else {
             showNotification(
               'success',
@@ -131,10 +131,9 @@ export function useTradeManagement({
             );
           }
         } else if (action === 'short') {
-          if (earnedAchievements.length > 0) {
-            const achievement = ACHIEVEMENT_MAP[earnedAchievements[0]!]!;
-            showNotification('achievement', ...achievementToast(achievement));
-            sendAchievementAlert(earnedAchievements[0]!, achievement);
+          if (newAchievement) {
+            showNotification('achievement', ...achievementToast(newAchievement));
+            sendAchievementAlert(earnedAchievements[0]!, newAchievement);
           } else {
             let message = `Shorted ${amount} ${ticker} @ ${formatCurrency(executionPrice)} (${impactPercent}% impact)`;
             if (isLastTrade) message += ` • This was your last trade on ${ticker} today`;
@@ -157,10 +156,9 @@ export function useTradeManagement({
           if (isColdBlooded && earnedAchievements.includes('COLD_BLOODED')) {
             sendAchievementAlert('COLD_BLOODED', ACHIEVEMENTS['COLD_BLOODED']);
             showNotification('achievement', ...achievementToast(ACHIEVEMENTS['COLD_BLOODED']));
-          } else if (earnedAchievements.length > 0) {
-            const achievement = ACHIEVEMENT_MAP[earnedAchievements[0]!]!;
-            showNotification('achievement', ...achievementToast(achievement));
-            sendAchievementAlert(earnedAchievements[0]!, achievement);
+          } else if (newAchievement) {
+            showNotification('achievement', ...achievementToast(newAchievement));
+            sendAchievementAlert(earnedAchievements[0]!, newAchievement);
           } else {
             showNotification(
               profit >= 0 ? 'success' : 'error',
@@ -170,7 +168,7 @@ export function useTradeManagement({
         }
 
         // An achievement toast plays its own fanfare instead.
-        if (earnedAchievements.length === 0) playSound(action);
+        if (!newAchievement) playSound(action);
 
         const totalValue = Math.abs(totalCost || executionPrice * amount);
         setTradeAnimation({ ticker, action, big: totalValue >= 1000, timestamp: Date.now() });

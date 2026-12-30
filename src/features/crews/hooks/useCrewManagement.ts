@@ -3,7 +3,7 @@ import { switchCrewFunction, leaveCrewFunction } from '../../../api/callables';
 import { CREW_MAP, CREW_REJOIN_LOCKOUT_DAYS, CREW_SWITCH_EVENT, CREW_SWITCH_PENALTY } from '../../../crews';
 import { formatCurrency } from '../../../utils/formatters';
 import { reportUnexpected } from '../../../monitoring';
-import { errorMessage } from '../../../utils/errors';
+import { errorMessage, reasonOr } from '../../../utils/errors';
 import type { ActionHookDeps } from '../../../shared/hooks/types';
 
 export function useCrewManagement({ user, userData, showNotification, setUserData, setLoadingKey }: ActionHookDeps) {
@@ -65,11 +65,12 @@ export function useCrewManagement({ user, userData, showNotification, setUserDat
     [user, userData, showNotification, setUserData, setLoadingKey],
   );
 
-  const handleCrewLeave = useCallback(async () => {
-    if (!user || !userData || !userData.crew) return;
+  // True once the player is out of the crew.
+  const handleCrewLeave = useCallback(async (): Promise<boolean> => {
+    if (!user || !userData || !userData.crew) return false;
     if ((userData.cash || 0) < 0) {
       showNotification('error', 'You cannot leave your crew while in debt.');
-      return;
+      return false;
     }
     setLoadingKey('leaveCrew', true);
     try {
@@ -95,11 +96,13 @@ export function useCrewManagement({ user, userData, showNotification, setUserDat
         'warning',
         `Left ${oldCrew?.name || 'crew'}. Lost ${formatCurrency(totalTaken)} (${Math.round(CREW_SWITCH_PENALTY * 100)}% penalty). You cannot join a new crew for 24 hours, or rejoin ${oldCrew?.name || 'this crew'} for ${CREW_REJOIN_LOCKOUT_DAYS} days.`,
       );
+      return true;
     } catch (err) {
       // Charges the switch penalty, so a partial failure can take cash without
       // moving the player out of the crew.
       reportUnexpected(err, { where: 'handleCrewLeave', crew: userData.crew });
-      showNotification('error', 'Failed to leave crew');
+      showNotification('error', reasonOr(err, 'Failed to leave crew'));
+      return false;
     } finally {
       setLoadingKey('leaveCrew', false);
     }

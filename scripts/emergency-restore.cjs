@@ -1,64 +1,53 @@
+// Puts the newest backup's price history back over the live one. WRITES.
+//
+//   node scripts/emergency-restore.cjs           # shows what it would restore
+//   node scripts/emergency-restore.cjs --apply   # saves the current history, then restores
+//
+// Last resort: the admin panel's restore is the normal path (and also follows
+// ticker renames). Current prices are never touched. Player data and everything
+// else is the managed database backup: see docs/runbooks.
 const admin = require('firebase-admin');
 
-// Initialize Firebase Admin
-const serviceAccount = require('../service-account-key.json');
-
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
+  credential: admin.credential.cert(require('../service-account-key.json')),
   storageBucket: 'stockism-abb28.firebasestorage.app',
-  databaseURL: 'https://stockism-abb28.firebaseio.com',
 });
-
 const db = admin.firestore();
 const bucket = admin.storage().bucket();
+const apply = process.argv.includes('--apply');
+const count = (history) => Object.keys(history || {}).length;
 
-async function restoreFromLatestBackup() {
-  try {
-    console.log('🔍 Listing backups...');
+async function main() {
+  // Names carry the time, so the last one is the newest. Copies saved by an
+  // earlier restore sit in the same folder.
+  const [files] = await bucket.getFiles({ prefix: 'backups/' });
+  const names = files
+    .map((f) => f.name)
+    .filter((n) => /^backups\/(market|manual)\//.test(n) && !/before_restore/.test(n));
+  const newest = names.sort((a, b) => a.split('/').pop().localeCompare(b.split('/').pop())).pop();
+  if (!newest) throw new Error('No market backups found.');
 
-    // List all manual backups
-    const [files] = await bucket.getFiles({ prefix: 'backups/manual/' });
+  const [content] = await bucket.file(newest).download();
+  const backup = JSON.parse(content.toString());
+  const live = db.collection('market').doc('priceHistory');
+  const current = (await live.get()).data() || {};
+  console.log(`Backup: ${newest}, taken ${backup.timestamp || 'unknown'}`);
+  console.log(`Backup holds ${count(backup.priceHistory)} stocks; live has ${count(current)}.`);
+  if (!count(backup.priceHistory)) throw new Error('That backup has no price history in it.');
 
-    if (files.length === 0) {
-      console.error('❌ No backups found!');
-      process.exit(1);
-    }
+  if (!apply) return console.log('Dry run. Add --apply to restore it.');
 
-    // Sort by name (which includes timestamp) to get latest
-    files.sort((a, b) => b.name.localeCompare(a.name));
-
-    console.log('\n📦 Available backups:');
-    files.forEach((f, i) => console.log(`  ${i + 1}. ${f.name}`));
-
-    const latestBackup = files[0];
-    console.log(`\n⬇️  Downloading latest backup: ${latestBackup.name}`);
-
-    // Download backup
-    const [content] = await latestBackup.download();
-    const backupData = JSON.parse(content.toString());
-
-    console.log(`\n✅ Backup loaded. Contains ${Object.keys(backupData.priceHistory || {}).length} tickers`);
-
-    // Restore only price history (keep current prices)
-    const marketRef = db.collection('market').doc('current');
-
-    console.log('\n🔄 Restoring price history to Firestore...');
-
-    await marketRef.update({
-      priceHistory: backupData.priceHistory,
-    });
-
-    console.log('✅ Price history restored successfully!');
-    console.log('\n📊 Summary:');
-    console.log(`  - Backup file: ${latestBackup.name}`);
-    console.log(`  - Tickers restored: ${Object.keys(backupData.priceHistory || {}).length}`);
-    console.log(`  - Current prices: KEPT (not changed)`);
-
-    process.exit(0);
-  } catch (error) {
-    console.error('❌ Error:', error.message);
-    process.exit(1);
-  }
+  const saved = `backups/manual/${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}_before_restore_market.json`;
+  await bucket.file(saved).save(JSON.stringify({ timestamp: new Date().toISOString(), priceHistory: current }), {
+    contentType: 'application/json',
+  });
+  await live.set(backup.priceHistory);
+  console.log(`Restored. What it replaced is saved at ${saved}`);
 }
 
-restoreFromLatestBackup();
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });

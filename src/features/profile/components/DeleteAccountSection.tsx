@@ -161,13 +161,13 @@ const DeleteAccountSection = ({
               onClick={async () => {
                 setDeleting(true);
                 try {
-                  await onDeleteAccount(confirmUsername);
+                  await onDeleteAccount(confirmUsername.trim());
                 } catch (err) {
                   console.error('Failed to delete account:', err);
                   setDeleting(false);
                 }
               }}
-              disabled={deleting || confirmUsername.toLowerCase() !== userData?.displayName?.toLowerCase()}
+              disabled={deleting || confirmUsername.trim().toLowerCase() !== userData?.displayName?.toLowerCase()}
               className="flex-1 py-2 text-sm font-bold rounded-sm disabled:opacity-50 light:bg-zinc-900 light:hover:bg-zinc-800 light:text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-zinc-900"
             >
               {deleting ? 'Deleting...' : 'Delete My Account'}

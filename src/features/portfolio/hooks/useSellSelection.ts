@@ -3,7 +3,7 @@
 // paused stock can't be picked) and the quick picks: all, a rarity, a crew.
 import { useMemo, useState } from 'react';
 import { useSession, useMarket } from '../../../context/AppContext';
-import { lockedSharesOf } from '../../../utils/tradeLimits';
+import { lockedSharesOf, sellableShares } from '../../../utils/tradeLimits';
 import { CREWS } from '../../../crews';
 import type { PortfolioItem } from '../utils/buildPositionItems';
 
@@ -28,7 +28,7 @@ export function useSellSelection(items: PortfolioItem[]) {
     return new Map<string, SellRow>(
       items.map((item) => {
         const locked = lockedSharesOf(userData, item.ticker, now);
-        const sellable = Math.max(0, item.shares - locked);
+        const sellable = sellableShares(userData, item.ticker, item.shares, now);
         const paused = now < (marketData?.haltedTickers?.[item.ticker]?.resumeAt ?? 0);
         return [item.ticker, { item, locked, sellable, paused, value: sellable * item.currentPrice }];
       }),

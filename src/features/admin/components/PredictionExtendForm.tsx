@@ -32,6 +32,8 @@ const PredictionExtendForm = ({
     predictions: PredictionDoc[];
     getEndTime: (days: number) => number;
   }) => {
+  // Settled ones are paid out or refunded: reopening one would take bets nobody can win.
+  const extendable = predictions.filter((p) => !p.resolved && !p.cancelled);
   return (
     <div className="p-4 rounded-sm border-2 border-blue-500 light:bg-blue-50 dark:bg-blue-900/20">
       <h3 className="font-semibold text-blue-500 mb-3">⏰ Extend/Reopen Prediction</h3>
@@ -45,9 +47,9 @@ const PredictionExtendForm = ({
             className={`w-full px-3 py-2 border rounded-sm ${inputClass}`}
           >
             <option value="">-- Choose prediction --</option>
-            {predictions.map((p) => {
+            {extendable.map((p) => {
               const isClosed = p.endsAt !== undefined && p.endsAt < Date.now();
-              const status = p.resolved ? 'Resolved' : isClosed ? 'Closed' : 'Active';
+              const status = isClosed ? 'Closed' : 'Active';
               return (
                 <option key={p.id} value={p.id}>
                   {status} - {p.question}

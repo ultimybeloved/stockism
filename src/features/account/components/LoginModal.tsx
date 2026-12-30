@@ -13,6 +13,8 @@ import { themeClasses } from '../../../utils/theme';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 import { DISCORD_INVITE_URL } from '../../../constants/links';
 import { startDiscordLoginState } from '../discordLoginState';
+import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
+import { signInErrorText } from '../signInErrors';
 
 interface LoginModalProps {
   onClose: () => void;
@@ -43,7 +45,7 @@ const LoginModal = ({ onClose }: LoginModalProps) => {
       } else if (err.code === 'auth/unauthorized-domain') {
         setError('Domain not authorized. Please add this domain to Firebase Auth settings.');
       } else {
-        setError(err.message);
+        setError(signInErrorText(err.code));
       }
     }
     setLoading(false);
@@ -64,7 +66,7 @@ const LoginModal = ({ onClose }: LoginModalProps) => {
       } else if (err.code === 'auth/account-exists-with-different-credential') {
         setError('An account already exists with this email. Try signing in with Google instead.');
       } else {
-        setError(err.message);
+        setError(signInErrorText(err.code));
       }
     }
     setLoading(false);
@@ -124,7 +126,7 @@ const LoginModal = ({ onClose }: LoginModalProps) => {
       else if (err.code === 'auth/wrong-password') setError('Incorrect password');
       else if (err.code === 'auth/invalid-credential') setError('Invalid email or password');
       else if (err.code === 'auth/email-already-in-use') setError('Email already in use');
-      else setError(err.message);
+      else setError(signInErrorText(err.code));
     }
     setLoading(false);
   };
@@ -149,12 +151,13 @@ const LoginModal = ({ onClose }: LoginModalProps) => {
       const err = caught as FirebaseError;
       if (err.code === 'auth/user-not-found') setError('No account found with this email');
       else if (err.code === 'auth/invalid-email') setError('Invalid email address');
-      else setError(err.message);
+      else setError(signInErrorText(err.code));
     }
     setLoading(false);
   };
 
   const { textClass, mutedClass, inputClass, overlayClass, modalShellClass, ghostBtnClass } = themeClasses;
+  useEscapeKey(onClose);
   const dialogRef = useModalFocus();
 
   return (

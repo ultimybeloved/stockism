@@ -15,6 +15,7 @@ import type { ShortPosition, UserData } from '../shared/types';
 /** { ticker: { action: entries } }, on the user doc and on ipTracking docs. */
 export type HistoryMap = Record<string, ActionHistory>;
 import { seasonMarginUpdate } from '../season/seasonTiers';
+import { round2 } from '../shared/money';
 import { ipTrackingKey } from '../shared/accountGuards';
 
 // ANTI-MANIPULATION: Read IP-level trade history (shared across all accounts
@@ -287,6 +288,7 @@ export function buildUserUpdates({
     txLogEntry.pricePerShare = executionPrice;
     txLogEntry.totalRevenue = totalCost;
     const costBasis = userData.costBasis?.[ticker] || 0;
+    if (costBasis > 0) txLogEntry.totalProfit = round2((executionPrice - costBasis) * amount);
     txLogEntry.profitPercent = costBasis > 0 ? Math.round(((executionPrice - costBasis) / costBasis) * 100) : 0;
   } else if (action === 'short') {
     txLogEntry.type = 'SHORT_OPEN';

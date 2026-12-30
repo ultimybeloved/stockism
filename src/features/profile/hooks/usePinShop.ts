@@ -151,11 +151,25 @@ export function usePinShop({ user, userData, showNotification, setUserData, setL
     [user, showNotification],
   );
 
+  // False (with a message) when a look couldn't be saved.
+  const saveLook = useCallback(
+    async (change: Record<string, unknown>): Promise<boolean> => {
+      try {
+        await updateDoc(doc(db, 'users', user!.uid), change);
+        return true;
+      } catch (err) {
+        reportUnexpected(err, { where: 'saveLook' });
+        showNotification('error', "Couldn't save that. Please try again.");
+        return false;
+      }
+    },
+    [user, showNotification],
+  );
+
   const handleEquipCosmetic = useCallback(
     async (type: string, cosmeticId: string | null) => {
       if (!user) return;
-      const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, { [`activeCosmetics.${type}`]: cosmeticId });
+      if (!(await saveLook({ [`activeCosmetics.${type}`]: cosmeticId }))) return;
       setUserData((prev) =>
         prev
           ? {
@@ -165,7 +179,7 @@ export function usePinShop({ user, userData, showNotification, setUserData, setL
           : prev,
       );
     },
-    [user, setUserData],
+    [user, setUserData, saveLook],
   );
 
   // How the player wears a cosmetic with a choice (Split Flap motion, Bull / Bear
@@ -174,14 +188,14 @@ export function usePinShop({ user, userData, showNotification, setUserData, setL
   const handleSetCosmeticStyle = useCallback(
     async <K extends CosmeticStyleKey>(key: K, value: NonNullable<CosmeticStyle[K]> | null) => {
       if (!user) return;
-      await updateDoc(doc(db, 'users', user.uid), { [`cosmeticStyle.${key}`]: value ?? deleteField() });
+      if (!(await saveLook({ [`cosmeticStyle.${key}`]: value ?? deleteField() }))) return;
       setUserData((prev) => {
         if (!prev) return prev;
         const { [key]: _, ...rest } = prev.cosmeticStyle || {};
         return { ...prev, cosmeticStyle: value == null ? rest : { ...rest, [key]: value } };
       });
     },
-    [user, setUserData],
+    [user, setUserData, saveLook],
   );
 
   return {

@@ -127,7 +127,7 @@ const PredictionsTab = ({
           {selectedPrediction && (
             <>
               <label className={`block text-xs font-semibold uppercase mb-2 ${mutedClass}`}>
-                Select Winner(s) — tap to toggle
+                {selectedPrediction.type === 'event' ? 'Select the winner' : 'Select winner(s), tap to toggle'}
               </label>
               <div className="grid grid-cols-2 gap-2 mb-3">
                 {selectedPrediction.options.map((opt) => {
@@ -136,7 +136,11 @@ const PredictionsTab = ({
                     <button
                       key={opt}
                       onClick={() =>
-                        setSelectedOutcomes((prev) => (isSelected ? prev.filter((o) => o !== opt) : [...prev, opt]))
+                        setSelectedOutcomes((prev) => {
+                          if (isSelected) return prev.filter((o) => o !== opt);
+                          // A long-term market pays exactly one side.
+                          return selectedPrediction.type === 'event' ? [opt] : [...prev, opt];
+                        })
                       }
                       className={`p-3 rounded-sm border-2 font-semibold transition-all ${
                         isSelected

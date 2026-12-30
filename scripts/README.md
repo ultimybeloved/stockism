@@ -96,8 +96,9 @@ the newest *trade* record is nearly always a scheduled dividend, so an abandoned
 account looks active from both. The detail script reports the last real buy/sell
 separately for exactly this reason.
 
-**Editing the target list:** `spam-name-targets.cjs` is the only thing the purge
-will delete. Each entry carries the expected display name; the purge aborts the
+**Editing the target list:** `local/archive/scripts/spam-name-targets.cjs` is the only thing
+the purge will delete. It stays on this computer: the repo is public, and the list
+is real players' names and ids. Each entry carries the expected display name; the purge aborts the
 whole run if any uid no longer matches, so a stale uid can never wipe an innocent
 account.
 
@@ -131,7 +132,7 @@ Read-only unless marked. Each file's header comment has the full usage.
 | `cluster-pump.cjs` | What a linked group did to prices, treated as one trader |
 | `sim-daily-drop.cjs` | Simulates the daily drop payout against live prices |
 | `download-backup.cjs` | Downloads the latest market backup from Storage |
-| `emergency-restore.cjs` | **WRITES.** Restores price history from the latest backup over live data. Last resort; the admin panel's restore is the normal path |
+| `emergency-restore.cjs` | **WRITES.** Restores price history from the latest backup over live data, after saving a copy of what it replaces. Dry run unless `--apply`. Last resort; the admin panel's restore is the normal path |
 | `collapse-review-history.cjs` | **WRITES.** Collapses one chapter review's price-history staircase by hand (the 20:54 job normally does this) |
 | `post-rules.cjs` | **WRITES to Discord.** Posts or edits the server rules message |
 | `register-discord-commands.cjs` (`npm run discord:commands`), `sync-crew-emojis.cjs` (`npm run discord:emojis`) | **WRITES to Discord.** Bot slash commands and crew emojis. `discord-api.cjs` is their shared plumbing |

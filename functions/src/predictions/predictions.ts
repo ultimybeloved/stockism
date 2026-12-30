@@ -15,7 +15,7 @@ import { reportError } from '../shared/sentry';
 import { applyDueIPOJumps, appendPriceHistory } from '../shared/marketData';
 import { touchLastActive, recordHeartbeat } from '../shared/activity';
 import { recordLedger } from '../shared/ledger';
-import { cohortAddUpdate } from '../shared/cohorts';
+import { cohortAddUpdate, heldOnExitGrid } from '../shared/cohorts';
 import { sideGameRoom } from '../shared/rules/equity';
 import { getLadderWithdrawable } from '../shared/ladderMath';
 import { getWeekId } from '../shared/tradeRecords';
@@ -76,6 +76,11 @@ export const placeBet = cf().https.onCall(async (data, context) => {
     if (predictionIndex === -1) throw new functions.https.HttpsError('not-found', 'Prediction not found.');
 
     const prediction = predictionsList[predictionIndex];
+    // Long-term markets trade in shares (eventMarket.ts). A cash bet on one would
+    // sit in a pool that never pays out.
+    if (prediction.type === 'event') {
+      throw new functions.https.HttpsError('failed-precondition', 'Buy shares to bet on this market.');
+    }
     if (prediction.cancelled || prediction.resolved || (prediction.endsAt && prediction.endsAt < Date.now())) {
       throw new functions.https.HttpsError('failed-precondition', 'Betting has ended.');
     }
@@ -384,7 +389,7 @@ export const buyIPOShares = cf().https.onCall(async (data, context) => {
     // Calculate new cost basis
     const currentHoldings = userData.holdings?.[ticker] || 0;
     const currentCostBasis = userData.costBasis?.[ticker] || ipo.basePrice;
-    const newHoldings = currentHoldings + quantity;
+    const newHoldings = heldOnExitGrid(currentHoldings + quantity);
     const newCostBasis =
       currentHoldings > 0
         ? newHoldings > 0

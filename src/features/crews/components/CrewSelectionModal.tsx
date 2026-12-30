@@ -24,7 +24,8 @@ interface CrewSelectionModalProps {
   onClose: () => void;
   /** Resolves true once the join or switch went through. */
   onSelect: (crewId: string, isSwitch: boolean) => Promise<boolean>;
-  onLeave: () => Promise<unknown>;
+  /** True once the player has left. */
+  onLeave: () => Promise<boolean>;
   isGuest?: boolean;
   leaveLoading?: boolean;
   selectLoading?: boolean;
@@ -95,8 +96,7 @@ const CrewSelectionModal = ({
   };
 
   const handleLeave = async () => {
-    await onLeave();
-    onClose();
+    if (await onLeave()) onClose();
   };
 
   return (

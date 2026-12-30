@@ -159,8 +159,3 @@
     transition: none;
   }
 }
-@keyframes act-fade {
-  from {
-    opacity: 0;
-  }
-}

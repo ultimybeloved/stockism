@@ -50,6 +50,18 @@ describe('bigWinOf', () => {
   });
 });
 
+describe('entryCostOf', () => {
+  const before = { costBasis: { GUN: 100 }, shorts: { GOO: { shares: 5, entryPrice: 40 } } };
+  it('gives what the closed shares were bought or shorted at', () => {
+    expect(m.entryCostOf(before, 'GUN', 'sell')).toBe(100);
+    expect(m.entryCostOf(before, 'GOO', 'cover')).toBe(40);
+  });
+  it('is null for opening trades and missing records', () => {
+    expect(m.entryCostOf(before, 'GUN', 'buy')).toBeNull();
+    expect(m.entryCostOf(null, 'GUN', 'sell')).toBeNull();
+  });
+});
+
 describe('isStreakMilestone', () => {
   it('fires at 30, 60, 100, and every 100 after', () => {
     expect([29, 30, 31, 60, 90, 100, 150, 200, 300].filter(m.isStreakMilestone)).toEqual([30, 60, 100, 200, 300]);

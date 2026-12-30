@@ -123,10 +123,12 @@ async function postShakeups(state: DocumentData, confirmed: Record<string, unkno
     if (quiet(u, p.uid, confirmed)) continue;
     if (p.kind === 'leader') {
       const prev = p.previous ? (await db.collection('users').doc(p.previous).get()).data() : null;
+      // Same rule for the one they passed: a banned player is never named here.
+      const named = prev && !quiet(prev, p.previous!, confirmed);
       await post(
         `${pxe('rank1')} New #1`,
-        prev
-          ? `${who(u!)} just took the top spot on the leaderboard from ${who(prev)}.`
+        named
+          ? `${who(u!)} just took the top spot on the leaderboard from ${who(prev!)}.`
           : `${who(u!)} just took the top spot on the leaderboard.`,
       );
     } else {

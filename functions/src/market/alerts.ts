@@ -18,7 +18,8 @@ import {
 } from '../shared/constants';
 import { sendDiscordMessage, sendDiscordDM, pxe } from '../shared/discordApi';
 import { writeNotification } from '../shared/notifications';
-import { priceHistoryRef } from '../shared/marketData';
+import { priceAtOrBefore, priceHistoryRef } from '../shared/marketData';
+import { isRosterTicker } from '../shared/roster';
 import { recordHeartbeat } from '../shared/activity';
 import { reportError } from '../shared/sentry';
 import type { PricePoint } from '../shared/types';
@@ -33,7 +34,7 @@ export const ipoAnnouncementAlert = cf().https.onCall(async (data, context) => {
   // otherwise any user could post fake official announcements through the bot.
   requireAdmin(context, 'Admin only.');
 
-  const { ticker, characterName, ipoPrice, postIpoPrice, startsAt, endsAt, totalShares, maxPerUser } = data;
+  const { ticker, characterName, ipoPrice, postIpoPrice, startsAt, endsAt, totalShares, maxPerUser } = data || {};
   const startsImmediately = !startsAt || startsAt <= Date.now() + 60000;
 
   const embed = {
@@ -103,6 +104,7 @@ export const priceThresholdAlert = cf()
       const updatedAlertedThresholds = { ...alertedThresholds };
 
       for (const [ticker, currentPrice] of Object.entries(prices)) {
+        if (!isRosterTicker(ticker)) continue;
         // The price a day ago. The live chart keeps only its last 60 points,
         // which on a busy stock can cover less than a day, so this used to
         // fall back to the oldest live point and call a few hours "24 hours".
@@ -156,16 +158,6 @@ export const priceThresholdAlert = cf()
       return null;
     }
   });
-
-/** Price of the last point at or before `ts` in an ascending history, or null. */
-function priceAtOrBefore(history: PricePoint[] | null | undefined, ts: number): number | null {
-  if (!Array.isArray(history)) return null;
-  for (let i = history.length - 1; i >= 0; i--) {
-    const p = history[i]!;
-    if (p.timestamp <= ts) return p.price;
-  }
-  return null;
-}
 
 /**
  * Achievement Alert - Called when someone unlocks an achievement
@@ -352,10 +344,11 @@ export const checkPriceAlerts = cf()
       const now = Date.now();
       let triggered = 0;
 
-      for (const alertDoc of alertsSnap.docs) {
+      // One alert's failure must not cost everyone behind it theirs.
+      const fire = async (alertDoc: admin.firestore.QueryDocumentSnapshot) => {
         const alert = alertDoc.data();
         const currentPrice = prices[alert.ticker];
-        if (!currentPrice) continue;
+        if (!currentPrice) return;
 
         // Every price since the window opened (or the alert was set, if later),
         // plus the price right now.
@@ -365,7 +358,7 @@ export const checkPriceAlerts = cf()
         seen.push(currentPrice);
         const hitPrice = alert.direction === 'above' ? Math.max(...seen) : Math.min(...seen);
         const hit = alert.direction === 'above' ? hitPrice >= alert.targetPrice : hitPrice <= alert.targetPrice;
-        if (!hit) continue;
+        if (!hit) return;
 
         const uid = alertDoc.ref.parent.parent!.id;
         await alertDoc.ref.update({ triggered: true, triggeredAt: now, triggeredPrice: hitPrice });
@@ -389,6 +382,11 @@ export const checkPriceAlerts = cf()
           reportError(e, { where: 'checkPriceAlerts.dm', uid });
         }
         triggered++;
+      };
+      for (const alertDoc of alertsSnap.docs) {
+        await fire(alertDoc).catch((e) =>
+          reportError(e, { where: 'checkPriceAlerts.alert', alert: alertDoc.ref.path }),
+        );
       }
 
       if (triggered) logger.info(`Price alert check: ${triggered} alerts triggered`);

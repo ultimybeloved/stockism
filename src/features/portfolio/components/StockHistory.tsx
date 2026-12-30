@@ -43,8 +43,8 @@ const StockHistory = ({ ticker }: { ticker: string }) => {
             {stat('Sold', `${formatShares(s.sold)} sh`)}
             {stat(
               'Booked',
-              `${s.realized >= 0 ? '+' : ''}${formatCurrency(s.realized)}`,
-              getColorBlindColors(s.realized >= 0).text,
+              s.realized === null ? '-' : `${s.realized >= 0 ? '+' : ''}${formatCurrency(s.realized)}`,
+              s.realized === null ? undefined : getColorBlindColors(s.realized >= 0).text,
             )}
             {stat(
               'Since',

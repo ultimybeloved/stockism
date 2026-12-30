@@ -44,8 +44,8 @@ export interface AdminHookDeps {
   marketData: MarketData | null;
 }
 
-// Containers the user card indexes into directly — UserPositions does
-// Object.keys(selectedUser.holdings) with no guard, and there are several more
+// Containers the user card indexes into directly, some with
+// Object.keys(selectedUser.holdings) and no guard, and there are several more
 // like it. A raw user document may be missing any of them: new, reset and
 // bankrupt accounts often have no holdings/shorts/bets field at all. Both the
 // list rows and the full-document load run through here so neither can hand a

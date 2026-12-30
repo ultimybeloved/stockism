@@ -62,8 +62,7 @@ const PortfolioAnalytics = ({
     // Shorts
     Object.entries(shorts || {}).forEach(([ticker, shortData]) => {
       const shares = sharesOf(shortData);
-      const entryPrice =
-        typeof shortData === 'number' ? costBasis?.[ticker] || 0 : shortData?.entryPrice || costBasis?.[ticker] || 0;
+      const entryPrice = typeof shortData === 'number' ? 0 : shortData?.costBasis || shortData?.entryPrice || 0;
       if (!shares) return;
       const price = prices[ticker] || CHARACTER_MAP[ticker]?.basePrice || 0;
       const value = price * shares;

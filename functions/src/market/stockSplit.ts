@@ -57,6 +57,7 @@ import {
   SPLIT_MAX_RATIO,
 } from '../shared/constants';
 import { priceHistoryRef } from '../shared/marketData';
+import { archivePartIds, priceArchiveCol } from '../shared/priceArchive';
 import { walkQuery } from './migrationWalk';
 import type { Budget, WalkResult } from './migrationWalk';
 import type { DocumentData, DocumentReference, Query } from 'firebase-admin/firestore';
@@ -132,10 +133,19 @@ export const PHASES: { name: string; label: string; run: (args: PhaseArgs) => Pr
       );
       done += await applyOnce(
         'archive',
-        marketRef().collection('price_history').doc(t),
+        priceArchiveCol().doc(t),
         (d) => (d.history ? { history: splitPoints(d.history, n) } : {}),
         splitId,
       );
+      const parts = (await priceArchiveCol().doc(t).get()).data()?.parts;
+      for (const id of archivePartIds(t, parts)) {
+        done += await applyOnce(
+          `archive_${id}`,
+          priceArchiveCol().doc(id),
+          (d) => (d.history ? { history: splitPoints(d.history, n) } : {}),
+          splitId,
+        );
+      }
       const closes = await marketRef().collection('daily_closes').get();
       for (const doc of closes.docs) {
         done += await applyOnce(

@@ -40,6 +40,8 @@ export const getPublicProfile = cf().https.onCall(async (data, context) => {
   if (!username || typeof username !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'Username required');
   }
+  // A slash can't be in a name, and as a document id it reads as a path and throws.
+  if (username.includes('/')) throw new functions.https.HttpsError('not-found', 'User not found');
 
   // Resolve username -> uid via usernames collection, fallback to querying by displayNameLower
   let uid;

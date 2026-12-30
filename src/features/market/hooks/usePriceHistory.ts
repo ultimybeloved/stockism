@@ -7,6 +7,26 @@ import * as Sentry from '@sentry/react';
 import type { ReviewPoint } from '../../../utils/marketHours';
 import type { PricePoint } from '../../../types';
 
+// A stock's archived points, oldest first. A long archive is spread over several
+// documents: {ticker} holds the newest points and `parts` counts the older ones,
+// {ticker}.1 being the oldest (written by functions/src/shared/priceArchive.ts).
+const loadArchive = async (ticker: string): Promise<PricePoint[]> => {
+  const read = (id: string) => getDoc(doc(db, 'market', 'current', 'price_history', id));
+  const main = (await read(ticker)).data();
+  const older = await Promise.all(
+    Array.from({ length: main?.parts || 0 }, (_, i) =>
+      read(`${ticker}.${i + 1}`)
+        .then((snap) => (snap.data()?.history || []) as PricePoint[])
+        // One missing stretch beats losing the whole chart.
+        .catch((e) => {
+          Sentry.captureException(e);
+          return [];
+        }),
+    ),
+  );
+  return [...older.flat(), ...((main?.history || []) as PricePoint[])];
+};
+
 // A collapsed chapter review shows as one point on the chart. `showReviewDetail`
 // puts its real steps back. Fetching is a separate switch from showing, because
 // the toggle has to know whether there is anything to show BEFORE it is pressed,
@@ -31,9 +51,9 @@ export const usePriceHistory = (
     if (!ticker) return;
     let cancelled = false;
     setLoading(true);
-    getDoc(doc(db, 'market', 'current', 'price_history', ticker))
-      .then((snap) => {
-        if (!cancelled && snap.exists()) setArchivedHistory(snap.data().history || []);
+    loadArchive(ticker)
+      .then((points) => {
+        if (!cancelled) setArchivedHistory(points);
       })
       .catch((e) => Sentry.captureException(e))
       .finally(() => {

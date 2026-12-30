@@ -20,6 +20,7 @@ import { priceHistoryRef, getReviewWindowChanges } from '../shared/marketData';
 import type { PricePoint } from '../shared/types';
 
 type History = Record<string, PricePoint[]>;
+import { isArchivePart } from '../shared/priceArchive';
 import { scheduledReviewWindow, type ReviewWindow } from './delayedOpenState';
 
 const REVIEW_DOC = 'reviewChanges';
@@ -41,6 +42,8 @@ const loadHistory = async ({ includeArchive }: { includeArchive: boolean }): Pro
 
   const merged = { ...live };
   archiveSnap.forEach((doc) => {
+    // Older parts of a long archive hold nothing recent enough to rebuild from.
+    if (isArchivePart(doc.id)) return;
     const archived = doc.data()?.history;
     if (!Array.isArray(archived) || archived.length === 0) return;
     // Archive holds the OLDER points, so it goes in front.

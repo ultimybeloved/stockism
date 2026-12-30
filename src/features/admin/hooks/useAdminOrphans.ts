@@ -82,7 +82,7 @@ export function useAdminOrphans({ showMessage, setLoading }: Pick<AdminHookDeps,
       });
 
       // Sort by creation date (oldest first)
-      suspicious.sort((a, b) => ((a.createdAt as number) || 0) - ((b.createdAt as number) || 0));
+      suspicious.sort((a, b) => toMillis(a.createdAt) - toMillis(b.createdAt));
 
       setOrphanedUsers(suspicious);
       setOrphanScanComplete(true);

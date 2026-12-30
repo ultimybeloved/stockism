@@ -10,7 +10,7 @@ import { round2 } from './money';
 import { tickerStatsRef, buildTickerFlowUpdate } from './marketData';
 import type { UserData } from './types';
 import { recordLedger } from './ledger';
-import { bigWinOf } from './calloutRules';
+import { bigWinOf, entryCostOf } from './calloutRules';
 const db = admin.firestore();
 
 // The mission week id (the Thursday it began) that keys weeklyMissions. One
@@ -159,7 +159,7 @@ interface TradeRecordInput {
   source?: string | null;
   ip?: string | null;
   orderId?: string | null;
-  /** The player's record before this fill. Lets a big closing win be queued for Discord. */
+  /** The player's record before this fill. Closing trades need it: the profit and the Discord call-out come from it. */
   before?: UserData | null;
 }
 
@@ -204,6 +204,9 @@ export function recordTrade(
   if (cashBefore !== null) record.cashBefore = cashBefore;
   if (cashAfter !== null) record.cashAfter = cashAfter;
   if (source) record.source = source;
+  // What the closed shares cost, so Trade History can show the profit on each.
+  const entryCost = entryCostOf(before, ticker, action);
+  if (entryCost !== null) record.costBasisAtTrade = entryCost;
   // Which order produced this fill, so a fill can be traced back to its order.
   if (orderId) record.orderId = orderId;
 

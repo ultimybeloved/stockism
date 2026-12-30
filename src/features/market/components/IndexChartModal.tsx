@@ -4,6 +4,7 @@ import { TIME_RANGES } from '../../../utils/marketIndex';
 import { useTheme } from '../../../context/AppContext';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 import SegmentedSwitch from '../../../shared/components/SegmentedSwitch';
+import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
 
 export interface IndexPoint {
   timestamp: number;
@@ -41,6 +42,7 @@ const IndexChartModal = ({
 }: IndexChartModalProps) => {
   const { darkMode } = useTheme();
   const { textClass, mutedClass, bgClass, overlayClass, modalShellClass, cardEdgeClass } = themeClasses;
+  useEscapeKey(onClose);
   const dialogRef = useModalFocus();
 
   if (chartData.length < 2) return null;
@@ -167,7 +169,7 @@ const IndexChartModal = ({
                 </span>
               </div>
             </div>
-            <button onClick={onClose} className={`p-2 ${mutedClass} hover:text-orange-500 text-xl`}>
+            <button onClick={onClose} aria-label="Close" className={`p-2 ${mutedClass} hover:text-orange-500 text-xl`}>
               &times;
             </button>
           </div>

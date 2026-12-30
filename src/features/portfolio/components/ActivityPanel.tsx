@@ -119,7 +119,9 @@ const ActivityPanel = ({ onOpenTradeHistory }: { onOpenTradeHistory?: () => void
                   ...yearIfPast(new Date(c.closedAt)),
                 })}
               </span>
-              <span className={getColorBlindColors(c.realized >= 0).text}>{plText(c.realized)}</span>
+              {c.realized !== null && (
+                <span className={getColorBlindColors(c.realized >= 0).text}>{plText(c.realized)}</span>
+              )}
             </li>
           ))}
         </ul>

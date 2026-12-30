@@ -3,6 +3,7 @@ import { themeClasses } from '../../../utils/theme';
 import { getWeekStart } from '../../../utils/date';
 import { newThisWeek } from '../../../utils/marketFilters';
 import type { PriceHistory, PriceMap } from '../../../types';
+import { priceAt } from '../../../utils/marketStats';
 
 interface NewCharactersBoardProps {
   prices: PriceMap;
@@ -32,9 +33,7 @@ const NewCharactersBoard = ({
 
     if (!currentPrice || history.length === 0) return 0;
 
-    // Find price from start of week
-    const weekStartTime = weekStart.getTime();
-    const startPrice = history.find((h) => h.timestamp >= weekStartTime)?.price || history[0]?.price || currentPrice;
+    const startPrice = priceAt(history, weekStart.getTime(), currentPrice);
 
     return startPrice > 0 ? ((currentPrice - startPrice) / startPrice) * 100 : 0;
   };

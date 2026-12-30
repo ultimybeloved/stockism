@@ -5,6 +5,8 @@ import { lmsrPrices } from '../../../utils/calculations';
 import { EVENT_AMM_LIQUIDITY } from '../../../constants/economy';
 import type { EventMarketDoc, PredictionDoc, UserBet, UserData } from '../../../types';
 import PixelIcon from '../../../shared/components/PixelIcon';
+import { winnersOf } from '../../predictions/utils/odds';
+import { formatShares } from '../../../utils/tradeLimits';
 
 /** One of the player's bets, joined to its prediction. */
 export type BetHistoryEntry = UserBet & {
@@ -77,7 +79,9 @@ const PredictionHistory = ({
                 <div key={marketId} className={`p-3 rounded-sm border ${borderClass}`}>
                   <p className={`text-sm font-semibold ${textClass}`}>{market.question}</p>
                   <div className="flex justify-between items-center mt-1">
-                    <span className={`text-xs ${mutedClass}`}>{owned.map((x) => `${x.qty} ${x.o}`).join(', ')}</span>
+                    <span className={`text-xs ${mutedClass}`}>
+                      {owned.map((x) => `${formatShares(x.qty)} ${x.o}`).join(', ')}
+                    </span>
                     {resolved ? (
                       <span
                         className={`text-xs font-semibold ${won ? (userData?.colorBlindMode ? 'text-teal-500' : 'text-green-500') : userData?.colorBlindMode ? 'text-purple-400' : 'text-red-400'}`}
@@ -145,7 +149,10 @@ const PredictionHistory = ({
         ) : (
           <div className="space-y-2">
             {pastBets.map((bet) => {
-              const won = bet.prediction?.outcome === bet.option;
+              // A question can have more than one right answer. One no longer on
+              // the list is judged by what was saved on the bet.
+              const answers = bet.prediction ? winnersOf(bet.prediction) : bet.outcome ? [String(bet.outcome)] : [];
+              const won = answers.includes(bet.option ?? '') || (bet.payout ?? 0) > 0;
               const paidOut = bet.paid === true;
               const colorBlindMode = userData?.colorBlindMode || false;
               const winBorderBg = colorBlindMode
@@ -166,11 +173,11 @@ const PredictionHistory = ({
                       </p>
                       <p className={`text-xs ${mutedClass} mt-1`}>
                         Your answer: <span className={`font-semibold ${won ? winText : loseText}`}>"{bet.option}"</span>
-                        {(bet.prediction?.outcome || bet.outcome) && (
+                        {answers.length > 0 && (
                           <span>
                             {' '}
-                            • Correct answer:{' '}
-                            <span className="text-orange-500">"{bet.prediction?.outcome || bet.outcome}"</span>
+                            • Correct answer{answers.length > 1 ? 's' : ''}:{' '}
+                            <span className="text-orange-500">{answers.map((a) => `"${a}"`).join(', ')}</span>
                           </span>
                         )}
                       </p>
@@ -190,7 +197,7 @@ const PredictionHistory = ({
                     Bet: {formatCurrency(bet.amount)}
                     {paidOut ? (
                       <span className={`${winText} ml-2`}>✓ Paid out to winners</span>
-                    ) : bet.prediction?.resolved ? (
+                    ) : won ? (
                       <span className="text-amber-500 ml-2">
                         <PixelIcon name="hourglass" className="w-3.5 h-3.5 mr-1 align-[-2px]" />
                         Payout pending

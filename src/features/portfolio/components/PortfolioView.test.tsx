@@ -22,6 +22,10 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(),
   updateDoc: vi.fn(),
   getDocs: vi.fn(async () => ({ docs: [], empty: true })),
+  onSnapshot: vi.fn((_q, next) => {
+    next({ docs: [] });
+    return () => {};
+  }),
 }));
 // Pin the clock outside Thursday's pre-market window, where Sell reads "Queue sell".
 vi.mock('../../../shared/hooks/usePreMarket', async (orig) => ({

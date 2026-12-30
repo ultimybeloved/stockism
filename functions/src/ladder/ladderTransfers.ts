@@ -214,10 +214,12 @@ export const withdrawFromLadderGame = cf().https.onCall(async (data, context) =>
 
   const uid = context.auth.uid;
   touchLastActive(uid, 'ladder');
-  const { amount } = data || {};
+  // Whole cents only. Half a cent used to round up in cash and away in the
+  // ladder, paying a cent for nothing.
+  const amount = Math.floor(Number(data?.amount) * 100 + 1e-6) / 100;
 
-  if (!amount || !Number.isFinite(amount) || amount <= 0) {
-    throw new functions.https.HttpsError('invalid-argument', 'Invalid amount.');
+  if (!Number.isFinite(amount) || amount < 0.01) {
+    throw new functions.https.HttpsError('invalid-argument', 'Withdraw at least $0.01.');
   }
 
   try {
@@ -336,7 +338,7 @@ export const withdrawFromLadderGame = cf().https.onCall(async (data, context) =>
 export const adminTransferToLadder = cf().https.onCall(async (data, context) => {
   requireAdmin(context);
 
-  const { userId } = data;
+  const { userId } = data || {};
   const amount = Math.round(Number(data.amount) * 100) / 100;
   if (!userId) {
     throw new functions.https.HttpsError('invalid-argument', 'userId required');

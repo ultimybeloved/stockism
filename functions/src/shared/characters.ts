@@ -15,7 +15,7 @@ export interface Character {
   generation?: string;
   status?: string;
   altNames?: string[];
-  /** Total N-for-1 split factor; see "Splitting a Stock" in CLAUDE.md. */
+  /** Total N-for-1 split factor; see docs/runbooks/split-stock.md. */
   splitFactor?: number;
   /** basePrice before splits; set below at load time. */
   unsplitBasePrice?: number;
@@ -66,7 +66,7 @@ export const CHARACTERS: Character[] = [
     ticker: 'SHNG',
     status: 'flashback',
     basePrice: 85,
-    splitFactor: 3, // 3-for-1 on 2026-09-23, see "Splitting a Stock" in CLAUDE.md
+    splitFactor: 3, // 3-for-1 on 2026-09-23, see docs/runbooks/split-stock.md
     dateAdded: '2026-01-13T00:01:00',
     generation: 'pre',
     // The direct SHNG <-> GAP link was cut on 2026-09-17: they have finally met
@@ -1036,7 +1036,7 @@ export const CHARACTERS: Character[] = [
 // and the neglect floor stay where they were, and liquidityFor multiplies its
 // liquidity by it so a dollar trade moves it the same percent as before.
 // `basePrice` above stays the original figure. The factor is added BEFORE the
-// split is run, with the market halted: see "Splitting a Stock" in CLAUDE.md.
+// split is run, with the market halted: see docs/runbooks/split-stock.md.
 CHARACTERS.forEach((c) => {
   if (c.splitFactor && c.splitFactor > 1) {
     c.unsplitBasePrice = c.basePrice;

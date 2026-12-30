@@ -103,6 +103,8 @@ export const LEDGER_GROUPS: LedgerGroup[] = [
       daily_drop: 'Daily drop',
       season_reward: 'Season rewards',
       giveaway_prize: 'Giveaway prizes',
+      holiday_door: 'Holiday doors',
+      holiday_raffle: 'Holiday raffle',
       recruit_reward: 'Recruit rewards',
       recruit_bonus: 'Recruit bonuses',
       season_end: 'Season end',
@@ -158,6 +160,7 @@ export const LEDGER_GROUPS: LedgerGroup[] = [
     label: 'Admin',
     types: {
       admin_set_cash: 'Cash edits',
+      admin_slash: 'Account cuts',
       admin_shop_credit: 'Shop credit edits',
       admin_set_holding: 'Holding edits',
       admin_grant_cosmetic: 'Cosmetics granted',

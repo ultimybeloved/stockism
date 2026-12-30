@@ -390,6 +390,17 @@ async function main() {
     `principalWithdrawn=${wdLadder.principalWithdrawn}`,
   );
 
+  // Half a cent used to round up into a cent of cash while the ladder kept it.
+  const beforeCrumb = { cash: (await getUser('lad_wd')).cash, balance: (await getLadder('lad_wd')).balance };
+  check(
+    'a fraction of a cent cannot be withdrawn',
+    (await rejects(() => withdrawFromLadderGame.run({ amount: 0.005 }, ctx('lad_wd')), /at least/i)) === true,
+  );
+  check(
+    'and nothing moved',
+    (await getUser('lad_wd')).cash === beforeCrumb.cash && (await getLadder('lad_wd')).balance === beforeCrumb.balance,
+  );
+
   // A deposit inside the window makes the whole withdrawal a rush job.
   await seedUser('lad_rush', { cash: 0 });
   await seedLadder('lad_rush', {

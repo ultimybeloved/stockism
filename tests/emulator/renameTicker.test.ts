@@ -141,7 +141,8 @@ const seed = async (ticker = OLD) => {
   });
 
   const archive = db.collection('market').doc('current').collection('price_history');
-  await archive.doc(t).set({ history: [{ timestamp: now - 90 * DAY, price: 70 }] });
+  await archive.doc(t).set({ history: [{ timestamp: now - 90 * DAY, price: 70 }], parts: 1 });
+  await archive.doc(`${t}.1`).set({ history: [{ timestamp: now - 200 * DAY, price: 55 }], ticker: t });
   await archive.doc(OTHER).set({ history: [{ timestamp: now - 90 * DAY, price: 33 }] });
 
   await db
@@ -443,6 +444,15 @@ it('renameTicker', async () => {
   check('archive document exists under the new name', newArch.exists);
   check('archive document gone from the old name', !oldArch.exists);
   check('archived points preserved', (newArch.data().history || []).length === 1);
+  const newPart = (await arch.doc(`${newArch.id}.1`).get()).data();
+  const oldPart = await arch.doc(`${oldArch.id}.1`).get();
+  check(
+    'older archive part moved with it',
+    newArch.data().parts === 1 &&
+      newPart?.history?.[0]?.price === 55 &&
+      newPart.ticker === newArch.id &&
+      !oldPart.exists,
+  );
   check('records where it came from', newArch.data().renamedFrom === OLD);
   check('neighbour archive untouched', (await arch.doc(OTHER).get()).exists);
 

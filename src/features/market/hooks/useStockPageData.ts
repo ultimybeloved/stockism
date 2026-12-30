@@ -10,6 +10,7 @@ import { usePriceHistory } from './usePriceHistory';
 import { priceAt } from '../../../utils/marketStats';
 import { fundsContaining } from '../../../utils/marketFilters';
 import type { PricePoint } from '../../../types';
+import { reportError } from '../../../monitoring';
 
 // Everything StockPage derives about one ticker: the position, the price stats
 // for the selected range, dividend estimate, and the crew/ETF it belongs to.
@@ -18,7 +19,7 @@ import type { PricePoint } from '../../../types';
 // `timeRange` stays owned by the page (it is UI state); this hook just recomputes
 // the stats when it changes.
 export const useStockPageData = (ticker: string, timeRange: string) => {
-  const { user, userData, holdings, shorts, costBasis } = useSession();
+  const { user, userData, holdings, shorts, costBasis, showNotification } = useSession();
   const { prices, rarityTiers, dividendTierOverrides } = useMarket();
   const { fullHistory } = usePriceHistory(ticker);
 
@@ -34,9 +35,14 @@ export const useStockPageData = (ticker: string, timeRange: string) => {
   const drip = userData?.drip || {};
   const handleToggleDrip = async () => {
     if (!user) return;
-    await updateDoc(doc(db, 'users', user.uid), {
-      [`drip.${ticker}`]: drip[ticker] ? deleteField() : true,
-    });
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        [`drip.${ticker}`]: drip[ticker] ? deleteField() : true,
+      });
+    } catch (err) {
+      reportError(err, { where: 'handleToggleDrip', ticker });
+      showNotification('error', "Couldn't save that. Please try again.");
+    }
   };
 
   const priceStats = useMemo(() => {

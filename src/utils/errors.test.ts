@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { callableErrorCode, isCapacityError, isContentionError, isInfraError, isExpectedRejection } from './errors';
+import {
+  callableErrorCode,
+  isCapacityError,
+  isContentionError,
+  isInfraError,
+  isExpectedRejection,
+  reasonOr,
+} from './errors';
 
 describe('callableErrorCode', () => {
   it('strips the functions/ prefix', () => {
@@ -36,6 +43,8 @@ describe('isContentionError', () => {
 
   it('leaves real rejections alone so they reach the player', () => {
     expect(isContentionError({ message: 'Not enough shares to sell' })).toBe(false);
+    // An unknown failure may have gone through: never send the order twice.
+    expect(isContentionError({ code: 'functions/internal', message: 'Trade failed. Please try again.' })).toBe(false);
   });
 });
 
@@ -90,5 +99,18 @@ describe('isExpectedRejection', () => {
   it('reports an error carrying no callable code at all', () => {
     expect(isExpectedRejection(new TypeError('x is not a function'))).toBe(false);
     expect(isExpectedRejection({})).toBe(false);
+  });
+});
+
+describe('reasonOr', () => {
+  it("shows the server's reason, and the fallback for a breakage", () => {
+    expect(reasonOr({ code: 'functions/failed-precondition', message: 'Wait an hour.' }, 'Failed')).toBe(
+      'Wait an hour.',
+    );
+    expect(reasonOr({ code: 'functions/permission-denied', message: 'Account is banned.' }, 'Failed')).toBe(
+      'Account is banned.',
+    );
+    expect(reasonOr({ code: 'functions/internal', message: 'INTERNAL' }, 'Failed')).toBe('Failed');
+    expect(reasonOr(new TypeError('x is undefined'), 'Failed')).toBe('Failed');
   });
 });

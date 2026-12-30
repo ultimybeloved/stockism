@@ -15,6 +15,10 @@ import {
 import * as logger from 'firebase-functions/logger';
 import { PIXEL_EMOJIS, type PixelEmoji } from './constants/pixelEmojis';
 
+// Discord calls all go through this one axios. Without a limit, a stalled Discord
+// held a job open until its whole function timed out.
+if (axios.defaults) axios.defaults.timeout = DISCORD_API_TIMEOUT_MS;
+
 /** A Discord embed object, passed through to the API as is. */
 type Embed = Record<string, unknown>;
 

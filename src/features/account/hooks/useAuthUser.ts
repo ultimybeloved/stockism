@@ -10,6 +10,19 @@ import type { UserData } from '../../../types';
 import { consumeDiscordLoginState } from '../discordLoginState';
 import { rememberDarkMode } from '../../../shared/hooks/useDarkMode';
 
+// Signing out ends the subscription with a permission error; anything else is a
+// player whose cash and holdings have quietly stopped updating.
+const watchUserDoc = (uid: string, onData: (data: UserData) => void): Unsubscribe =>
+  onSnapshot(
+    doc(db, 'users', uid),
+    (snap) => {
+      if (snap.exists()) onData(snap.data() as UserData);
+    },
+    (error) => {
+      if (auth.currentUser?.uid === uid) Sentry.captureException(error);
+    },
+  );
+
 // Auth state, the user-doc subscription, and the auth-adjacent URL flows
 // (Discord OAuth redirect, email verification action codes).
 export function useAuthUser({
@@ -30,6 +43,10 @@ export function useAuthUser({
 
   // Ref to store user data listener unsubscribe function
   const userDataUnsubscribeRef = useRef<Unsubscribe | null>(null);
+  const followUserDoc = (uid: string) => {
+    userDataUnsubscribeRef.current?.();
+    userDataUnsubscribeRef.current = watchUserDoc(uid, setUserData);
+  };
 
   // Handle Discord OAuth redirect
   useEffect(() => {
@@ -109,6 +126,9 @@ export function useAuthUser({
           setLoading(false);
           return;
         }
+        // Signed out or switched accounts while that loaded: this player's data
+        // must not land on whoever is signed in now.
+        if (auth.currentUser?.uid !== firebaseUser.uid) return;
 
         if (!userSnap.exists()) {
           // New user - prompt for username (don't auto-create yet)
@@ -128,9 +148,7 @@ export function useAuthUser({
           }
 
           // Subscribe to user data changes - store unsubscribe for cleanup
-          userDataUnsubscribeRef.current = onSnapshot(userDocRef, (snap) => {
-            if (snap.exists()) setUserData(snap.data() as UserData);
-          });
+          followUserDoc(firebaseUser.uid);
         }
       } else {
         setUserData(null);
@@ -186,16 +204,8 @@ export function useAuthUser({
   // (re)subscribe to changes. Used as the modal's onComplete.
   const adoptUserDoc = useCallback(async (uid: string) => {
     setNeedsUsername(false);
-    const userDocRef = doc(db, 'users', uid);
-    const userSnap = await getDoc(userDocRef);
-    if (userSnap.exists()) {
-      setUserData(userSnap.data() as UserData);
-      // Subscribe to changes (clean up any existing listener first)
-      userDataUnsubscribeRef.current?.();
-      userDataUnsubscribeRef.current = onSnapshot(userDocRef, (snap) => {
-        if (snap.exists()) setUserData(snap.data() as UserData);
-      });
-    }
+    // The first snapshot is the new document itself.
+    followUserDoc(uid);
   }, []);
 
   return { user, userData, setUserData, needsUsername, needsEmailVerification, loading, adoptUserDoc, suggestedName };

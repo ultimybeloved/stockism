@@ -13,6 +13,7 @@ import { predictionFlowUpdate } from '../shared/equity';
 import { writeNotification } from '../shared/notifications';
 import { recordLedger } from '../shared/ledger';
 import { logAdminAction } from '../shared/adminLog';
+import { reportError } from '../shared/sentry';
 
 export const adminCancelPrediction = cf({ timeoutSeconds: 300 }).https.onCall(
   async (data: { predictionId?: unknown } | null, context) => {
@@ -53,6 +54,7 @@ export const adminCancelPrediction = cf({ timeoutSeconds: 300 }).https.onCall(
     // retry never pays twice (the paid flag is re-read each time).
     const bettors = await db.collection('users').where(`bets.${predictionId}.amount`, '>', 0).get();
     let refunded = 0;
+    let failed = 0;
     let total = 0;
     for (const doc of bettors.docs) {
       try {
@@ -84,15 +86,16 @@ export const adminCancelPrediction = cf({ timeoutSeconds: 300 }).https.onCall(
           }).catch(() => {});
         }
       } catch (err) {
-        logger.error(`adminCancelPrediction: refund failed for ${doc.id}:`, (err as Error).message);
+        failed++;
+        reportError(err, { where: 'adminCancelPrediction.refund', uid: doc.id, predictionId });
       }
     }
 
     await logAdminAction(context, {
       action: 'cancel_prediction',
-      detail: { predictionId, question: label, refunded, total },
+      detail: { predictionId, question: label, refunded, failed, total },
     });
     logger.info(`PREDICTION CANCELLED: ${predictionId}, ${refunded} refunded ($${total})`);
-    return { success: true, refunded, total };
+    return { success: true, refunded, failed, total };
   },
 );

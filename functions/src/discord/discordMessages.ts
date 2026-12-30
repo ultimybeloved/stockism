@@ -21,7 +21,14 @@ import { Timestamp } from 'firebase-admin/firestore';
 const db = admin.firestore();
 import { DISCORD_GUILD_ID } from '../shared/constants';
 import { discordApi } from '../shared/discordApi';
-import { buildDiscordPayload, normalizeStored, DISCORD_TEXT_CHANNEL_TYPES } from './discordMessagePayload';
+import {
+  buildDiscordPayload,
+  normalizeStored,
+  emojiText,
+  unsupportedParts,
+  DISCORD_TEXT_CHANNEL_TYPES,
+  type LiveMessage,
+} from './discordMessagePayload';
 
 /** A channel as Discord's REST API returns it. */
 interface DiscordChannel {
@@ -45,7 +52,14 @@ interface DiscordMessage {
     image?: { url?: string };
     footer?: { text?: string };
   }[];
-  components?: { components?: { type: number; url?: string; label?: string; emoji?: { name?: string } }[] }[];
+  components?: {
+    components?: {
+      type: number;
+      url?: string;
+      label?: string;
+      emoji?: { id?: string | null; name?: string; animated?: boolean };
+    }[];
+  }[];
 }
 
 type Fields = Parameters<typeof normalizeStored>[0];
@@ -338,11 +352,19 @@ export const adminImportDiscordMessage = cf().https.onCall(
         );
       }
 
+      const lost = unsupportedParts(msg as LiveMessage);
+      if (lost.length) {
+        throw new functions.https.HttpsError(
+          'failed-precondition',
+          `Can't edit that one here: it has ${lost.join(', ')}, which an edit would remove.`,
+        );
+      }
+
       const embed = msg.embeds?.[0] || null;
       const buttons = (msg.components || [])
         .flatMap((row) => row.components || [])
         .filter((c) => c.type === 2 && c.url)
-        .map((c) => ({ label: c.label || '', url: c.url, emoji: c.emoji?.name || '' }));
+        .map((c) => ({ label: c.label || '', url: c.url, emoji: emojiText(c.emoji) }));
 
       const stored = normalize({
         label: data?.label,

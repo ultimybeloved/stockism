@@ -28,6 +28,10 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(),
   updateDoc: vi.fn(),
   getDocs: vi.fn(async () => ({ docs: [], empty: true })),
+  onSnapshot: vi.fn((_q, next) => {
+    next({ docs: [] });
+    return () => {};
+  }),
 }));
 vi.mock('../../../shared/hooks/usePreMarket', async (orig) => ({
   ...(await orig<typeof import('../../../shared/hooks/usePreMarket')>()),

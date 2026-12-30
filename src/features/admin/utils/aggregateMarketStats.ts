@@ -1,12 +1,13 @@
 import { CHARACTERS } from '../../../characters';
 import { getLastActiveMs } from '../../../utils/activity';
+import { summarizeDayTrades, type DayTrade } from './tradeActivity';
 import type { QuerySnapshot } from 'firebase/firestore';
 import type { PriceMap, UserData } from '../../../types';
 
 // Turns a raw users-collection snapshot into the numbers the admin Stats tab
 // shows. Pure aggregation, no Firestore reads and no React — split out of
 // useAdminStats.js, which was past the 200-line hook limit.
-export const aggregateMarketStats = (snapshot: QuerySnapshot, prices: PriceMap) => {
+export const aggregateMarketStats = (snapshot: QuerySnapshot, prices: PriceMap, dayTrades: DayTrade[]) => {
   const now = Date.now();
   const oneDayAgo = now - 24 * 60 * 60 * 1000;
   const oneWeekAgo = now - 7 * 24 * 60 * 60 * 1000;
@@ -22,15 +23,8 @@ export const aggregateMarketStats = (snapshot: QuerySnapshot, prices: PriceMap) 
   let totalBetsPlaced = 0;
   let totalTradesAllTime = 0;
 
-  // 24h activity tracking
-  let trades24h = 0;
-  let volume24h = 0; // Total cash moved in trades
-  let buys24h = 0;
-  let sells24h = 0;
-  let shorts24h = 0;
   let checkins24h = 0;
   let bets24h = 0;
-  const tickerVolume24h: Record<string, number> = {}; // Volume per ticker
 
   // Holdings by character. Two tallies on purpose: holdingsByTicker counts
   // every account (bot shares are real and belong in market cap), while the
@@ -85,8 +79,9 @@ export const aggregateMarketStats = (snapshot: QuerySnapshot, prices: PriceMap) 
     }
 
     // Bets
-    const bets = data.bets || {};
-    totalBetsPlaced += Object.keys(bets).length;
+    const bets = Object.values(data.bets || {});
+    totalBetsPlaced += bets.length;
+    bets24h += bets.filter((b) => (b?.placedAt || 0) > oneDayAgo).length;
 
     // Trades
     totalTradesAllTime += data.totalTrades || 0;
@@ -96,44 +91,12 @@ export const aggregateMarketStats = (snapshot: QuerySnapshot, prices: PriceMap) 
       crewCounts[data.crew] = (crewCounts[data.crew] || 0) + 1;
     }
 
-    // Count check-ins from lastCheckin field (more reliable than transactionLog)
     if (data.lastCheckin) {
       const checkinDate = new Date(data.lastCheckin as string | number).getTime();
       if (checkinDate > oneDayAgo) {
         checkins24h++;
       }
     }
-
-    // 24h transaction log analysis
-    const transactionLog = data.transactionLog || [];
-    transactionLog.forEach((tx) => {
-      if (tx.timestamp > oneDayAgo) {
-        if (tx.type === 'BUY') {
-          trades24h++;
-          buys24h++;
-          volume24h += tx.totalCost || 0;
-          if (tx.ticker) {
-            tickerVolume24h[tx.ticker] = (tickerVolume24h[tx.ticker] || 0) + (tx.totalCost || 0);
-          }
-        } else if (tx.type === 'SELL') {
-          trades24h++;
-          sells24h++;
-          volume24h += tx.totalRevenue || 0;
-          if (tx.ticker) {
-            tickerVolume24h[tx.ticker] = (tickerVolume24h[tx.ticker] || 0) + (tx.totalRevenue || 0);
-          }
-        } else if (tx.type === 'SHORT_OPEN' || tx.type === 'SHORT_CLOSE') {
-          trades24h++;
-          shorts24h++;
-          volume24h += tx.marginRequired || tx.cashBack || 0;
-        } else if (tx.type === 'CHECKIN') {
-          checkins24h++;
-        } else if (tx.type === 'BET') {
-          bets24h++;
-          volume24h += tx.amount || 0;
-        }
-      }
-    });
   });
 
   // Calculate total market cap (all shares * current prices)
@@ -162,12 +125,6 @@ export const aggregateMarketStats = (snapshot: QuerySnapshot, prices: PriceMap) 
   const topGainers = priceChanges.slice(0, 5);
   const topLosers = priceChanges.slice(-5).reverse();
 
-  // Top traded tickers in 24h
-  const topTraded24h = Object.entries(tickerVolume24h)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([ticker, volume]) => ({ ticker, volume }));
-
   return {
     totalUsers,
     activeUsers24h,
@@ -185,14 +142,9 @@ export const aggregateMarketStats = (snapshot: QuerySnapshot, prices: PriceMap) 
     topLosers,
     crewCounts,
     // 24h activity
-    trades24h,
-    volume24h,
-    buys24h,
-    sells24h,
-    shorts24h,
     checkins24h,
     bets24h,
-    topTraded24h,
+    ...summarizeDayTrades(dayTrades),
     lastUpdated: now,
   };
 };

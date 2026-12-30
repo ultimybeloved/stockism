@@ -120,6 +120,7 @@ async function main() {
     prediction('p_ended', { endsAt: Date.now() - 1000 }),
     prediction('p_resolved', { resolved: true, outcome: 'Yes' }),
     prediction('p_multi', { options: ['A', 'B', 'C'] }),
+    prediction('p_longterm', { type: 'event', b: 20000, q: [0, 0] }),
     prediction('p_under', { seedPerOption: 1000, pools: { Yes: 1000, No: 1000 } }),
     prediction('p_even', { seedPerOption: 1000, pools: { Yes: 1000, No: 1000 } }),
   ]);
@@ -406,6 +407,12 @@ async function main() {
   // ── F. Account guards ─────────────────────────────────────────────────────
   console.log('\nF. Account guards');
 
+  await seedUser('b_longterm');
+  check(
+    'a long-term market takes shares, never a cash bet',
+    (await rejects(() => bet('b_longterm', 'p_longterm', 'Yes', 100), /Buy shares/)) === true &&
+      (await getUser('b_longterm')).cash === 5000,
+  );
   check('betting needs a login', (await rejects(() => placeBet.run({}, {}), /logged in/i)) === true);
 
   await setPredictions([...(await predictionsRef.get()).data().list, prediction('p_guard')]);

@@ -1,10 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PixelIcon from '../../../shared/components/PixelIcon';
 
 // Rerolls today's missions and this week's mission for $50. The first tap asks
-// to confirm; tapping anywhere else backs out.
+// to confirm; tapping anywhere else, or waiting, backs out.
 export default function RerollButton({ onReroll, loading }: { onReroll: () => unknown; loading?: boolean }) {
   const [confirming, setConfirming] = useState(false);
+  // Safari never focuses a tapped button, so its blur can't be relied on.
+  useEffect(() => {
+    if (!confirming) return undefined;
+    const timer = setTimeout(() => setConfirming(false), 5000);
+    return () => clearTimeout(timer);
+  }, [confirming]);
   return (
     <button
       onClick={() => {

@@ -167,8 +167,9 @@ export const estimateTradeTotal = ({
   if (action === 'cover') {
     const { ask } = getBidAskPrices(price + priceImpact, isETF);
     if (shortPosition && (shortPosition.system ?? 'v2') === 'v2') {
-      const costBasis = shortPosition.costBasis || 0;
-      const totalMargin = shortPosition.margin || 0;
+      // Older shorts have no saved cost or margin; same fallbacks as computeCover.
+      const costBasis = shortPosition.costBasis || Number(shortPosition.entryPrice) || ask;
+      const totalMargin = shortPosition.margin || costBasis * shortPosition.shares * 0.5;
       const marginBack = shortPosition.shares > 0 ? (totalMargin / shortPosition.shares) * amount : 0;
       return marginBack + (costBasis - ask) * amount;
     }

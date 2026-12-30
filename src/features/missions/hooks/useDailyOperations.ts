@@ -6,7 +6,7 @@ import { CREW_MAP, CREW_REJOIN_LOCKOUT_DAYS } from '../../../crews';
 import { formatCurrency } from '../../../utils/formatters';
 import { getTodayDateString, toUTCDateString } from '../../../utils/date';
 import { BAILOUT_CASH } from '../../../constants';
-import { callableErrorCode } from '../../../utils/errors';
+import { callableErrorCode, reasonOr } from '../../../utils/errors';
 import { reportError, reportUnexpected } from '../../../monitoring';
 import { errorMessage } from '../../../utils/errors';
 import type { ActionHookDeps } from '../../../shared/hooks/types';
@@ -52,7 +52,7 @@ export function useDailyOperations({ user, userData, showNotification, setUserDa
       if (callableErrorCode(error) === 'failed-precondition' && errorMessage(error).includes('Already checked in')) {
         showNotification('error', 'Already checked in today!');
       } else {
-        showNotification('error', 'Failed to check in. Please try again.');
+        showNotification('error', reasonOr(error, 'Failed to check in. Please try again.'));
       }
     } finally {
       setLoadingKey('checkin', false);
@@ -97,7 +97,7 @@ export function useDailyOperations({ user, userData, showNotification, setUserDa
       // Always reported: a bailout is the last resort for a bankrupt account,
       // so one that fails leaves a player with no way out of the state.
       reportError(err, { where: 'handleBailout' });
-      showNotification('error', 'Bailout failed. Please try again.');
+      showNotification('error', reasonOr(err, 'Bailout failed. Please try again.'));
     } finally {
       setLoadingKey('bailout', false);
     }

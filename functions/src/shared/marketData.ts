@@ -182,6 +182,31 @@ export const neglectFloorPrice = (
 ) =>
   Math.max(MIN_PRICE, round2((character?.basePrice || 0) * neglectFloorFraction(character?.ticker || '', tradeCount)));
 
+/** Price of the last point at or before `ts` in an ascending history, or null. */
+export const priceAtOrBefore = (history: PricePoint[] | null | undefined, ts: number): number | null => {
+  if (!Array.isArray(history)) return null;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const p = history[i]!;
+    if (p.timestamp <= ts) return p.price;
+  }
+  return null;
+};
+
+// Closes are written at 21:00 UTC, so a day's close answers for any moment from
+// then on. The slack covers a job that runs in the same minute.
+const CLOSE_OFFSET_MS = 21 * 60 * 60 * 1000 - 10 * 60 * 1000;
+
+/**
+ * Every stock's price at `ms`, from the last daily close by then. For looking
+ * further back than the live chart reaches: it keeps 60 points a stock, which on
+ * a busy one is a few hours. {} when that day has no record.
+ */
+export const closesAt = async (ms: number): Promise<Prices> => {
+  const day = dayIdOf(ms - CLOSE_OFFSET_MS);
+  const snap = await dailyClosesRef(day.slice(0, 7)).get();
+  return snap.data()?.closes?.[day] || {};
+};
+
 /**
  * Write one day's closing prices. Idempotent: a re-run for the same day
  * overwrites that day rather than appending a second copy of it.

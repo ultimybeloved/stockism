@@ -13,7 +13,7 @@ import type { UserData } from '../shared/types';
 export const auditUserDrops = cf().https.onCall(async (data: { uid?: string; username?: string }, context) => {
   requireAdmin(context);
 
-  const { uid, username } = data;
+  const { uid, username } = data || {};
   if (!uid && !username) {
     throw new functions.https.HttpsError('invalid-argument', 'uid or username required');
   }

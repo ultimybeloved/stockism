@@ -7,6 +7,7 @@ import type { buildShortItems } from '../utils/buildPositionItems';
 import type { ShareInputs } from '../utils/shared';
 import { pressable } from '../../../utils/a11y';
 import PixelIcon from '../../../shared/components/PixelIcon';
+import { roundShares } from '../../../utils/tradeLimits';
 
 type ShortItem = ReturnType<typeof buildShortItems>[number];
 
@@ -34,6 +35,8 @@ const ShortRow = ({
   colorBlindMode,
 }: ShortRowProps) => {
   const { textClass, mutedClass } = themeClasses;
+  // A short can be under one share, so "one" is whatever there is.
+  const oneShare = Math.min(1, item.shares);
   const isAtRisk = item.equityRatio < SHORT_MARGIN_WARNING_THRESHOLD;
   const liqPrice = item.liquidationPrice;
   const pctToLiq =
@@ -149,15 +152,16 @@ const ShortRow = ({
             <input
               aria-label="Shares to cover"
               type="number"
-              min="1"
+              min="0"
               max={item.shares}
-              value={coverAmounts[item.ticker] === '' ? '' : coverAmounts[item.ticker] || 1}
+              step="any"
+              value={coverAmounts[item.ticker] ?? oneShare}
               onChange={(e) => {
                 const val = e.target.value;
                 if (val === '') {
                   setCoverAmounts((prev) => ({ ...prev, [item.ticker]: '' }));
                 } else {
-                  const num = parseInt(val) || 0;
+                  const num = roundShares(parseFloat(val) || 0, true);
                   setCoverAmounts((prev) => ({
                     ...prev,
                     [item.ticker]: Math.min(item.shares, Math.max(0, num)),
@@ -165,9 +169,8 @@ const ShortRow = ({
                 }
               }}
               onBlur={() => {
-                const current = coverAmounts[item.ticker];
-                if (current === '' || (current !== undefined && current < 1)) {
-                  setCoverAmounts((prev) => ({ ...prev, [item.ticker]: 1 }));
+                if (!(coverAmounts[item.ticker] ?? oneShare)) {
+                  setCoverAmounts((prev) => ({ ...prev, [item.ticker]: oneShare }));
                 }
               }}
               onClick={(e) => e.stopPropagation()}
@@ -176,7 +179,7 @@ const ShortRow = ({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onCover(item.ticker, Math.max(1, coverAmounts[item.ticker] || 1));
+                onCover(item.ticker, coverAmounts[item.ticker] || oneShare);
               }}
               className="px-4 py-1.5 text-xs font-semibold uppercase bg-green-600 hover:bg-green-700 text-white rounded-sm"
             >

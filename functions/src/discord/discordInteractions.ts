@@ -365,57 +365,65 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
         // moving prices through the whole 2026-08-20 chapter review — around 40
         // stocks across 15 claims — and nothing said so, because these points
         // carry no source tag and read on the chart exactly like trades.
-        const histSnap = await priceHistoryRef().get();
-        const liveHistory = histSnap.exists ? histSnap.data() || {} : {};
-        const timestamp = Date.now();
-        const historyPoints: Record<string, PricePoint> = {};
+        //
+        // A failure here is logged, never shown: the shares are already granted,
+        // and "try again" would only answer that the drop was claimed.
+        let newPrices: Record<string, number> = {};
+        try {
+          const histSnap = await priceHistoryRef().get();
+          const liveHistory = histSnap.exists ? histSnap.data() || {} : {};
+          const timestamp = Date.now();
+          const historyPoints: Record<string, PricePoint> = {};
 
-        // Priced from a fresh read inside a transaction. The market read above is
-        // seconds old by now, and writing `old price + impact` from it erased any
-        // trade on the same stock that landed in between.
-        const newPrices: Record<string, number> = await db.runTransaction(async (tx) => {
-          const freshMarket = await tx.get(marketRef);
-          const market = freshMarket.data() || {};
-          const livePrices: Record<string, number> = { ...(market.prices || {}) };
-          const halted = isWeeklyTradingHalt() || market.marketHalted === true;
-          const marketUpdates: Record<string, number> = {};
-          for (const pick of picks) {
-            if (halted) break;
-            const currentPrice = livePrices[pick.ticker];
-            if (!currentPrice || currentPrice <= 0) continue;
-            if (isPriceProtected(liveHistory, pick.ticker, ADMIN_PRICE_PROTECTION_MS)) continue;
-            // A circuit-breaker pause freezes the stock for every mover.
-            if (isTickerPaused(market.haltedTickers, pick.ticker, timestamp)) continue;
+          // Priced from a fresh read inside a transaction. The market read above is
+          // seconds old by now, and writing `old price + impact` from it erased any
+          // trade on the same stock that landed in between.
+          newPrices = await db.runTransaction(async (tx) => {
+            const freshMarket = await tx.get(marketRef);
+            const market = freshMarket.data() || {};
+            const livePrices: Record<string, number> = { ...(market.prices || {}) };
+            const halted = isWeeklyTradingHalt() || market.marketHalted === true;
+            const marketUpdates: Record<string, number> = {};
+            for (const pick of picks) {
+              if (halted) break;
+              const currentPrice = livePrices[pick.ticker];
+              if (!currentPrice || currentPrice <= 0) continue;
+              if (isPriceProtected(liveHistory, pick.ticker, ADMIN_PRICE_PROTECTION_MS)) continue;
+              // A circuit-breaker pause freezes the stock for every mover.
+              if (isTickerPaused(market.haltedTickers, pick.ticker, timestamp)) continue;
 
-            let priceImpact = currentPrice * BASE_IMPACT * Math.sqrt(pick.shares / liquidityFor(pick.ticker));
-            const maxImpact = currentPrice * MAX_PRICE_CHANGE_PERCENT;
-            priceImpact = Math.min(priceImpact, maxImpact);
+              let priceImpact = currentPrice * BASE_IMPACT * Math.sqrt(pick.shares / liquidityFor(pick.ticker));
+              const maxImpact = currentPrice * MAX_PRICE_CHANGE_PERCENT;
+              priceImpact = Math.min(priceImpact, maxImpact);
 
-            livePrices[pick.ticker] = Math.round((currentPrice + priceImpact) * 100) / 100;
-            // Field-path write per ticker (never rewrite the whole prices map —
-            // a concurrent trade on another ticker would be clobbered)
-            marketUpdates[`prices.${pick.ticker}`] = livePrices[pick.ticker]!;
-            historyPoints[pick.ticker] = { timestamp, price: livePrices[pick.ticker]!, source: 'daily_drop' };
+              livePrices[pick.ticker] = Math.round((currentPrice + priceImpact) * 100) / 100;
+              // Field-path write per ticker (never rewrite the whole prices map —
+              // a concurrent trade on another ticker would be clobbered)
+              marketUpdates[`prices.${pick.ticker}`] = livePrices[pick.ticker]!;
+              historyPoints[pick.ticker] = { timestamp, price: livePrices[pick.ticker]!, source: 'daily_drop' };
+            }
+            // Crew ETFs follow their members, as they do for every other mover.
+            // No trailing links between characters: a free claim should not
+            // ripple through linked stocks (same choice as the bots).
+            const moved = Object.fromEntries(
+              picks.filter((p) => historyPoints[p.ticker]).map((p) => [p.ticker, livePrices[p.ticker]!]),
+            );
+            for (const [etf, etfPrice] of Object.entries(etfFollowUpdates(moved, market.prices || {}))) {
+              if (isPriceProtected(liveHistory, etf, ADMIN_PRICE_PROTECTION_MS)) continue;
+              if (isTickerPaused(market.haltedTickers, etf, timestamp)) continue;
+              livePrices[etf] = etfPrice;
+              marketUpdates[`prices.${etf}`] = etfPrice;
+              historyPoints[etf] = { timestamp, price: etfPrice, source: 'daily_drop' };
+            }
+            if (Object.keys(marketUpdates).length > 0) tx.update(marketRef, marketUpdates);
+            return livePrices;
+          });
+
+          if (Object.keys(historyPoints).length > 0) {
+            await appendPriceHistory(null, historyPoints);
           }
-          // Crew ETFs follow their members, as they do for every other mover.
-          // No trailing links between characters: a free claim should not
-          // ripple through linked stocks (same choice as the bots).
-          const moved = Object.fromEntries(
-            picks.filter((p) => historyPoints[p.ticker]).map((p) => [p.ticker, livePrices[p.ticker]!]),
-          );
-          for (const [etf, etfPrice] of Object.entries(etfFollowUpdates(moved, market.prices || {}))) {
-            if (isPriceProtected(liveHistory, etf, ADMIN_PRICE_PROTECTION_MS)) continue;
-            if (isTickerPaused(market.haltedTickers, etf, timestamp)) continue;
-            livePrices[etf] = etfPrice;
-            marketUpdates[`prices.${etf}`] = etfPrice;
-            historyPoints[etf] = { timestamp, price: etfPrice, source: 'daily_drop' };
-          }
-          if (Object.keys(marketUpdates).length > 0) tx.update(marketRef, marketUpdates);
-          return livePrices;
-        });
-
-        if (Object.keys(historyPoints).length > 0) {
-          await appendPriceHistory(null, historyPoints);
+        } catch (impactErr) {
+          reportError(impactErr, { where: 'dailyDrop.priceImpact', uid });
         }
 
         // Build response embed (using post-impact prices)

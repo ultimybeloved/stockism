@@ -105,7 +105,7 @@ export const renameTicker = cf({ timeoutSeconds: 540, memory: '1GB' }).https.onC
  * Modes: dryRun (checks and counts, writes nothing), execute, resume, abort.
  * Abort does NOT roll back. The market must already be halted and this never
  * reopens it. ORDER: halt, add splitFactor to src/characters.ts, sync:chars,
- * deploy functions, then run this — see "Splitting a Stock" in CLAUDE.md.
+ * deploy functions, then run this — see docs/runbooks/split-stock.md.
  */
 export const splitStock = cf({ timeoutSeconds: 540, memory: '1GB' }).https.onCall(async (data, context) => {
   requireAdmin(context);

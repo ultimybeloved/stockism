@@ -4,6 +4,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import { themeClasses } from '../../../utils/theme';
 import type { ReactNode } from 'react';
 import type { useStockPageData } from '../hooks/useStockPageData';
+import { formatShares } from '../../../utils/tradeLimits';
 
 type StockPositionCardProps = Pick<
   ReturnType<typeof useStockPageData>,
@@ -51,7 +52,7 @@ const StockPositionCard = ({
         <div className="space-y-2 text-sm">
           {(
             [
-              ['Shares held', positionShares],
+              ['Shares held', formatShares(positionShares)],
               ['Avg cost', formatCurrency(avgCost)],
             ] as [string, ReactNode][]
           ).map(([l, v]) => (
@@ -97,7 +98,7 @@ const StockPositionCard = ({
               [
                 'Shares short',
                 <span key="ss" className="text-orange-500">
-                  {shortShares}
+                  {formatShares(shortShares)}
                 </span>,
               ],
               ['Short entry', formatCurrency(shortEntry)],

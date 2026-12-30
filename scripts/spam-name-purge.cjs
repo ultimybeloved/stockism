@@ -1,6 +1,8 @@
 'use strict';
 
-// Deletes the harassment / throwaway accounts listed in spam-name-targets.cjs.
+// Deletes the harassment / throwaway accounts listed in
+// local/archive/scripts/spam-name-targets.cjs (player names and ids stay out of the
+// public repo).
 //
 //   node scripts/spam-name-purge.cjs            (dry run)
 //   node scripts/spam-name-purge.cjs --confirm  (applies)
@@ -48,7 +50,9 @@ admin.initializeApp({ credential: admin.credential.cert(require(KEY_PATH)) });
 const db = admin.firestore();
 
 const targetsArg = process.argv.find((a) => a.startsWith('--targets='));
-const TARGETS_FILE = targetsArg ? path.resolve(targetsArg.slice('--targets='.length)) : './spam-name-targets.cjs';
+const TARGETS_FILE = targetsArg
+  ? path.resolve(targetsArg.slice('--targets='.length))
+  : '../local/archive/scripts/spam-name-targets.cjs';
 const loaded = require(TARGETS_FILE);
 const TARGETS = Array.isArray(loaded) ? loaded : loaded.targets;
 
@@ -118,7 +122,7 @@ async function main() {
   if (problems.length) {
     console.error('ABORT. Refusing to delete anything while these are unresolved:\n');
     for (const p of problems) console.error('  ' + p);
-    console.error('\nRe-run scripts/spam-name-audit.cjs and update spam-name-targets.cjs.\n');
+    console.error('\nRe-run scripts/spam-name-audit.cjs and update local/archive/scripts/spam-name-targets.cjs.\n');
     process.exit(1);
   }
 

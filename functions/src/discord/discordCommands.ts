@@ -39,6 +39,7 @@ import type { PixelEmoji } from '../shared/constants/pixelEmojis';
 // Circular on purpose: discordWelcome reuses this file's helpers. Safe because
 // neither module touches the other's exports until a command actually runs.
 import { cmdWelcome } from './discordWelcome';
+import { haltPriceLockRef } from '../market/chapterMarkers';
 
 const BRAND_COLOR = 0x5865f2;
 export const EPHEMERAL = 64;
@@ -145,7 +146,8 @@ const marketRef = () => db.collection('market').doc('current');
 // chapter opened. Both are single small docs.
 const readMarket = async (withSnapshot = false) => {
   const reads = [marketRef().get()];
-  if (withSnapshot) reads.push(db.collection('market').doc('preHaltSnapshot').get());
+  // Not preHaltSnapshot: the Thursday recap deletes that one within hours.
+  if (withSnapshot) reads.push(haltPriceLockRef().get());
   const [marketSnap, snapshotSnap] = (await Promise.all(reads)) as [
     admin.firestore.DocumentSnapshot,
     admin.firestore.DocumentSnapshot | undefined,

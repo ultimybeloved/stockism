@@ -10,6 +10,7 @@ import { DIVIDEND_TIER_META, formatShares } from '../utils/shared';
 import type { PortfolioItem } from '../utils/buildPositionItems';
 import type { TradeAction } from '../../../types';
 import { usePreMarket } from '../../../shared/hooks/usePreMarket';
+import { sellableShares } from '../../../utils/tradeLimits';
 
 export interface PositionActions {
   onOrder: (ticker: string, action: TradeAction) => void;
@@ -33,7 +34,8 @@ const PositionDetail = ({
   drip = {},
   onToggleDrip,
 }: PositionDetailProps) => {
-  const { getColorBlindColors } = useSession();
+  const { getColorBlindColors, userData } = useSession();
+  const sellable = sellableShares(userData, item.ticker, item.shares);
   const { textClass, mutedClass, ghostBtnClass } = themeClasses;
   const up = getColorBlindColors(true);
   const pre = usePreMarket();
@@ -119,7 +121,12 @@ const PositionDetail = ({
           <button onClick={() => onOrder(item.ticker, 'sell')} className={`${btn} ${down.bg} text-white`}>
             {pre ? 'Queue sell' : 'Sell'}
           </button>
-          <button onClick={() => onSellAll(item.ticker, item.shares)} className={`${btn} border ${ghostBtnClass}`}>
+          <button
+            onClick={() => onSellAll(item.ticker, sellable)}
+            disabled={sellable <= 0}
+            title={sellable <= 0 ? 'Your shares are locked for now.' : undefined}
+            className={`${btn} border ${ghostBtnClass} disabled:opacity-50`}
+          >
             {pre ? 'Queue sell all' : 'Sell all'}
           </button>
           {onLimitSell && (

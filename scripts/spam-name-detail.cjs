@@ -20,7 +20,7 @@ if (!fs.existsSync(KEY_PATH)) {
 admin.initializeApp({ credential: admin.credential.cert(require(KEY_PATH)) });
 const db = admin.firestore();
 
-const UIDS = require('./spam-name-targets.cjs');
+const UIDS = require('../local/archive/scripts/spam-name-targets.cjs');
 
 const toMs = (ts) =>
   !ts

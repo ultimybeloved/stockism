@@ -14,6 +14,7 @@
 //      verifying every point made it.
 //   5. archivePriceHistory moves (never deletes) overflow points to the
 //      permanent per-ticker archive: total point count is preserved.
+//   5b. A long archive starts a new part instead of growing past the limit.
 
 import { beforeAll, it } from 'vitest';
 import { createRequire } from 'module';
@@ -207,6 +208,36 @@ async function testArchivePreservesEverything() {
   );
 }
 
+// A busy stock's archive would hit Firestore's per-document limit at around
+// 20,000 points, and then every later archive run would fail for it.
+async function testLongArchiveStartsANewPart() {
+  console.log('\n5b — a long archive rolls its oldest points into a new part');
+  const now = Date.now();
+  const point = (i: number) => ({ timestamp: now - (20000 - i) * 60000, price: 10 + (i % 9) });
+  const col = db.collection('market').doc('current').collection('price_history');
+  const old = Array.from({ length: 11900 }, (_, i) => point(i));
+  const live = Array.from({ length: PRICE_HISTORY_LIVE_MAX + 200 }, (_, i) => point(11900 + i));
+  await col.doc('LONGT').set({ history: old, renamedFrom: 'KEEPME' });
+  await db.collection('market').doc('priceHistory').update({ LONGT: live });
+
+  await ok(archivePriceHistory, {}, ADMIN_UID);
+
+  const main = (await col.doc('LONGT').get()).data();
+  const part = (await col.doc('LONGT.1').get()).data();
+  check('the oldest 10,000 points moved to part 1', part?.history?.length === 10000, `part=${part?.history?.length}`);
+  check(
+    'the main document counts its parts',
+    main.parts === 1 && main.renamedFrom === 'KEEPME',
+    JSON.stringify(main.parts),
+  );
+  const all = [...(part?.history || []), ...main.history, ...((await getHist()).LONGT || [])];
+  check(
+    'no point lost, still in order',
+    all.length === old.length + live.length && all.every((p: Loose, i: number) => p.timestamp === point(i).timestamp),
+    `${all.length} of ${old.length + live.length}`,
+  );
+}
+
 // The archive run reads the live doc, then spends a while writing per-ticker
 // archive docs. Every trade appends to that same live doc the whole time, so a
 // trim that wrote back the array it wanted to KEEP silently discarded anything
@@ -246,6 +277,7 @@ async function main() {
   await testTradeAppends();
   await testIPOJump();
   await testArchivePreservesEverything();
+  await testLongArchiveStartsANewPart();
   await testArchiveKeepsConcurrentAppends();
 }
 

@@ -36,6 +36,23 @@ export interface BigWin {
 }
 
 /**
+ * The average price per share a closing trade got in at: what they paid for a
+ * sell, what they shorted at for a cover. Null for a trade that opens a position.
+ */
+export const entryCostOf = (
+  before: PositionBefore | null | undefined,
+  ticker: string,
+  action: string,
+): number | null => {
+  if (action === 'sell') return before?.costBasis?.[ticker] || null;
+  if (action === 'cover' || action === 'margin_call_cover') {
+    const pos = before?.shorts?.[ticker];
+    return pos?.costBasis || pos?.entryPrice || null;
+  }
+  return null;
+};
+
+/**
  * The win a fill closes out, or null. `before` is the player's record before
  * this fill. Only a sell that leaves no shares, or a cover that leaves no
  * short, can qualify: a partly closed position still has something riding.
@@ -55,13 +72,13 @@ export const bigWinOf = (
     const held = before.holdings?.[ticker] || 0;
     if (held - shares > CLOSED_EPSILON) return null;
     side = 'long';
-    cost = before.costBasis?.[ticker] || 0;
+    cost = entryCostOf(before, ticker, action) || 0;
     profitPerShare = price - cost;
   } else if (action === 'cover') {
     const pos = before.shorts?.[ticker];
     if (!pos || (pos.shares || 0) - shares > CLOSED_EPSILON) return null;
     side = 'short';
-    cost = pos.costBasis || pos.entryPrice || 0;
+    cost = entryCostOf(before, ticker, action) || 0;
     profitPerShare = cost - price;
   } else {
     return null;

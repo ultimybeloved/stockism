@@ -95,6 +95,7 @@ const BetSlip = (props: BetSlipProps) => {
         option={pick.option}
         userBet={props.userBet}
         limit={available}
+        noInvestment={props.noInvestment}
         onBet={props.onBet}
         onDone={onDone}
         onSwitch={(option) => onPick({ ...pick, option })}

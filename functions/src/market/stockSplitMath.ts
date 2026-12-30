@@ -133,6 +133,7 @@ export const buildTradeSplitUpdates = (t: DocumentData | null | undefined, n: nu
   if (!t || t.splitsApplied?.[splitId]) return {};
   const up: Updates = { [`splitsApplied.${splitId}`]: true };
   for (const f of ['amount', 'shares']) if (typeof t[f] === 'number') up[f] = splitShares(t[f], n);
-  for (const f of ['price', 'marketPrice', 'executionPrice']) if (typeof t[f] === 'number') up[f] = splitPrice(t[f], n);
+  for (const f of ['price', 'marketPrice', 'executionPrice', 'costBasisAtTrade'])
+    if (typeof t[f] === 'number') up[f] = splitPrice(t[f], n);
   return up;
 };

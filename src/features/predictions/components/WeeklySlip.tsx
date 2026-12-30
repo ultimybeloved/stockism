@@ -14,12 +14,23 @@ interface WeeklySlipProps {
   userBet?: UserBet;
   /** Most they can stake: cash, capped by the shared side-game limit. */
   limit: number;
+  /** Nothing invested in stocks yet, so nothing may be bet. */
+  noInvestment: boolean;
   onBet: (predictionId: string, option: string, amount: number) => Promise<boolean>;
   onDone: () => void;
   onSwitch: (option: string) => void;
 }
 
-const WeeklySlip = ({ prediction: p, option, userBet, limit, onBet, onDone, onSwitch }: WeeklySlipProps) => {
+const WeeklySlip = ({
+  prediction: p,
+  option,
+  userBet,
+  limit,
+  noInvestment,
+  onBet,
+  onDone,
+  onSwitch,
+}: WeeklySlipProps) => {
   const { textClass, mutedClass } = themeClasses;
   const [stake, setStake] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -44,8 +55,15 @@ const WeeklySlip = ({ prediction: p, option, userBet, limit, onBet, onDone, onSw
         </button>
       </SlipNote>
     );
-  if (!(limit > 0))
+  if (noInvestment)
     return <SlipNote>You can bet up to what your stocks would sell for. Buy some stocks first.</SlipNote>;
+  if (!(limit > 0))
+    return (
+      <SlipNote>
+        Nothing left to bet right now. You need cash, and room under your limit: open bets, long-term markets, and
+        ladder money together can't pass what your stocks would sell for.
+      </SlipNote>
+    );
 
   const payout = stake > 0 ? poolPayout(p, option, stake) : 0;
   const place = async () => {

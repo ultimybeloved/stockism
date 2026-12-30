@@ -51,15 +51,8 @@ export function usePredictionManagement({
         showNotification('error', 'You must invest in the market before placing bets!');
         return false;
       }
-      const betLimit = Math.min(totalInvested, cash);
-      if (amount > betLimit) {
-        if (totalInvested > cash) {
-          showNotification('error', `Insufficient funds! You have ${formatCurrency(userData.cash)}`);
-        } else {
-          showNotification('error', `Bet limit: ${formatCurrency(totalInvested)} (total you've invested in stocks)`);
-        }
-        return false;
-      }
+      // The shared side-game limit is what the stocks would sell for, not what
+      // they cost: the slip caps the amount at it and the server checks it.
       const prediction = getMarket().predictions.find((p) => p.id === predictionId);
       if (!prediction || prediction.resolved || (prediction.endsAt as number) < Date.now()) {
         showNotification('error', 'Betting has ended!');

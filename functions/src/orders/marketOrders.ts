@@ -204,6 +204,12 @@ const openingRun = async (trigger: string) => {
       else if (ud.isBankrupt || (ud.cash || 0) < 0) failReason = 'Account is bankrupt or in debt';
       else if (CHARACTER_MAP[order.ticker]?.ipoRequired && !launchedTickers.includes(order.ticker))
         failReason = 'Stock is still in IPO phase';
+      // The two buys the fill below always refuses. Caught here as well, or their
+      // demand still pushed the opening price.
+      else if (order.action === 'buy' && washRuleRemainingMs(ud, order.ticker) > 0)
+        failReason = 'Wash rule cooldown active on this ticker';
+      else if (order.action === 'buy' && (ud.shorts?.[order.ticker]?.shares || 0) > 0)
+        failReason = 'Short position open on this ticker';
       if (failReason) {
         await failOrder(doc, order, failReason);
         continue;
@@ -230,8 +236,10 @@ const openingRun = async (trigger: string) => {
         if (fillable >= minFill) cashAvail.set(order.userId, cashAvail.get(order.userId)! - estAsk * fillable);
       } else {
         const key = `${order.userId}_${order.ticker}`;
-        if (!sharesAvail.has(key)) sharesAvail.set(key, ud!.holdings?.[order.ticker] || 0);
-        fillable = floorExitShares(Math.min(order.shares, sharesAvail.get(key)!));
+        // Locked shares can't fill, so they can't push the price either.
+        if (!sharesAvail.has(key))
+          sharesAvail.set(key, (ud!.holdings?.[order.ticker] || 0) - lockedShares(ud!, order.ticker).total);
+        fillable = floorExitShares(Math.max(0, Math.min(order.shares, sharesAvail.get(key)!)));
         if (fillable >= minFill) sharesAvail.set(key, sharesAvail.get(key)! - fillable);
       }
       if (fillable < minFill) {
@@ -588,8 +596,9 @@ export const processMarketOpenOrders = cf()
   .onRun(async () => {
     try {
       if (await holdForDelayedOpen('processMarketOpenOrders')) return null;
-      await runMarketOpenProcessing('schedule');
-      await recordHeartbeat('processMarketOpenOrders');
+      const summary = await runMarketOpenProcessing('schedule');
+      // Stood down for a run that already holds the lock: that run did the work.
+      if (!('skipped' in summary)) await recordHeartbeat('processMarketOpenOrders');
     } catch (err) {
       reportError(err, { where: 'processMarketOpenOrders' });
     }

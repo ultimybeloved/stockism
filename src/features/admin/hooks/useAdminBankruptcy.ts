@@ -24,7 +24,6 @@ export function useAdminBankruptcy({ showMessage, setLoading }: Pick<AdminHookDe
   const [bankruptLoaded, setBankruptLoaded] = useState(false);
 
   const loadBankruptUsers = async () => {
-    if (bankruptLoaded) return;
     setLoading(true);
     try {
       const snapshot = await getDocs(collection(db, 'users'));

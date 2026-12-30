@@ -187,7 +187,7 @@ const UsernameModal = ({ onComplete, suggestedName = '' }: { onComplete: () => v
 
         <p className={`text-xs ${mutedClass} mt-4 text-center`}>
           <PixelIcon name="lock" className="w-3.5 h-3.5 mr-1 align-[-2px]" />
-          Your account info is never stored or shared
+          Other players only see your username, never your email
         </p>
 
         <p className={`text-xs ${mutedClass} mt-2 text-center`}>

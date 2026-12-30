@@ -172,7 +172,8 @@ const MarginModal = ({
                 </p>
                 <ul className={`text-xs ${mutedClass} space-y-1`}>
                   <li>
-                    • Borrow up to <span className="text-orange-500">25-75%</span> of your cash based on tier
+                    • Borrow up to <span className="text-orange-500">25-75%</span> of what you've invested, based on
+                    tier
                   </li>
                   <li>
                     • <span className="text-amber-500">Tiers:</span> Bronze (0.25x), Silver (0.35x), Gold (0.50x),

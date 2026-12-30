@@ -115,6 +115,44 @@ export function normalizeStored(data: Fields | null | undefined): StoredMessage 
   return { label, content, embed, buttons, allowMentions: data?.allowMentions === true };
 }
 
+// A server emoji is typed and stored the way Discord writes it, <:name:id>, and
+// has to be sent by id. Anything else is a plain emoji.
+const buttonEmoji = (emoji: string) => {
+  const custom = /^<(a?):(\w+):(\d+)>$/.exec(emoji);
+  return custom ? { name: custom[2], id: custom[3], animated: custom[1] === 'a' } : { name: emoji };
+};
+
+/** The other way round: a live button's emoji as the text the panel shows. */
+export const emojiText = (e: { id?: string | null; name?: string; animated?: boolean } | null | undefined) =>
+  e?.id ? `<${e.animated ? 'a' : ''}:${e.name}:${e.id}>` : e?.name || '';
+
+/** The parts of a live Discord message the importer looks at. */
+export interface LiveMessage {
+  embeds?: Record<string, unknown>[];
+  attachments?: unknown[];
+  components?: { components?: { type?: number; url?: string }[] }[];
+}
+
+/**
+ * What a live message has that this editor can't hold. Saving an edit sends the
+ * whole message again, so anything listed here would silently vanish from it.
+ */
+export function unsupportedParts(msg: LiveMessage): string[] {
+  const out: string[] = [];
+  const embeds = msg.embeds || [];
+  if (embeds.length > 1) out.push(`${embeds.length} embeds (only one can be edited)`);
+  const embed = embeds[0] || {};
+  for (const part of ['fields', 'author', 'thumbnail', 'video', 'timestamp', 'url']) {
+    const v = embed[part];
+    if (Array.isArray(v) ? v.length : v) out.push(`an embed ${part === 'fields' ? 'field list' : part}`);
+  }
+  if (msg.attachments?.length) out.push('attached files');
+  const parts = (msg.components || []).flatMap((row) => row.components || []);
+  if (parts.some((c) => c.type !== 2 || !c.url)) out.push('buttons or menus that are not links');
+  if (parts.length > BUTTONS_PER_ROW_MAX) out.push(`more than ${BUTTONS_PER_ROW_MAX} buttons`);
+  return out;
+}
+
 /**
  * Build the Discord REST body. Every field is always present so an edit that
  * removes the embed or the buttons actually removes them — Discord's PATCH only
@@ -152,7 +190,7 @@ export function buildDiscordPayload(stored: StoredMessage) {
         style: 5, // link
         label: b.label,
         url: b.url,
-        ...(b.emoji ? { emoji: { name: b.emoji } } : {}),
+        ...(b.emoji ? { emoji: buttonEmoji(b.emoji) } : {}),
       })),
     });
   }

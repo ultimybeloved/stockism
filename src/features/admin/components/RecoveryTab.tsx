@@ -155,7 +155,8 @@ const RecoveryTab = ({
           Restore Price History
         </h3>
         <p className={`text-sm ${mutedClass} mb-3`}>
-          Restore price history from a backup. Current prices will be kept, only historical data is restored.
+          Restore price history from a backup. Every price then moves to the last point in that backup. The history
+          being replaced is saved as a backup first.
         </p>
 
         <button

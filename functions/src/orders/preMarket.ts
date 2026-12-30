@@ -20,7 +20,7 @@ import {
 import { touchLastActive } from '../shared/activity';
 import { heldOnExitGrid, lockedShares } from '../shared/cohorts';
 import { checkDiscordWall } from '../shared/accountGuards';
-import { maxTradeSharesFor } from '../shared/impact';
+import { maxTradeSharesFor, washRuleRemainingMs } from '../shared/impact';
 import type { UserData } from '../shared/types';
 
 /** preMarketOrders/{uid}_{date}_{ticker}_{action}. */
@@ -35,7 +35,7 @@ export interface PreMarketOrder {
 }
 import { claimNetworkForOrder } from './orderNetwork';
 import { readBook, orderSession } from './preMarketBook';
-import { readDelayedOpen, delayedPreMarket, type DelayedOpen } from '../market/delayedOpenState';
+import { readDelayedOpen, delayedPreMarket, scheduledOpenFor, type DelayedOpen } from '../market/delayedOpenState';
 
 // Placement closes at the lock (20:55), not at market open — the auction
 // settles opening prices at 20:56 while the market is still halted.
@@ -73,7 +73,8 @@ export const createPreMarketOrder = cf().https.onCall(
       throw new functions.https.HttpsError('unauthenticated', 'Must be logged in.');
     }
 
-    const closedReason = preMarketClosedReason(await readDelayedOpen());
+    const delayed = await readDelayedOpen();
+    const closedReason = preMarketClosedReason(delayed);
     if (closedReason) throw new functions.https.HttpsError('failed-precondition', closedReason);
 
     const uid = context.auth.uid;
@@ -83,7 +84,7 @@ export const createPreMarketOrder = cf().https.onCall(
       action,
       shares,
       allowPartialFills = false,
-    } = data as {
+    } = (data || {}) as {
       ticker: string;
       action: string;
       shares: number;
@@ -174,6 +175,15 @@ export const createPreMarketOrder = cf().https.onCall(
     if (action === 'buy') {
       const opposite = oppositePositionError(userData, ticker, 'buy');
       if (opposite) throw new functions.https.HttpsError('failed-precondition', opposite);
+
+      // Wash rule, measured at the open: a hold that runs out by then is fine.
+      const opensAt = delayed?.openAt ?? scheduledOpenFor(Date.now());
+      if (washRuleRemainingMs(userData, ticker, opensAt) > 0) {
+        throw new functions.https.HttpsError(
+          'failed-precondition',
+          `Wash rule: you pushed $${ticker} down recently, so you can't buy it back at this open.`,
+        );
+      }
 
       // Sum up cash already committed to other pending buy orders this session
       const pendingBuys = await db

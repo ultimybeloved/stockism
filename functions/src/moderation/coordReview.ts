@@ -194,7 +194,7 @@ export const adminRemoveCoordProfit = cf().https.onCall(
         if (left > 0) {
           update[`holdings.${step.ticker}`] = left;
         } else {
-          // A closed position leaves nothing behind (see CLAUDE.md, fill lanes).
+          // A closed position leaves nothing behind (see docs/architecture.md, fill lanes).
           for (const f of ['holdings', 'costBasis', 'lowestWhileHolding', 'ipoLockup', 'marginLockup']) {
             update[`${f}.${step.ticker}`] = FieldValue.delete();
           }

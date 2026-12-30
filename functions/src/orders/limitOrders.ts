@@ -159,7 +159,9 @@ export const checkLimitOrders = cf()
       return { success: true, skipped: true, reason: 'weekly_halt' };
     }
     const result = await runLimitOrderCheck();
-    await recordHeartbeat('checkLimitOrders');
+    // Only a sweep that ran counts as healthy, or the watchdog never hears that
+    // orders have stopped filling.
+    if (result.success) await recordHeartbeat('checkLimitOrders');
     return result;
   });
 

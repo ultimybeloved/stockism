@@ -123,8 +123,8 @@ export const adminCutAccount = cf().https.onCall(
     let dmSent = false;
     if (data?.dm === true && discordId) {
       try {
-        await sendDiscordDM(discordId, message);
-        dmSent = true;
+        // Resolves false when Discord refuses it (DMs closed), rather than throwing.
+        dmSent = (await sendDiscordDM(discordId, message)) === true;
       } catch {
         dmSent = false;
       }

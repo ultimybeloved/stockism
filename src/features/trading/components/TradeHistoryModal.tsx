@@ -121,7 +121,8 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
     let result = trades;
 
     if (filterAction !== 'all') {
-      result = result.filter((t) => t.action === filterAction);
+      // A forced cover is still a cover to the player looking for it.
+      result = result.filter((t) => t.action === filterAction || t.action === `margin_call_${filterAction}`);
     }
 
     if (searchTicker.trim()) {
@@ -130,8 +131,8 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
     }
 
     if (dateFrom) {
-      const fromDate = new Date(dateFrom);
-      fromDate.setHours(0, 0, 0, 0);
+      // With a time on it, the picked day is read in the player's own time zone.
+      const fromDate = new Date(`${dateFrom}T00:00:00`);
       result = result.filter((t) => {
         const d = getTimestampDate(t.timestamp);
         return d && d >= fromDate;
@@ -139,8 +140,7 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
     }
 
     if (dateTo) {
-      const toDate = new Date(dateTo);
-      toDate.setHours(23, 59, 59, 999);
+      const toDate = new Date(`${dateTo}T23:59:59.999`);
       result = result.filter((t) => {
         const d = getTimestampDate(t.timestamp);
         return d && d <= toDate;
@@ -149,6 +149,8 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
 
     return result;
   }, [trades, filterAction, searchTicker, dateFrom, dateTo]);
+
+  const filtering = filterAction !== 'all' || !!searchTicker.trim() || !!dateFrom || !!dateTo;
 
   // Running P&L total for filtered sell/cover trades
   const totalPL = useMemo(() => {
@@ -247,10 +249,9 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
         <div className="flex-1 overflow-y-auto p-4">
           {loading ? (
             <p className={`text-center py-8 ${mutedClass}`}>Loading trades...</p>
-          ) : filtered.length === 0 ? (
-            <p className={`text-center py-8 ${mutedClass}`}>No trades found</p>
           ) : (
             <div className="space-y-2">
+              {filtered.length === 0 && <p className={`text-center py-8 ${mutedClass}`}>No trades found</p>}
               {filtered.map((trade) => {
                 // Dividend payouts are a different shape — render separately
                 if (trade.action === 'dividend') {
@@ -363,6 +364,11 @@ const TradeHistoryModal = ({ onClose }: { onClose: () => void }) => {
                   </div>
                 );
               })}
+              {hasMore && filtering && (
+                <p className={`text-center text-xs ${mutedClass}`}>
+                  Searched your latest {trades.length} trades. Load more to look further back.
+                </p>
+              )}
               {hasMore && (
                 <button
                   onClick={loadMore}

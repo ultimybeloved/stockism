@@ -181,11 +181,16 @@ export async function runWeeklyCrewRankings({ postToDiscord = true } = {}) {
     reportError(err, { where: 'runWeeklyCrewRankings.weekOpenPrices' });
   }
 
+  // The stats from the run before this one. Their weekId says whether this is a
+  // re-run inside the same week (the admin's recompute buttons).
+  const oldStats = (await db.collection('market').doc('crewStats').get()).data();
+  const headsThisWeek: Record<string, { uid: string; weeks: number }> =
+    oldStats?.weekId === getWeekId() ? oldStats?.heads || {} : {};
+
   // Last week's rivalries, paid at last week's multipliers (still in crewStats
   // until the write below). Isolated: a failure must not cost the crowns.
   let rivalry: { results: Record<string, RivalryResult>; winners: string[] } | null = null;
   try {
-    const oldStats = (await db.collection('market').doc('crewStats').get()).data();
     const users = usersSnapshot.docs.map((d) => ({ id: d.id, data: d.data() }));
     rivalry = await settleRivalryWeek(prevWeekId, users, oldStats);
   } catch (err) {
@@ -230,7 +235,9 @@ export async function runWeeklyCrewRankings({ postToDiscord = true } = {}) {
 
     if (winner) {
       const kept = prevHead && prevHead.uid === winner.uid;
-      const newStreak = kept ? prevHead.headStreak + 1 : 1;
+      // A re-run must not add another week to a reign it already counted.
+      const counted = headsThisWeek[c.id]?.uid === winner.uid ? headsThisWeek[c.id]!.weeks : null;
+      const newStreak = counted ?? (kept ? prevHead.headStreak + 1 : 1);
       heads[c.id] = {
         uid: winner.uid,
         displayName: winner.username || 'Anonymous',
@@ -257,13 +264,16 @@ export async function runWeeklyCrewRankings({ postToDiscord = true } = {}) {
       userUpdates.push({
         uid: winner.uid,
         update,
-        note: {
-          type: 'system',
-          title: `🔱 Crew Head of ${c.name}`,
-          message: kept
-            ? `You kept the crown. ${newStreak} weeks running.`
-            : `Biggest portfolio in your crew. The crown is yours.`,
-        },
+        note:
+          counted !== null && kept
+            ? null
+            : {
+                type: 'system',
+                title: `🔱 Crew Head of ${c.name}`,
+                message: kept
+                  ? `You kept the crown. ${newStreak} weeks running.`
+                  : `Biggest portfolio in your crew. The crown is yours.`,
+              },
       });
 
       if (prevHead && !kept) {
@@ -461,14 +471,14 @@ async function sendWeeklyRecaps(
   crewName: (id: string) => string,
 ) {
   let sent = 0;
-  for (const d of docs) {
+  const sendOne = async (d: admin.firestore.QueryDocumentSnapshot) => {
     const u = d.data();
-    if (u.isBot || u.isBanned) continue;
+    if (u.isBot || u.isBanned) return;
     // Already sent: a second run of the job must not ring the bell again.
-    if (u.weeklyRecap?.weekId === weekId) continue;
+    if (u.weeklyRecap?.weekId === weekId) return;
     const wp: WeeklyProgress | undefined = u.weeklyMissions?.[weekId];
     const active = !!wp && ((wp.tradeCount || 0) > 0 || Object.keys(wp.claimed || {}).length > 0 || !!wp.checkinDays);
-    if (!active) continue;
+    if (!active) return;
     const crew: string | null = u.crew || null;
     const eventValue = Math.max(0, u.eventPositionsValue || 0);
     const recap = computeWeeklyRecap({
@@ -484,7 +494,7 @@ async function sendWeeklyRecaps(
       openPrices: prices.open,
       prices: prices.now,
     });
-    if (!recap) continue;
+    if (!recap) return;
     // Stored for the home card and the Missions page; the bell links there.
     await d.ref.update({ weeklyRecap: recap });
     await writeNotification(d.id, {
@@ -494,6 +504,10 @@ async function sendWeeklyRecaps(
       data: { weeklyRecap: weekId },
     });
     sent++;
+  };
+  // One player's failure must not cost everyone after them their slip.
+  for (const d of docs) {
+    await sendOne(d).catch((err) => reportError(err, { where: 'sendWeeklyRecaps', uid: d.id }));
   }
   logger.info(`Weekly recaps ${weekId}: ${sent} sent`);
 }

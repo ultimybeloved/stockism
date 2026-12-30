@@ -7,6 +7,7 @@
 // shouldn't be charged for it. They still keep the derived state consistent, so
 // nothing here can leave an account in a shape the game can't read.
 import { grantedValueUpdate } from '../shared/equity';
+import { seasonMarginUpdate } from '../season/seasonTiers';
 import * as functions from 'firebase-functions/v1';
 import { cf, requireAdmin } from '../shared/fnConfig';
 import * as admin from 'firebase-admin';
@@ -20,6 +21,7 @@ import { cohortRemoveUpdate } from '../shared/cohorts';
 import type { UserData } from '../shared/types';
 import { recordLedger } from '../shared/ledger';
 import { logAdminAction } from '../shared/adminLog';
+import { cancelOpenOrders } from '../orders/openOrders';
 
 const getUserRef = async (userId: unknown) => {
   if (!userId || typeof userId !== 'string') {
@@ -218,6 +220,9 @@ export const adminSetMargin = cf().https.onCall(
     if (clearDebt) {
       update.marginUsed = 0;
       update.activeLoan = FieldValue.delete();
+      // Forgiven debt raises net worth without a trade, so it books as free
+      // money, and the season stops counting the loan from now.
+      Object.assign(update, grantedValueUpdate(previousMarginUsed), seasonMarginUpdate(userData as UserData, 0));
     }
 
     await ref.update(update);
@@ -276,7 +281,10 @@ export const adminSetHolding = cf().https.onCall(
     const update: Record<string, unknown> = {};
     if (rounded <= 0) {
       update[`holdings.${ticker}`] = FieldValue.delete();
-      update[`costBasis.${ticker}`] = FieldValue.delete();
+      // The rest of the position's records go with it, as a full sell leaves them.
+      for (const map of ['costBasis', 'lowestWhileHolding', 'ipoLockup', 'marginLockup']) {
+        update[`${map}.${ticker}`] = FieldValue.delete();
+      }
     } else {
       update[`holdings.${ticker}`] = rounded;
       if (costBasis !== undefined && costBasis !== null) {
@@ -336,6 +344,7 @@ export const adminDeleteUser = cf({ timeoutSeconds: 120 }).https.onCall(
     if (ref.id === ADMIN_UID) {
       throw new functions.https.HttpsError('failed-precondition', "The admin account can't be deleted here.");
     }
+    await cancelOpenOrders(ref.id, 'Account deleted');
     await purgeAccount(ref.id, userData as Record<string, unknown>, `admin:${context.auth!.uid}`);
     await logAdminAction(context, {
       action: 'delete_user',
@@ -346,6 +355,32 @@ export const adminDeleteUser = cf({ timeoutSeconds: 120 }).https.onCall(
     return { success: true, userId: ref.id };
   },
 );
+
+// What an account keeps outside its own document: its chart history, price
+// alerts, and notifications, and the two Discord records that name its uid.
+const MOVED_SUBCOLLECTIONS = ['portfolioHistory', 'priceAlerts', 'notifications'];
+const moveAccountRecords = async (fromId: string, toId: string, discordId: unknown) => {
+  const users = db.collection('users');
+  const writer = db.bulkWriter();
+  const writes: Promise<unknown>[] = [];
+  for (const name of MOVED_SUBCOLLECTIONS) {
+    const [old, own] = await Promise.all([
+      users.doc(fromId).collection(name).get(),
+      users.doc(toId).collection(name).get(),
+    ]);
+    // The new uid's own records go with the account they described.
+    const kept = new Set(old.docs.map((d) => d.id));
+    for (const d of own.docs) if (!kept.has(d.id)) writes.push(writer.delete(d.ref));
+    for (const d of old.docs) writes.push(writer.set(users.doc(toId).collection(name).doc(d.id), d.data()));
+  }
+  await Promise.all([writer.close(), ...writes]);
+
+  if (!discordId) return;
+  for (const name of ['discordBindings', 'welcomeStreaks']) {
+    const ref = db.collection(name).doc(String(discordId));
+    if ((await ref.get()).data()?.uid === fromId) await ref.update({ uid: toId });
+  }
+};
 
 /**
  * Move one account onto another uid (a player who lost access and signed up
@@ -408,6 +443,8 @@ export const adminTransferAccount = cf({ timeoutSeconds: 120 }).https.onCall(
       return { oldData, newData };
     });
 
+    await cancelOpenOrders(fromId, 'Account moved');
+    await moveAccountRecords(fromId, toId, oldData.discordId);
     // The old account is gone either way; its name and Discord moved with it.
     await purgeAccount(fromId, oldData, `admin_transfer:${context.auth!.uid}`, { keepIdentity: true });
     await logAdminAction(context, {

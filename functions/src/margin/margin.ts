@@ -35,6 +35,7 @@ type MarginUser = UserData & {
 // Seasons average margin owed over time, so every change to marginUsed logs it.
 import { seasonMarginUpdate } from '../season/seasonTiers';
 import { recordLedger } from '../shared/ledger';
+import { orderSession, readBook } from '../orders/preMarketBook';
 
 export const repayMargin = cf().https.onCall(async (data: { amount?: unknown }, context) => {
   requireAppCheck(context);
@@ -109,7 +110,7 @@ export const bailout = cf().https.onCall(async (_data: unknown, context) => {
   const userRef = db.collection('users').doc(uid);
 
   return db.runTransaction(async (transaction) => {
-    const [userDoc, ladderDoc, predDoc, liveLimits, livePreMarket] = await Promise.all([
+    const [userDoc, ladderDoc, predDoc, liveLimits, livePreMarket, writeBook] = await Promise.all([
       transaction.get(userRef),
       transaction.get(db.collection('ladderGameUsers').doc(uid)),
       transaction.get(db.collection('predictions').doc('current')),
@@ -117,6 +118,7 @@ export const bailout = cf().https.onCall(async (_data: unknown, context) => {
         db.collection('limitOrders').where('userId', '==', uid).where('status', 'in', ['PENDING', 'PARTIALLY_FILLED']),
       ),
       transaction.get(db.collection('preMarketOrders').where('userId', '==', uid).where('status', '==', 'PENDING')),
+      readBook(transaction),
     ]);
     if (!userDoc.exists) throw new functions.https.HttpsError('not-found', 'User not found.');
 
@@ -153,6 +155,13 @@ export const bailout = cf().https.onCall(async (_data: unknown, context) => {
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
+    // Off the public pre-market totals too, as a cancel by hand does.
+    writeBook(
+      livePreMarket.docs.map((d) => {
+        const { ticker, action, shares, createdAt } = d.data();
+        return { ticker, action, shares, sign: -1, session: orderSession(createdAt) };
+      }),
+    );
 
     const currentCrew = userData.crew;
 

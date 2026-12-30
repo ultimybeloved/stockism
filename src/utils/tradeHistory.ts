@@ -13,7 +13,7 @@ export interface TradeRecord {
   amount: number;
   price: number;
   totalValue?: number;
-  profitPercent?: number | null;
+  /** Average price the closed shares were bought (or shorted) at. Missing on trades before 2026-12-30. */
   costBasisAtTrade?: number;
   timestamp?: TimestampLike | { toDate: () => Date };
 }
@@ -45,30 +45,16 @@ export const formatTimestamp = (ts: TradeRecord['timestamp']): string => {
 
 /**
  * Realised P&L for a closing trade, or null for one that opened a position.
- * Prefers the profitPercent stamped on the record at fill time and falls back
- * to the cost basis captured with it. Covers invert: on a short, price going
- * down is the profit.
+ * Covers invert: on a short, price going down is the profit.
  */
 export const getTradeProfit = (trade: TradeRecord): { amount: number; percent: number } | null => {
   const isClosing = trade.action === 'sell' || trade.action === 'cover' || trade.action === 'margin_call_cover';
   if (!isClosing) return null;
 
-  if (trade.profitPercent !== undefined && trade.profitPercent !== null) {
-    return {
-      percent: trade.profitPercent,
-      amount: (trade.totalValue || trade.price * trade.amount) * (trade.profitPercent / 100),
-    };
-  }
-
-  if (trade.costBasisAtTrade && trade.price) {
-    const pl = (trade.price - trade.costBasisAtTrade) * trade.amount;
-    const percent =
-      trade.costBasisAtTrade > 0 ? ((trade.price - trade.costBasisAtTrade) / trade.costBasisAtTrade) * 100 : 0;
-    const isShortClose = trade.action === 'cover' || trade.action === 'margin_call_cover';
-    return { amount: isShortClose ? -pl : pl, percent };
-  }
-
-  return null;
+  const cost = trade.costBasisAtTrade || 0;
+  if (cost <= 0 || !trade.price) return null;
+  const perShare = trade.action === 'sell' ? trade.price - cost : cost - trade.price;
+  return { amount: perShare * trade.amount, percent: (perShare / cost) * 100 };
 };
 
 /** Download the given trades as a CSV. */

@@ -18,7 +18,7 @@ import { logAdminAction } from '../shared/adminLog';
 export const adminSetDiscordWall = cf().https.onCall(async (data, context) => {
   requireAdmin(context);
 
-  const { userId, value } = data;
+  const { userId, value } = data || {};
   if (!userId || typeof value !== 'boolean') {
     throw new functions.https.HttpsError('invalid-argument', 'userId and boolean value required');
   }
@@ -54,7 +54,7 @@ export const adminSetDiscordWall = cf().https.onCall(async (data, context) => {
 export const adminUnlinkDiscord = cf().https.onCall(async (data, context) => {
   requireAdmin(context);
 
-  const { userId } = data;
+  const { userId } = data || {};
   if (!userId) {
     throw new functions.https.HttpsError('invalid-argument', 'userId required');
   }

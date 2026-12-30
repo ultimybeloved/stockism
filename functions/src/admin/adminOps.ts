@@ -21,7 +21,7 @@ import { logAdminAction } from '../shared/adminLog';
 export const removeAchievement = cf().https.onCall(async (data, context) => {
   requireAdmin(context);
 
-  const { userId, achievementId } = data;
+  const { userId, achievementId } = data || {};
   if (!userId || !achievementId) {
     throw new functions.https.HttpsError('invalid-argument', 'userId and achievementId required');
   }
@@ -56,7 +56,7 @@ export const removeAchievement = cf().https.onCall(async (data, context) => {
 export const reinstateUser = cf().https.onCall(async (data, context) => {
   requireAdmin(context);
 
-  const { userId } = data;
+  const { userId } = data || {};
   if (!userId) {
     throw new functions.https.HttpsError('invalid-argument', 'userId required');
   }

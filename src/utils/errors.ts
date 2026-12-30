@@ -29,7 +29,9 @@ export const errorMessage = (error: unknown): string => messageOf(error);
 export const isContentionError = (error: unknown): boolean => {
   if (callableErrorCode(error) === 'aborted') return true;
   const msg = messageOf(error);
-  return msg.includes('busy') || msg.includes('try again') || msg.includes('contention');
+  // Not "try again": the server says that about failures of every kind, and a
+  // retry of one that went through on its side would trade twice.
+  return msg.includes('busy') || msg.includes('contention');
 };
 
 /**
@@ -91,3 +93,12 @@ export const isInfraError = (error: unknown): boolean => {
     msg.includes('PERMISSION_DENIED')
   );
 };
+
+/**
+ * What to tell the player: the server's own reason when it refused on purpose
+ * (a ban or the Discord check included), or `fallback` when something broke.
+ */
+export const reasonOr = (error: unknown, fallback: string): string =>
+  isExpectedRejection(error) || callableErrorCode(error) === 'permission-denied'
+    ? messageOf(error) || fallback
+    : fallback;

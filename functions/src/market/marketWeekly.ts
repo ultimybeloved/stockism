@@ -15,7 +15,7 @@ import { sendDiscordMessage, crewEmoji, pxe } from '../shared/discordApi';
 import { CREW_MAP } from '../shared/crews';
 import { weekInReviewEmbed } from './weekInReview';
 import { getLastActiveMs, sumMarketActivity, recordHeartbeat } from '../shared/activity';
-import { priceHistoryRef } from '../shared/marketData';
+import { closesAt, priceAtOrBefore, priceHistoryRef } from '../shared/marketData';
 import { reportError } from '../shared/sentry';
 import { isRosterTicker } from '../shared/roster';
 import { netWorthOf, tradingNetWorthOf, snapshotNetWorth, netReturnPercent, grantedSince } from '../shared/equity';
@@ -121,20 +121,16 @@ export async function runWeeklyMarketSummary() {
     const now = Date.now();
     const weekAgo = now - ONE_WEEK_MS;
 
-    // Weekly price changes
+    // Weekly price changes. Busy stocks' live points don't reach back a week, so
+    // last Thursday's close stands in.
+    const weekAgoCloses = await closesAt(weekAgo);
     const weeklyChanges: { ticker: string; change: number; price: number; priceWeekAgo: number }[] = [];
     Object.entries(prices).forEach(([ticker, currentPrice]) => {
       if (!isRosterTicker(ticker)) return;
       const history = priceHistory[ticker] || [];
       if (history.length === 0) return;
 
-      let priceWeekAgo = history[0]!.price;
-      for (let i = history.length - 1; i >= 0; i--) {
-        if (history[i]!.timestamp <= weekAgo) {
-          priceWeekAgo = history[i]!.price;
-          break;
-        }
-      }
+      const priceWeekAgo = priceAtOrBefore(history, weekAgo) ?? weekAgoCloses[ticker] ?? history[0]!.price;
 
       const change = priceWeekAgo > 0 ? ((currentPrice - priceWeekAgo) / priceWeekAgo) * 100 : 0;
       weeklyChanges.push({ ticker, price: currentPrice, change, priceWeekAgo });

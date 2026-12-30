@@ -54,7 +54,11 @@ export interface Giveaway {
     flair?: string | null;
   }[];
   announced?: boolean;
+  /** Runs that left somebody unpaid. */
+  payAttempts?: number;
 }
+
+const MAX_PAY_ATTEMPTS = 5;
 
 export const giveawayRef = (id: string) => db.collection('giveaways').doc(id);
 export const enterButtonId = (id: string) => `giveaway:enter:${id}`;
@@ -278,6 +282,7 @@ export async function finishGiveaway(id: string): Promise<Giveaway | null> {
   // Pay person by person, so someone who won several prizes gets one message.
   const byUid = new Map<string, NonNullable<Giveaway['winners']>>();
   for (const w of g.winners || []) byUid.set(w.uid, [...(byUid.get(w.uid) || []), w]);
+  let unpaid = 0;
   for (const [uid, wins] of byUid) {
     const said: string[] = [];
     for (const w of wins) {
@@ -290,7 +295,7 @@ export async function finishGiveaway(id: string): Promise<Giveaway | null> {
         );
         if (paid) said.push(paid);
       } catch (err) {
-        // The next scheduled run retries anything left unpaid.
+        unpaid++;
         reportError(err, { where: 'finishGiveaway.pay', id, uid, tier: w.tier });
       }
     }
@@ -307,6 +312,16 @@ export async function finishGiveaway(id: string): Promise<Giveaway | null> {
     } catch (err) {
       reportError(err, { where: 'finishGiveaway.notify', id, uid });
     }
+  }
+
+  // Stay in `drawing` while a prize is unpaid: the next run (5 minutes) retries it,
+  // and nobody already paid is paid twice. After a few tries it closes anyway, so
+  // one broken prize can't hold up everyone's announcement forever.
+  if (unpaid) {
+    const attempts = (g.payAttempts || 0) + 1;
+    await ref.update({ payAttempts: attempts });
+    if (attempts < MAX_PAY_ATTEMPTS) return { ...g, payAttempts: attempts };
+    logger.error(`giveaway ${id}: closed with ${unpaid} prize(s) unpaid after ${attempts} tries`);
   }
 
   const announce = await db.runTransaction(async (tx) => {

@@ -771,6 +771,20 @@ async function rivalrySection() {
 
   await settleRivalryWeek(wk, users, null);
   check('settling again pays nobody twice', (await getUser('r1')).cash === r1.cash);
+
+  // A payment that failed the first time is saved on the board and paid by the next run.
+  await seedUser('r8', rv(CREW, RIVALRY.qualifyMissions));
+  await db
+    .collection('rivalries')
+    .doc(wk)
+    .update({ unpaid: [{ uid: 'r8', crew: CREW, won: true, reward: 400 }] });
+  await settleRivalryWeek(wk, users, null);
+  check(
+    'a failed payment is made on the next run, once',
+    near((await getUser('r8')).cash, 1400) &&
+      (await db.collection('rivalries').doc(wk).get()).data().unpaid.length === 0,
+    (await getUser('r8')).cash,
+  );
 }
 
 it('missions and check-in', main);

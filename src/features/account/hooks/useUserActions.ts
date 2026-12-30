@@ -9,6 +9,7 @@ import { errorMessage as messageOf } from '../../../utils/errors';
 import type { User } from 'firebase/auth';
 import type { AppContextValue, LooseDoc } from '../../../context/AppContext';
 import type { UserData } from '../../../types';
+import { reportError } from '../../../monitoring';
 
 export interface LimitOrderRequest {
   ticker: string;
@@ -91,9 +92,14 @@ export function useUserActions({
       if (!user) return;
       const userRef = doc(db, 'users', user.uid);
       const isEnabled = !!userData?.drip?.[ticker];
-      await updateDoc(userRef, { [`drip.${ticker}`]: isEnabled ? deleteField() : true });
+      try {
+        await updateDoc(userRef, { [`drip.${ticker}`]: isEnabled ? deleteField() : true });
+      } catch (err) {
+        reportError(err, { where: 'handleToggleDrip', ticker });
+        showNotification('error', "Couldn't save that. Please try again.");
+      }
     },
-    [user, userData],
+    [user, userData, showNotification],
   );
 
   // Delete account
@@ -117,8 +123,13 @@ export function useUserActions({
 
   const handleMarginTutorialComplete = useCallback(async () => {
     if (!user) return;
-    await updateDoc(doc(db, 'users', user.uid), { marginTutorialCompleted: true });
-  }, [user]);
+    try {
+      await updateDoc(doc(db, 'users', user.uid), { marginTutorialCompleted: true });
+    } catch (err) {
+      reportError(err, { where: 'handleMarginTutorialComplete' });
+      showNotification('error', "Couldn't save that. Please try again.");
+    }
+  }, [user, showNotification]);
 
   const handleOnboardingComplete = useCallback(async () => {
     if (!user) return;

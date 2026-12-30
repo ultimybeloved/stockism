@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db } from '../../../firebase';
-import { collection, query, where, orderBy, getDocs, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { usePortfolioHistory } from './usePortfolioHistory';
 import { errorMessage } from '../../../utils/errors';
 import type { User } from 'firebase/auth';
@@ -30,30 +30,20 @@ export function usePortfolioModalData(
   const [loadingOrders, setLoadingOrders] = useState(false);
   const { history: portfolioHistory, loading: loadingHistory } = usePortfolioHistory(user, timeRange);
 
-  // Load pending limit orders
+  // Live, so an order placed, filled or canceled anywhere shows up on its own.
   useEffect(() => {
-    if (!user) return;
-
-    const loadPendingOrders = async () => {
-      try {
-        const ordersRef = collection(db, 'limitOrders');
-        const q = query(
-          ordersRef,
-          where('userId', '==', user.uid),
-          where('status', 'in', ['PENDING', 'PARTIALLY_FILLED']),
-          orderBy('createdAt', 'desc'),
-        );
-
-        const snapshot = await getDocs(q);
-        const orders = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as PendingOrder);
-
-        setPendingOrders(orders);
-      } catch (error) {
-        console.error('Error loading orders:', error);
-      }
-    };
-
-    loadPendingOrders();
+    if (!user) return undefined;
+    const q = query(
+      collection(db, 'limitOrders'),
+      where('userId', '==', user.uid),
+      where('status', 'in', ['PENDING', 'PARTIALLY_FILLED']),
+      orderBy('createdAt', 'desc'),
+    );
+    return onSnapshot(
+      q,
+      (snap) => setPendingOrders(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as PendingOrder)),
+      (error) => console.error('Error loading orders:', error),
+    );
   }, [user]);
 
   // Confirmation is handled in PendingOrdersList with a two-step button,
@@ -65,9 +55,6 @@ export function usePortfolioModalData(
         status: 'CANCELED',
         updatedAt: serverTimestamp(),
       });
-
-      // Remove from list immediately
-      setPendingOrders((prev) => prev.filter((o) => o.id !== orderId));
     } catch (error) {
       console.error('Error canceling order:', error);
       showNotification('error', `Failed to cancel order: ${errorMessage(error)}`);

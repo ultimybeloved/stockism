@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CHARACTERS } from '../../../characters';
 import { ADMIN_UIDS } from '../../../constants';
 import { isWeeklyHalt } from '../../../utils/marketHours';
@@ -58,6 +58,7 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
   const dialogRef = useModalFocus();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: string; text: string } | null>(null);
+  const messageTimer = useRef<number | undefined>(undefined);
 
   const isAdmin = user && ADMIN_UIDS.includes(user.uid);
 
@@ -70,7 +71,9 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
 
   const showMessage = (type: string, text: string) => {
     setMessage({ type, text });
-    setTimeout(() => setMessage(null), 5000);
+    // A newer message restarts the clock instead of being cut short by this one.
+    clearTimeout(messageTimer.current);
+    messageTimer.current = window.setTimeout(() => setMessage(null), 5000);
   };
   const common = { textClass, mutedClass, inputClass, loading };
 

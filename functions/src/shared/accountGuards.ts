@@ -31,6 +31,15 @@ export function checkDiscordWall(userData: UserData | null | undefined) {
   }
 }
 
+/** The groups of an IPv6 address, with the zeros a "::" stands for written out. */
+const ipv6Groups = (addr: string): string[] => {
+  const [head = '', tail] = addr.split('::');
+  if (tail === undefined) return addr.split(':');
+  const start = head ? head.split(':') : [];
+  const end = tail ? tail.split(':') : [];
+  return [...start, ...Array<string>(Math.max(0, 8 - start.length - end.length)).fill('0'), ...end];
+};
+
 /**
  * Collapse an address to the thing that identifies a connection rather than a
  * session. IPv4 is used whole. IPv6 keeps only the routing prefix, because the
@@ -41,7 +50,9 @@ export function networkKey(ip: unknown): string | null {
   if (!ip || typeof ip !== 'string' || ip === 'unknown') return null;
   const addr = ip.trim().toLowerCase();
   if (!addr.includes(':')) return addr; // IPv4
-  const groups = addr.split(':');
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(addr); // IPv4 written as IPv6
+  if (mapped) return mapped[1]!;
+  const groups = ipv6Groups(addr);
   if (groups.length < ALT_IPV6_PREFIX_GROUPS) return addr;
   return groups.slice(0, ALT_IPV6_PREFIX_GROUPS).join(':') + '::/64';
 }
