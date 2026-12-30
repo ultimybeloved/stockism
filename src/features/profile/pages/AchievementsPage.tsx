@@ -11,11 +11,7 @@ import AchievementCard from '../components/AchievementCard';
 import { achievementProgress } from '../utils/achievementProgress';
 import { ACHIEVEMENT_CATEGORIES } from '../utils/achievementCategories';
 
-const AchievementsPage = ({
-  onPinAction,
-}: {
-  onPinAction?: (action: PinAction, payload: unknown, cost?: number) => void;
-}) => {
+const AchievementsPage = ({ onPinAction }: { onPinAction?: (action: PinAction, payload: unknown) => void }) => {
   const { userData } = useSession();
 
   const { cardClass, textClass, mutedClass } = themeClasses;
@@ -32,7 +28,7 @@ const AchievementsPage = ({
   const maxSlots = getMaxAchievementSlots(userData);
   const canWearPins = !!userData && !!onPinAction;
   const togglePin = (id: string) =>
-    onPinAction?.('setAchievementPins', toggleDisplayedPin(displayedPins, id, maxSlots), 0);
+    onPinAction?.('setAchievementPins', toggleDisplayedPin(displayedPins, id, maxSlots));
 
   // Taking a pin off from the top row needs a second tap: a misclick there
   // would send the player scrolling to find the achievement again.

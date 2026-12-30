@@ -3,6 +3,7 @@ import { useTheme, useSession } from '../../../context/AppContext';
 import { usePriceHistory } from '../hooks/usePriceHistory';
 import { useChapterMarkers } from '../hooks/useChapterMarkers';
 import { useChapterFlags } from './ChapterFlagsToggle';
+import { usePhone } from '../../../shared/hooks/useMediaQuery';
 import SplitMarkers from './SplitMarkers';
 import { chapterMarkerTitle, type ChapterMarker } from '../../../rules/chapterMarkers';
 import { formatAxisLabels } from '../../../utils/formatters';
@@ -57,6 +58,7 @@ const PriceChart = ({ ticker, basePrice, currentPrice, timeRange, chartType = 'a
   // of steps reads as trading through the halt. Admins can put the steps back to
   // see what actually happened. Nobody else gets the toggle, or the extra read.
   const isAdmin = Boolean(user && ADMIN_UIDS.includes(user.uid));
+  const axisFont = usePhone() ? 18 : 13;
   const [showReviewSteps, setShowReviewSteps] = useState(false);
   const {
     fullHistory,
@@ -205,7 +207,7 @@ const PriceChart = ({ ticker, basePrice, currentPrice, timeRange, chartType = 'a
       <svg
         ref={chartRef}
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-        className="w-full cursor-crosshair"
+        className="w-full overflow-visible cursor-crosshair"
         style={{ touchAction: 'none' }}
         onMouseMove={handleMove}
         onMouseLeave={() => {
@@ -235,10 +237,15 @@ const PriceChart = ({ ticker, basePrice, currentPrice, timeRange, chartType = 'a
                 stroke={darkMode ? '#334155' : '#e2e8f0'}
                 strokeWidth="1"
               />
-              {/* The SVG scales down to ~57% on phones, so this renders near 7px
-                  there — don't shrink it below 13 or mobile loses the labels. */}
+              {/* The SVG scales down to ~57% on phones, hence the larger size there. */}
               {axisLabels[i] && (
-                <text x={PAD_X - 8} y={y + 4} textAnchor="end" fill={darkMode ? '#94a3b8' : '#64748b'} fontSize="13">
+                <text
+                  x={PAD_X - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  fill={darkMode ? '#94a3b8' : '#64748b'}
+                  fontSize={axisFont}
+                >
                   {axisLabels[i]}
                 </text>
               )}

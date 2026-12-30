@@ -44,8 +44,9 @@ const MarginTutorialModal = ({ onClose, onComplete, reviewMode = false }: Margin
   const toggleCheck = (i: number) => setChecks((prev) => prev.map((v, idx) => (idx === i ? !v : v)));
 
   const handleComplete = () => {
+    // Saving that they've read it swaps this for the margin box (AppModals), so
+    // closing here too would shut both.
     onComplete?.();
-    onClose();
   };
 
   return (

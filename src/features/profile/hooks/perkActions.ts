@@ -2,7 +2,6 @@
 // switch. Split out of usePinShop, which calls this for those three actions.
 import { playSound } from '../../../utils/sounds';
 import { purchasePinFunction } from '../../../api/callables';
-import { afterShopPayment } from '../../../rules/shop';
 import type { ActionHookDeps } from '../../../shared/hooks/types';
 
 export type PerkAction = 'buyStreakSaver' | 'buyAutopilot' | 'setAutopilot';
@@ -14,7 +13,6 @@ export const isPerkAction = (action: string): action is PerkAction =>
 export async function runPerkAction(
   action: PerkAction,
   payload: unknown,
-  cost: number,
   { setUserData, showNotification }: Pick<ActionHookDeps, 'setUserData' | 'showNotification'>,
 ) {
   if (action === 'buyStreakSaver') {
@@ -25,7 +23,6 @@ export async function runPerkAction(
         ? {
             ...prev,
             ...(until ? { streakSaverUntil: until } : { streakSaverPermanent: true }),
-            ...afterShopPayment(prev, cost),
           }
         : prev,
     );
@@ -33,7 +30,7 @@ export async function runPerkAction(
     showNotification('success', 'Streak saver on. Every check-in pays the top reward.');
   } else if (action === 'buyAutopilot') {
     await purchasePinFunction({ action: 'buyAutopilot' });
-    setUserData((prev) => (prev ? { ...prev, missionAutopilot: true, ...afterShopPayment(prev, cost) } : prev));
+    setUserData((prev) => (prev ? { ...prev, missionAutopilot: true } : prev));
     playSound('purchase');
     showNotification('success', 'Mission Autopilot on. Your missions are claimed for you from now on.');
   } else {

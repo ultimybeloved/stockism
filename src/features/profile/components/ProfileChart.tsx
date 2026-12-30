@@ -94,12 +94,12 @@ const ProfileChart = ({
       <div className="flex justify-between items-center mb-2">
         <div>
           <h3 className={`font-semibold ${textClass}`}>Portfolio Value</h3>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2">
             <span className={`text-xl font-bold ${textClass}`}>
               {formatCurrency(hoveredPoint?.value ?? portfolioValue)}
             </span>
             <span
-              className={`text-sm font-semibold ${colorBlindMode ? (header.isUp ? 'text-teal-500' : 'text-purple-500') : header.isUp ? 'text-green-500' : 'text-red-500'}`}
+              className={`text-sm font-semibold whitespace-nowrap ${colorBlindMode ? (header.isUp ? 'text-teal-500' : 'text-purple-500') : header.isUp ? 'text-green-500' : 'text-red-500'}`}
             >
               {header.isUp ? '▲' : '▼'} {formatChange(header.pct)}
             </span>

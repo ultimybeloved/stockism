@@ -135,16 +135,19 @@ export const formatTimeAgo = (ts: TimestampLike): string => {
 };
 
 /**
- * Format a chart's y-axis gridline values as dollar labels.
+ * Format a chart's y-axis gridline values as labels (dollars unless symbol says otherwise).
  * Starts at the coarsest precision and adds decimals until every label is
  * distinct, so a tight price range never renders as "$85, $85, $85, $84".
  * On perfectly flat data (all gridlines equal) only the middle label is kept.
  * @param {number[]} values - Gridline values, in render order
- * @param {{kilo?: boolean}} [opts] - kilo: render as "$3.0k" style
+ * @param {{kilo?: boolean, symbol?: string}} [opts] - kilo: render as "$3.0k" style; symbol: '' for plain numbers
  * @returns {string[]} One label per input value ('' = skip rendering)
  */
-export const formatAxisLabels = (values: number[], { kilo = false }: { kilo?: boolean } = {}): string[] => {
-  const fmt = (v: number, d: number) => (kilo ? `$${(v / 1000).toFixed(d)}k` : `$${v.toFixed(d)}`);
+export const formatAxisLabels = (
+  values: number[],
+  { kilo = false, symbol = '$' }: { kilo?: boolean; symbol?: string } = {},
+): string[] => {
+  const fmt = (v: number, d: number) => (kilo ? `${symbol}${(v / 1000).toFixed(d)}k` : `${symbol}${v.toFixed(d)}`);
   for (let d = kilo ? 1 : 0; d <= 2; d++) {
     const labels = values.map((v) => fmt(v, d));
     if (new Set(labels).size === labels.length) return labels;
@@ -173,3 +176,13 @@ export { round2 } from '../rules/money';
  * @returns {number} Rounded value
  */
 export const round3 = (value: number): number => Math.round(value * 1000) / 1000;
+
+/**
+ * A count with its word: "1 share", "2 shares".
+ * @param {number} count
+ * @param {string} word - Singular form
+ * @param {string} [text] - How to write the count, when plain grouping isn't right
+ * @returns {string}
+ */
+export const plural = (count: number, word: string, text = count.toLocaleString('en-US')): string =>
+  `${text} ${word}${count === 1 ? '' : 's'}`;

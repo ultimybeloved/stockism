@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   adminAddPlayerNoteFunction,
   adminDeletePlayerNoteFunction,
@@ -29,7 +29,7 @@ export function usePlayerFile(uid: string | null, showMessage: (type: string, te
     };
   }, [uid, nonce]);
 
-  const reload = () => setNonce((n) => n + 1);
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
 
   const addNote = async (text: string) => {
     if (!uid) return false;

@@ -107,7 +107,7 @@ export default function GiveawayCard({
           <span className={labelCls}>Ends (date, UTC)</span>
           <input
             type="date"
-            className={`${field} w-full`}
+            className={`${field} w-full dark:[color-scheme:dark]`}
             value={draft.endDate}
             onChange={(e) => g.patch({ endDate: e.target.value })}
           />

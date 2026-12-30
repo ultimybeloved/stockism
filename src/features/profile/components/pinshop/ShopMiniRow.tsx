@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { getCosmeticStyles } from '../../../../utils/cosmetics';
 import { themeClasses } from '../../../../utils/theme';
-import { formatCurrency } from '../../../../utils/formatters';
+import { formatCurrency, plural } from '../../../../utils/formatters';
 import { useSession } from '../../../../context/AppContext';
 import CosmeticLayers from '../../../../shared/components/cosmetics/CosmeticLayers';
 import CosmeticName from '../../../../shared/components/cosmetics/CosmeticName';
@@ -40,7 +40,9 @@ const ShopMiniRow = ({ cosmetic, compact, style, trend = 'split' }: ShopMiniRowP
         <div className={`font-semibold truncate ${textClass} ${compact ? 'text-sm' : ''}`}>
           <CosmeticName name={name} styles={cosmetics} />
         </div>
-        <div className={`${compact ? 'text-[10px]' : 'text-xs'} ${mutedClass}`}>{holdingsCount} characters</div>
+        <div className={`${compact ? 'text-[10px]' : 'text-xs'} ${mutedClass}`}>
+          {plural(holdingsCount, 'character')}
+        </div>
       </div>
       {!compact && (
         <div className={`text-right font-bold ${textClass}`}>{formatCurrency(userData?.portfolioValue || 0)}</div>

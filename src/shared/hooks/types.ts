@@ -27,6 +27,8 @@ export interface TradeConfirmation {
   amount: number;
   price: number;
   total: number;
+  /** What each share trades at (for a short, what each share ties up). */
+  perShare: number;
   name?: string;
   exitDiscount: number;
 }

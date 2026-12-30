@@ -7,7 +7,7 @@ import { crewPinSrc } from '../../../../constants/crests';
 import { flairCrewsOf, flairOf } from '../../../../rules/flairCrews';
 
 interface CrewPinSectionProps {
-  onPinAction: (action: PinAction, payload: unknown, cost?: number) => void;
+  onPinAction: (action: PinAction, payload: unknown) => void;
   chipClass: (active: boolean) => string;
 }
 
@@ -32,7 +32,7 @@ const CrewPinSection = ({ onPinAction, chipClass }: CrewPinSectionProps) => {
     <div>
       <h3 className={`font-semibold ${textClass} mb-2`}>Crew Pin</h3>
       <button
-        onClick={() => !isCrewHead && onPinAction('toggleCrewPin', !crewPinDisplayed, 0)}
+        onClick={() => !isCrewHead && onPinAction('toggleCrewPin', !crewPinDisplayed)}
         disabled={isCrewHead}
         className={`${chipClass(crewPinDisplayed)} ${isCrewHead ? 'cursor-default' : ''} inline-flex items-center`}
       >

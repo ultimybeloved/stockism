@@ -26,7 +26,6 @@ export function useCrewManagement({ user, userData, showNotification, setUserDat
               ? {
                   ...prev,
                   crew: crewId,
-                  cash: (prev.cash || 0) - totalTaken,
                   crewSwitchCooldown: Date.now(),
                   ...(freeSwitch && CREW_SWITCH_EVENT ? { freeCrewSwitchUsed: CREW_SWITCH_EVENT.id } : {}),
                   crewLockouts: freeSwitch
@@ -83,7 +82,6 @@ export function useCrewManagement({ user, userData, showNotification, setUserDat
           ? {
               ...prev,
               crew: null,
-              cash: (prev.cash || 0) - totalTaken,
               crewSwitchCooldown: Date.now(),
               crewLockouts: {
                 ...(prev.crewLockouts || {}),

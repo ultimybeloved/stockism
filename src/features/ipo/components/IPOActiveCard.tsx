@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CHARACTER_MAP } from '../../../characters';
 import { themeClasses } from '../../../utils/theme';
-import { formatCurrency, formatTimeRemaining } from '../../../utils/formatters';
+import { formatCurrency, formatTimeRemaining, plural } from '../../../utils/formatters';
 import { IPO_TOTAL_SHARES, IPO_MAX_PER_USER } from '../../../constants';
 import { useSession } from '../../../context/AppContext';
 
@@ -125,7 +125,7 @@ const IPOActiveCard = ({
       ) : userMaxedOut ? (
         <div className="mt-3 text-center">
           <p className="text-amber-500 font-semibold">✓ You've reached max IPO allocation</p>
-          <p className={`text-xs ${mutedClass}`}>You purchased {userIPOPurchases} shares</p>
+          <p className={`text-xs ${mutedClass}`}>You purchased {plural(userIPOPurchases, 'share')}</p>
         </div>
       ) : (
         <div className="mt-3 space-y-2">
@@ -173,7 +173,7 @@ const IPOActiveCard = ({
             </button>
           </div>
           <p className={`text-xs ${mutedClass}`}>
-            Max: {maxCanBuy} shares &nbsp;•&nbsp; Total:{' '}
+            Max: {plural(maxCanBuy, 'share')} &nbsp;•&nbsp; Total:{' '}
             <span className={`font-semibold ${textClass}`}>{formatCurrency(totalCost)}</span>
           </p>
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { collection, doc, query, where, onSnapshot, type Timestamp } from 'firebase/firestore';
 import { db } from '../../../firebase';
 import { createPreMarketOrderFunction, cancelPreMarketOrderFunction } from '../../../api/callables';
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
 import { getChangeColors, themeClasses } from '../../../utils/theme';
 import { calculatePriceImpactDollars, getBidAskPrices, liquidityFor } from '../../../utils/calculations';
 import { getPreMarketTimeRemaining, formatCountdown, isPreMarketLockout } from '../../../utils/marketHours';
@@ -143,6 +143,7 @@ const PreMarketModal = ({
   // clamping the box to 0.01 made a dust position impossible to queue: the order
   // went in and then failed at the auction every week.
   const isSell = action === 'sell';
+  const lockedCount = isSell ? roundShares(Math.max(0, (holdings || 0) - maxShares), true) : 0;
   const minShares = isSell ? Math.min(MIN_EXIT_SHARES, maxShares) : MIN_TRADE_SHARES;
   const snap = (n: number) => roundShares(n, isSell);
   const shares = entered === '' ? 0 : entered;
@@ -242,7 +243,8 @@ const PreMarketModal = ({
 
         {myActionOrder ? (
           <div className="mb-3 p-2 rounded-sm text-xs light:bg-yellow-50 light:border light:border-yellow-300 light:text-yellow-800 dark:bg-yellow-900/30 dark:border dark:border-yellow-600/40 dark:text-yellow-300">
-            You already have a {action} order queued ({myActionOrder.shares} shares). Cancel it below to replace it.
+            You already have a {action} order queued ({plural(myActionOrder.shares, 'share')}). Cancel it below to
+            replace it.
           </div>
         ) : locked ? (
           <div className="mb-3 p-2 rounded-sm text-xs light:bg-yellow-50 light:border light:border-yellow-300 light:text-yellow-800 dark:bg-yellow-900/30 dark:border dark:border-yellow-600/40 dark:text-yellow-300">
@@ -277,7 +279,7 @@ const PreMarketModal = ({
                   onBlur={() => {
                     if (shares < minShares) setEntered(minShares);
                   }}
-                  className="flex-1 text-center py-2 rounded-sm border light:bg-white light:border-amber-200 light:text-slate-900 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-100"
+                  className="flex-1 min-w-0 text-center py-2 rounded-sm border light:bg-white light:border-amber-200 light:text-slate-900 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-100"
                 />
                 <button
                   aria-label="One more share"
@@ -297,6 +299,16 @@ const PreMarketModal = ({
               {maxShares === 0 && (
                 <p className="text-xs text-red-500 mt-1">
                   {action === 'buy' ? 'Insufficient funds' : holdings ? 'Your shares are locked' : 'No shares owned'}
+                </p>
+              )}
+              {maxShares > 0 && shares > maxShares && (
+                <p className="text-xs text-red-500 mt-1">
+                  You can {action} up to {plural(maxShares, 'share', formatShares(maxShares))} right now
+                </p>
+              )}
+              {isSell && maxShares > 0 && lockedCount > 0 && (
+                <p className={`text-xs ${mutedClass} mt-1`}>
+                  {plural(lockedCount, 'share', formatShares(lockedCount))} locked for now
                 </p>
               )}
             </div>
@@ -320,7 +332,7 @@ const PreMarketModal = ({
                   <span className={`font-semibold ${getChangeColors(o.action === 'buy', cb).text}`}>
                     {o.action.toUpperCase()}
                   </span>{' '}
-                  {o.shares} shares @ {formatCurrency(o.action === 'buy' ? ask : bid)} est.
+                  {plural(o.shares, 'share')} @ {formatCurrency(o.action === 'buy' ? ask : bid)} est.
                 </span>
                 {locked ? (
                   <span className="text-xs px-2 py-1 light:text-slate-600 dark:text-zinc-400">Locked</span>

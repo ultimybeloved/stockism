@@ -1,6 +1,6 @@
 import { themeClasses } from '../../../utils/theme';
 import { formatTimeAgo, formatCurrency } from '../../../utils/formatters';
-import { getNotificationMeta, getNotificationDisplay } from '../../../utils/notifications';
+import { getNotificationMeta, getNotificationDisplay, getNotificationMessage } from '../../../utils/notifications';
 import { LOYALTY_TIER_LABEL } from '../../../characters';
 import type { StoredNotification } from '../../../utils/notifications';
 import PixelIcon from '../../../shared/components/PixelIcon';
@@ -42,6 +42,7 @@ export default function NotificationRow({
   const { textClass, mutedClass } = themeClasses;
   const meta = getNotificationMeta(notification);
   const display = getNotificationDisplay(notification);
+  const message = getNotificationMessage(notification);
   const data = notification.data || {};
   const accent = expanded || !notification.read ? ACCENT[meta.colorKey] || ACCENT.gray : 'border-l-transparent';
 
@@ -94,7 +95,7 @@ export default function NotificationRow({
             </div>
           </div>
 
-          <p className={`text-xs mt-0.5 ${expanded ? '' : 'line-clamp-2'} ${mutedClass}`}>{notification.message}</p>
+          <p className={`text-xs mt-0.5 ${expanded ? '' : 'line-clamp-2'} ${mutedClass}`}>{message}</p>
 
           {expanded && ((breakdown || []).length > 0 || (reinvested || []).length > 0 || (tiers || []).length > 0) && (
             <div className={`mt-2 space-y-0.5 text-[11px] ${mutedClass}`}>

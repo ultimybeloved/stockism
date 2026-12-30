@@ -84,7 +84,8 @@ const MarketTicker = () => {
   return (
     <div
       data-tour="ticker"
-      className={`w-full overflow-hidden ${
+      // The halt notices wrap on phones: cut to one line they lost the countdown.
+      className={`w-full overflow-hidden min-h-8 ${halted || gracePeriod ? 'flex py-1 sm:h-8 sm:py-0' : 'h-8'} ${
         halted
           ? preMarketTone
             ? 'bg-amber-700/80 border-b border-amber-600'
@@ -93,19 +94,18 @@ const MarketTicker = () => {
             ? 'bg-amber-700/80 border-b border-amber-600'
             : 'light:bg-slate-100 light:border-b light:border-slate-200 dark:bg-zinc-800 dark:border-b dark:border-zinc-700'
       }`}
-      style={{ height: '32px' }}
     >
       {halted ? (
-        <div className="w-full flex items-center justify-center h-full px-2">
+        <div className="w-full min-w-0 flex items-center justify-center px-2">
           <span
-            className={`text-xs font-bold tracking-wide text-center truncate ${preMarketTone ? 'text-amber-100' : 'text-red-200'}`}
+            className={`text-xs font-bold tracking-wide text-center text-balance sm:truncate ${preMarketTone ? 'text-amber-100' : 'text-red-200'}`}
           >
             {haltBanner?.text || 'MARKET CLOSED'}
           </span>
         </div>
       ) : gracePeriod ? (
-        <div className="w-full flex items-center justify-center h-full px-2">
-          <span className="text-amber-100 text-xs font-bold tracking-wide text-center truncate">
+        <div className="w-full min-w-0 flex items-center justify-center px-2">
+          <span className="text-amber-100 text-xs font-bold tracking-wide text-center text-balance sm:truncate">
             Market just opened. Auto-liquidations paused until {localDailyTime(HALT_END_MINUTE + GRACE_PERIOD_MINUTES)}
           </span>
         </div>

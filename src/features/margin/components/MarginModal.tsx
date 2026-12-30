@@ -263,7 +263,7 @@ const MarginModal = ({
 
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <span className={mutedClass}>Portfolio Value:</span>
+                    <span className={mutedClass}>After Debt:</span>
                     <p className={`font-bold ${textClass}`}>{formatCurrency(marginStatus.portfolioValue)}</p>
                   </div>
                   <div>

@@ -74,9 +74,11 @@ const AccountMenu = ({ value, onShowCrews }: { value: number; onShowCrews: () =>
           open ? 'light:bg-amber-50 dark:bg-zinc-800' : 'light:hover:bg-amber-50 dark:hover:bg-zinc-800'
         } light:text-zinc-600 dark:text-zinc-300`}
       >
-        <PixelIcon name="profile" className="w-5 h-5 sm:w-6 sm:h-6" />
+        <PixelIcon name="profile" className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
         <div className="text-right">
-          <div className="text-[10px] sm:text-xs light:text-zinc-600 dark:text-zinc-400">{name}</div>
+          <div className="text-[10px] sm:text-xs truncate max-w-[84px] sm:max-w-none ml-auto light:text-zinc-600 dark:text-zinc-400">
+            {name}
+          </div>
           <div className={`text-xs sm:text-sm font-semibold ${valueColor}`}>{formatCurrency(value)}</div>
         </div>
         <span aria-hidden="true" className={`text-[10px] transition-transform ${open ? 'rotate-180' : ''}`}>

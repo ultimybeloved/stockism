@@ -133,7 +133,7 @@ const IpoTab = ({
                 type="datetime-local"
                 value={ipoStartAtInput}
                 onChange={(e) => setIpoStartAtInput(e.target.value)}
-                className={`w-full px-3 py-2 border rounded-sm ${inputClass}`}
+                className={`w-full px-3 py-2 border rounded-sm dark:[color-scheme:dark] ${inputClass}`}
               />
               <div className="flex gap-2 mt-1">
                 <button type="button" onClick={setIpoStartToNow} className={presetBtnClass}>

@@ -1,5 +1,5 @@
 import { themeClasses } from '../../../utils/theme';
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
 import { formatShares } from '../utils/shared';
 import { SHORT_MARGIN_CALL_THRESHOLD, SHORT_MARGIN_WARNING_THRESHOLD } from '../../../constants/economy';
 import type { Dispatch, SetStateAction } from 'react';
@@ -63,7 +63,7 @@ const ShortRow = ({
               <span className={`text-xs ${mutedClass}`}>{isExpanded ? '▼' : '▶'}</span>
             </div>
             <div className={`text-sm ${mutedClass} mt-0.5`}>
-              {formatShares(item.shares)} shares shorted
+              {plural(item.shares, 'share', formatShares(item.shares))} shorted
               {isAtRisk && (
                 <span className="text-orange-500 ml-2">
                   <PixelIcon name="warning" className="w-3 h-3 mr-1 align-[-2px]" />

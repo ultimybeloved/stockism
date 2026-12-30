@@ -92,17 +92,17 @@ const YouCard = ({
         </span>
       </div>
       {margin && cash >= 0 && (
-        <div className={`text-xs flex justify-between ${mutedClass}`}>
-          <span>
+        <div className={`text-xs flex flex-wrap justify-between gap-x-3 ${mutedClass}`}>
+          <span className="whitespace-nowrap">
             Margin <span className="text-amber-500 font-semibold">{margin.tierName}</span>
           </span>
-          <span>
+          <span className="whitespace-nowrap">
             <span className="text-amber-500 font-semibold">{formatCurrency(margin.availableMargin)}</span> of{' '}
             {formatCurrency(margin.maxBorrowable)} available
-            {(activeUserData.marginUsed || 0) > 0 && (
-              <span className="text-orange-500"> · {formatCurrency(activeUserData.marginUsed)} owed</span>
-            )}
           </span>
+          {(activeUserData.marginUsed || 0) > 0 && (
+            <span className="whitespace-nowrap text-orange-500">{formatCurrency(activeUserData.marginUsed)} owed</span>
+          )}
         </div>
       )}
       {cash < 0 && !activeUserData.isBankrupt && (

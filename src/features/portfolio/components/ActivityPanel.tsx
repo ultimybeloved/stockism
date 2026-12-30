@@ -23,8 +23,8 @@ const VERB: Record<string, string> = {
 const SHOWN = 12;
 
 const ActivityPanel = ({ onOpenTradeHistory }: { onOpenTradeHistory?: () => void }) => {
-  const { user, holdings, getColorBlindColors } = useSession();
-  const { trades, loading, limited } = useRecentTrades(user?.uid);
+  const { user, userData, holdings, getColorBlindColors } = useSession();
+  const { trades, loading, limited } = useRecentTrades(user?.uid, userData?.totalTrades);
   const [tab, setTab] = useState<'activity' | 'closed'>('activity');
   const [more, setMore] = useState(false);
   const { textClass, mutedClass } = themeClasses;

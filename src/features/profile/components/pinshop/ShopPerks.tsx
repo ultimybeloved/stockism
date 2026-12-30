@@ -37,7 +37,7 @@ const ShopPerks = ({
 }: {
   budget: number;
   onRequestPurchase: (purchase: PendingPurchase) => void;
-  onPinAction: (action: PinAction, payload: unknown, cost?: number) => void;
+  onPinAction: (action: PinAction, payload: unknown) => void;
 }) => {
   const { userData } = useSession();
   const { textClass, mutedClass } = themeClasses;

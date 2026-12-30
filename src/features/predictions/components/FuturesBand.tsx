@@ -35,7 +35,7 @@ const FuturesBand = ({ count, children }: { count: number; children: ReactNode }
             const first = el.firstElementChild as HTMLElement | null;
             if (first) setAt(Math.round(el.scrollLeft / (first.offsetWidth + GAP)));
           }}
-          className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-4 px-4 pb-1 items-start lg:mx-0 lg:px-0 lg:grid lg:grid-cols-2 lg:overflow-visible [&>*]:shrink-0 [&>*]:basis-[86%] [&>*]:snap-center lg:[&>*]:basis-auto"
+          className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-4 px-4 pb-1 items-start lg:mx-0 lg:px-0 lg:grid lg:grid-cols-2 lg:overflow-visible [&>*]:shrink-0 [&>*]:basis-[86%] [&>*:only-child]:basis-full [&>*]:snap-center lg:[&>*]:basis-auto"
         >
           {children}
         </div>

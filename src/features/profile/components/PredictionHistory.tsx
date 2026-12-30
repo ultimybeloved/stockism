@@ -39,8 +39,10 @@ const PredictionHistory = ({
     return myShare * totalPool;
   };
 
-  const activeBets = userBetHistory.filter((b) => b.prediction && !b.prediction.resolved);
-  const pastBets = userBetHistory.filter((b) => b.prediction?.resolved || b.paid !== undefined);
+  // A canceled question is never resolved, so a refunded bet has to be told apart.
+  const isRefund = (b: BetHistoryEntry) => Boolean(b.refunded || b.prediction?.cancelled);
+  const activeBets = userBetHistory.filter((b) => b.prediction && !b.prediction.resolved && !isRefund(b));
+  const pastBets = userBetHistory.filter((b) => b.prediction?.resolved || isRefund(b) || b.paid !== undefined);
 
   // Long-term event-share positions
   const eventPositions = userData?.eventPositions || {};
@@ -152,7 +154,8 @@ const PredictionHistory = ({
               // A question can have more than one right answer. One no longer on
               // the list is judged by what was saved on the bet.
               const answers = bet.prediction ? winnersOf(bet.prediction) : bet.outcome ? [String(bet.outcome)] : [];
-              const won = answers.includes(bet.option ?? '') || (bet.payout ?? 0) > 0;
+              const refunded = isRefund(bet);
+              const won = !refunded && (answers.includes(bet.option ?? '') || (bet.payout ?? 0) > 0);
               const paidOut = bet.paid === true;
               const colorBlindMode = userData?.colorBlindMode || false;
               const winBorderBg = colorBlindMode
@@ -163,16 +166,18 @@ const PredictionHistory = ({
                 : 'light:border-red-200 light:bg-red-50 dark:border-red-700/50 dark:bg-red-900/10';
               const winText = colorBlindMode ? 'text-teal-500' : 'text-green-500';
               const loseText = colorBlindMode ? 'text-purple-400' : 'text-red-400';
+              const rowClass = refunded ? borderClass : won ? winBorderBg : loseBorderBg;
+              const answerText = refunded ? textClass : won ? winText : loseText;
 
               return (
-                <div key={bet.predictionId} className={`p-3 rounded-sm border ${won ? winBorderBg : loseBorderBg}`}>
+                <div key={bet.predictionId} className={`p-3 rounded-sm border ${rowClass}`}>
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
                       <p className={`text-sm font-semibold ${textClass}`}>
                         {bet.prediction?.question || bet.question || 'Past prediction (details unavailable)'}
                       </p>
                       <p className={`text-xs ${mutedClass} mt-1`}>
-                        Your answer: <span className={`font-semibold ${won ? winText : loseText}`}>"{bet.option}"</span>
+                        Your answer: <span className={`font-semibold ${answerText}`}>"{bet.option}"</span>
                         {answers.length > 0 && (
                           <span>
                             {' '}
@@ -183,7 +188,9 @@ const PredictionHistory = ({
                       </p>
                     </div>
                     <div className="text-right ml-2">
-                      {won ? (
+                      {refunded ? (
+                        <p className={`${mutedClass} font-semibold`}>Refunded</p>
+                      ) : won ? (
                         <>
                           <p className={`${winText} font-bold`}>✓ Won</p>
                           {bet.payout && <p className={`${winText} text-sm`}>+{formatCurrency(bet.payout)}</p>}
@@ -195,7 +202,9 @@ const PredictionHistory = ({
                   </div>
                   <div className={`text-xs mt-2 ${mutedClass}`}>
                     Bet: {formatCurrency(bet.amount)}
-                    {paidOut ? (
+                    {refunded ? (
+                      <span className="ml-2">This question was canceled.</span>
+                    ) : paidOut ? (
                       <span className={`${winText} ml-2`}>✓ Paid out to winners</span>
                     ) : won ? (
                       <span className="text-amber-500 ml-2">

@@ -41,7 +41,6 @@ export function useMissionManagement({ user, userData, showNotification, setUser
           prev
             ? {
                 ...prev,
-                cash: (prev.cash || 0) + reward,
                 dailyMissions: {
                   ...prev.dailyMissions,
                   [today]: {
@@ -89,7 +88,6 @@ export function useMissionManagement({ user, userData, showNotification, setUser
         prev
           ? {
               ...prev,
-              cash: (prev.cash || 0) - 50,
               weeklyMissions: {
                 ...prev.weeklyMissions,
                 [weekId]: { ...(prev.weeklyMissions?.[weekId] || {}), rerolled: true, rerollSeed },
@@ -117,7 +115,6 @@ export function useMissionManagement({ user, userData, showNotification, setUser
           prev
             ? {
                 ...prev,
-                cash: (prev.cash || 0) + reward,
                 weeklyMissions: {
                   ...prev.weeklyMissions,
                   [weekId]: {

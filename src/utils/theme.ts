@@ -62,7 +62,7 @@ export const themeClasses = {
   // Bottom sheet: on phones the modal rises from the bottom edge, within thumb
   // reach (pair with useSwipeToClose); from md up it is an ordinary modal.
   sheetOverlayClass: 'fixed inset-0 bg-black/60 flex items-end md:items-center justify-center md:p-4',
-  sheetShellClass: `w-full ${card} border rounded-t-xl md:rounded-sm shadow-xl max-h-[92vh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]`,
+  sheetShellClass: `w-full ${card} border rounded-t-xl md:rounded-sm shadow-xl max-h-[92vh] overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]`,
 };
 
 // ===== Rarity tier tokens =====
@@ -132,3 +132,8 @@ export const getChangeColors = (isPositive: boolean, colorBlindMode: boolean): C
         bgHover: isPositive ? 'hover:bg-green-700' : 'hover:bg-red-700',
         border: isPositive ? 'border-green-500' : 'border-red-500',
       };
+
+// The message box under a sign-in or sign-up form.
+const formNotice = 'border px-3 py-2 rounded-sm text-sm';
+export const formErrorClass = `${formNotice} light:bg-red-100 light:border-red-300 light:text-red-700 dark:bg-red-900/30 dark:border-red-800 dark:text-red-400`;
+export const formSuccessClass = `${formNotice} light:bg-green-100 light:border-green-300 light:text-green-700 dark:bg-green-900/30 dark:border-green-800 dark:text-green-400`;

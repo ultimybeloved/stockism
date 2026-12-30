@@ -66,7 +66,7 @@ const EtfLinks = ({ character, memberOfETFs }: EtfLinksProps) => {
                     <div className="text-right">
                       <div className={`text-xs font-semibold ${textClass}`}>{formatCurrency(prices[t] || 0)}</div>
                       <div className={`text-[10px] ${tChange >= 0 ? upColor : downColor}`}>
-                        {tChange >= 0 ? '▲' : '▼'} {formatChange(Math.abs(tChange))}
+                        {tChange >= 0 ? '▲' : '▼'} {formatChange(tChange)}
                       </div>
                     </div>
                   </button>

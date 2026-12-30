@@ -40,7 +40,7 @@ export type PendingPurchase =
 
 interface PinShopModalProps {
   onClose: () => void;
-  onPurchase: (action: PinAction, payload: unknown, cost?: number) => Promise<void>;
+  onPurchase: (action: PinAction, payload: unknown) => Promise<void>;
   /** Resolves true once the purchase went through. */
   onPurchaseCosmetic: (cosmeticId: string) => Promise<boolean>;
   onPurchaseBundle: (bundleId: string) => Promise<void>;
@@ -112,12 +112,12 @@ const PinShopModal = ({
     setPurchasing(true);
     try {
       if (confirmPurchase.type === 'pin') {
-        await onPurchase('buyPin', confirmPurchase.item.id, confirmPurchase.price);
+        await onPurchase('buyPin', confirmPurchase.item.id);
       } else if (confirmPurchase.type === 'slot') {
-        await onPurchase('buySlot', confirmPurchase.item, confirmPurchase.price);
+        await onPurchase('buySlot', confirmPurchase.item);
       } else if (confirmPurchase.type === 'perk') {
-        if (confirmPurchase.item === 'autopilot') await onPurchase('buyAutopilot', null, confirmPurchase.price);
-        else await onPurchase('buyStreakSaver', confirmPurchase.item, confirmPurchase.price);
+        if (confirmPurchase.item === 'autopilot') await onPurchase('buyAutopilot', null);
+        else await onPurchase('buyStreakSaver', confirmPurchase.item);
       } else if (confirmPurchase.type === 'cosmetic') {
         const ok = await onPurchaseCosmetic(confirmPurchase.item.id);
         // Keep the style they picked while shopping (Split Flap, Bull / Bear, tint).

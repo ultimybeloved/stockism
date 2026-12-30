@@ -13,7 +13,6 @@ export function usePredictionManagement({
   userData,
   getMarket,
   showNotification,
-  setUserData,
   setLoadingKey,
 }: ActionHookDeps & { getMarket: NonNullable<ActionHookDeps['getMarket']> }) {
   // Every prediction lane closes with the market. Mirrors the server checks in
@@ -66,16 +65,6 @@ export function usePredictionManagement({
       setLoadingKey('placeBet', true);
       try {
         await placeBetFunction({ predictionId, option, amount });
-        setUserData((prev) => {
-          if (!prev) return prev;
-          const prevBet = prev.bets?.[predictionId];
-          const newAmount = ((prevBet?.amount as number) || 0) + amount;
-          return {
-            ...prev,
-            cash: (prev.cash || 0) - amount,
-            bets: { ...prev.bets, [predictionId]: { option, amount: newAmount, paid: false } },
-          };
-        });
         showNotification('success', `Bet ${formatCurrency(amount)} on "${option}"!`);
         return true;
       } catch (error) {
@@ -87,11 +76,11 @@ export function usePredictionManagement({
         setLoadingKey('placeBet', false);
       }
     },
-    [user, userData, getMarket, haltMessage, showNotification, setUserData, setLoadingKey],
+    [user, userData, getMarket, haltMessage, showNotification, setLoadingKey],
   );
 
-  // Long-term event-share markets (AMM-priced). Cash and positions reconcile from
-  // the user-doc subscription; we optimistically nudge cash for snappy feedback.
+  // Long-term event-share markets (AMM-priced). Cash and positions come from the
+  // live account record.
   const handleBuyEventShares = useCallback(
     async (marketId: string, outcome: string, shares: number) => {
       if (!user || !userData) {
@@ -107,7 +96,6 @@ export function usePredictionManagement({
       try {
         const res = await buyEventSharesFunction({ marketId, outcome, shares });
         const cost = res?.data?.cost || 0;
-        setUserData((prev) => (prev ? { ...prev, cash: (prev.cash || 0) - cost } : prev));
         showNotification('success', `Bought ${shares} "${outcome}" for ${formatCurrency(cost)}`);
         return res?.data || null;
       } catch (error) {
@@ -119,7 +107,7 @@ export function usePredictionManagement({
         setLoadingKey('eventTrade', false);
       }
     },
-    [user, userData, haltMessage, showNotification, setUserData, setLoadingKey],
+    [user, userData, haltMessage, showNotification, setLoadingKey],
   );
 
   const handleSellEventShares = useCallback(
@@ -137,7 +125,6 @@ export function usePredictionManagement({
       try {
         const res = await sellEventSharesFunction({ marketId, outcome, shares });
         const refund = res?.data?.refund || 0;
-        setUserData((prev) => (prev ? { ...prev, cash: (prev.cash || 0) + refund } : prev));
         showNotification('success', `Sold ${shares} "${outcome}" for ${formatCurrency(refund)}`);
         return res?.data || null;
       } catch (error) {
@@ -148,7 +135,7 @@ export function usePredictionManagement({
         setLoadingKey('eventTrade', false);
       }
     },
-    [user, userData, haltMessage, showNotification, setUserData, setLoadingKey],
+    [user, userData, haltMessage, showNotification, setLoadingKey],
   );
 
   return { handleBet, handleBuyEventShares, handleSellEventShares };

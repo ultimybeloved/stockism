@@ -104,6 +104,10 @@ const Header = ({
 
   const isAdmin = user && ADMIN_UIDS.includes(user.uid);
   const { unreviewedCount, highSeverityCount } = useAdminAlerts(user);
+  const showMyOrders = user && !isGuest && inPreMarket;
+  // A phone has room for about three icons before the account menu leaves the
+  // screen. The sound button gives way: it is also under Stats and settings.
+  const soundClass = showMyOrders || newCharacters.length > 0 || isAdmin ? 'hidden sm:block' : '';
 
   const isActivePage = (path: string) => {
     return location.pathname === path;
@@ -150,15 +154,16 @@ const Header = ({
                   title={link.label}
                   aria-label={link.label}
                   onClick={() => navigate(isActivePage(link.path) ? '/' : link.path)}
-                  className={`relative inline-flex items-center px-3 py-2 rounded-sm text-sm font-medium transition-colors ${
+                  className={`relative inline-flex items-center px-3 xl:px-2.5 py-2 rounded-sm text-sm font-medium transition-colors ${
                     isActivePage(link.path)
                       ? 'shadow-[inset_0_-2px_0_#f97316] light:bg-amber-50 light:text-slate-900 dark:bg-zinc-800/70 dark:text-zinc-50'
                       : 'light:text-zinc-600 light:hover:bg-amber-50 dark:text-zinc-300 dark:hover:bg-zinc-800'
                   }`}
                 >
-                  {/* Icons only until there's room for the labels and the controls. */}
-                  <span className="lg:mr-1.5 flex">{link.icon}</span>
-                  <span className="hidden lg:inline">{link.label}</span>
+                  {/* Icons only until the labels fit left of the centered logo, which
+                      would otherwise sit on top of the last ones and take their clicks. */}
+                  <span className="xl:mr-1.5 flex">{link.icon}</span>
+                  <span className="hidden xl:inline">{link.label}</span>
                   {!!link.badge && link.badge > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold">
                       {link.badge > 9 ? '9+' : link.badge}
@@ -187,11 +192,11 @@ const Header = ({
             </Link>
 
             {/* User Info & Controls */}
-            <div className="flex items-center space-x-2 sm:space-x-4">
+            <div className="flex items-center space-x-1 sm:space-x-4 lg:space-x-2 2xl:space-x-4">
               {/* Quick search (Ctrl+K). Desktop only: phones have the market search. */}
               <button
                 onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
-                className="hidden lg:flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border light:border-amber-200 light:text-zinc-500 dark:border-zinc-700 dark:text-zinc-400 hover:text-orange-500"
+                className="hidden lg:flex shrink-0 whitespace-nowrap items-center gap-2 px-3 py-1.5 text-sm rounded-md border light:border-amber-200 light:text-zinc-500 dark:border-zinc-700 dark:text-zinc-400 hover:text-orange-500"
               >
                 Search
                 <kbd className="text-[10px] font-mono opacity-70">{MOD_LABEL} K</kbd>
@@ -199,7 +204,7 @@ const Header = ({
               {/* Dark Mode Toggle */}
               <button
                 onClick={() => setDarkMode(!darkMode)}
-                className="p-2 rounded-md transition-colors light:hover:bg-amber-50 dark:hover:bg-zinc-800"
+                className="p-1.5 sm:p-2 shrink-0 rounded-md transition-colors light:hover:bg-amber-50 dark:hover:bg-zinc-800"
                 aria-label="Toggle dark mode"
               >
                 <PixelIcon name={darkMode ? 'sun' : 'moon'} className="w-5 h-5 block" />
@@ -209,7 +214,7 @@ const Header = ({
                   setSoundsEnabled(!soundOn);
                   if (!soundOn) playSound('coin');
                 }}
-                className="p-2 rounded-md transition-colors light:hover:bg-amber-50 dark:hover:bg-zinc-800"
+                className={`p-1.5 sm:p-2 shrink-0 rounded-md transition-colors light:hover:bg-amber-50 dark:hover:bg-zinc-800 ${soundClass}`}
                 aria-label={soundOn ? 'Turn sound effects off' : 'Turn sound effects on'}
                 aria-pressed={soundOn}
                 title={soundOn ? 'Sound effects on' : 'Sound effects off'}
@@ -218,14 +223,15 @@ const Header = ({
               </button>
 
               {/* Pre-Market Orders Button */}
-              {user && !isGuest && inPreMarket && (
+              {showMyOrders && (
                 <button
                   onClick={() => setShowPreMarketOrders(true)}
-                  className="px-2 py-1 text-xs font-semibold rounded-sm border transition-colors light:border-orange-500 light:text-orange-500 light:hover:bg-orange-50 dark:border-orange-500 dark:text-orange-400 dark:hover:bg-orange-500/20"
+                  className="px-2 py-1 shrink-0 whitespace-nowrap text-xs font-semibold rounded-sm border transition-colors light:border-orange-500 light:text-orange-500 light:hover:bg-orange-50 dark:border-orange-500 dark:text-orange-400 dark:hover:bg-orange-500/20"
                   title="My pre-market orders"
+                  aria-label="My pre-market orders"
                 >
-                  <PixelIcon name="missions" className="w-3.5 h-3.5 mr-1 align-[-2px]" />
-                  My Orders
+                  <PixelIcon name="missions" className="w-3.5 h-3.5 sm:mr-1 align-[-2px]" />
+                  <span className="hidden sm:inline">My Orders</span>
                 </button>
               )}
 
@@ -233,7 +239,7 @@ const Header = ({
               {user && !isGuest && (
                 <button
                   onClick={onToggleNotifications}
-                  className="p-2 rounded-md transition-colors relative light:hover:bg-amber-50 dark:hover:bg-zinc-800"
+                  className="p-1.5 sm:p-2 shrink-0 rounded-md transition-colors relative light:hover:bg-amber-50 dark:hover:bg-zinc-800"
                   aria-label="Notifications"
                 >
                   <PixelIcon name="bell" className="w-5 h-5 block" />
@@ -247,10 +253,10 @@ const Header = ({
 
               {/* New Characters Notification */}
               {newCharacters.length > 0 && (
-                <div className="relative" ref={newCharsRef}>
+                <div className="relative shrink-0" ref={newCharsRef}>
                   <button
                     onClick={openNewCharsPopout}
-                    className="p-2 rounded-md transition-colors relative light:hover:bg-amber-50 dark:hover:bg-zinc-800"
+                    className="p-1.5 sm:p-2 shrink-0 rounded-md transition-colors relative light:hover:bg-amber-50 dark:hover:bg-zinc-800"
                     aria-label="New characters this week"
                     title="New characters this week"
                   >
@@ -310,7 +316,7 @@ const Header = ({
               {isAdmin && (
                 <button
                   onClick={onShowAdminPanel}
-                  className="relative p-2 rounded-md transition-colors light:hover:bg-amber-50 light:text-red-600 dark:hover:bg-zinc-800 dark:text-red-400"
+                  className="relative p-1.5 sm:p-2 shrink-0 rounded-md transition-colors light:hover:bg-amber-50 light:text-red-600 dark:hover:bg-zinc-800 dark:text-red-400"
                   aria-label={
                     unreviewedCount
                       ? `Admin Panel, ${unreviewedCount} unreviewed alert${unreviewedCount === 1 ? '' : 's'}`

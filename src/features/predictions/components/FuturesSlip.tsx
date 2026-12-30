@@ -2,7 +2,7 @@
 // into as many whole shares as it covers; selling takes a share count.
 import { useState } from 'react';
 import { themeClasses } from '../../../utils/theme';
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
 import { lmsrBuyCost, lmsrSellRefund, maxAffordableShares } from '../../../utils/calculations';
 import { EVENT_AMM_LIQUIDITY } from '../../../constants/economy';
 import type { EventMarketDoc, EventPosition } from '../../../types';
@@ -104,14 +104,14 @@ const FuturesSlip = ({
           {buying ? (
             <SlipTotal label="Potential payout" value={formatCurrency(shares)}>
               {shares > 0
-                ? `${shares.toLocaleString('en-US')} shares at ${Math.round((cost / shares) * 100)}¢ avg. price, ${formatCurrency(cost)} total`
+                ? `${plural(shares, 'share')} at ${Math.round((cost / shares) * 100)}¢ avg. price, ${formatCurrency(cost)} total`
                 : amount > 0
                   ? 'Not enough for one share.'
                   : null}
             </SlipTotal>
           ) : (
             <SlipTotal label="You receive" value={formatCurrency(refund)}>
-              You own {owned.toLocaleString('en-US')} {option} shares.
+              You own {owned.toLocaleString('en-US')} {option} {owned === 1 ? 'share' : 'shares'}.
             </SlipTotal>
           )}
           <button

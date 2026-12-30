@@ -17,8 +17,8 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 const StockHistory = ({ ticker }: { ticker: string }) => {
-  const { user, getColorBlindColors } = useSession();
-  const { trades, loading, limited } = useStockTrades(user?.uid, ticker);
+  const { user, userData, getColorBlindColors } = useSession();
+  const { trades, loading, limited } = useStockTrades(user?.uid, ticker, userData?.totalTrades);
   const { textClass, mutedClass } = themeClasses;
   const s = summarizeStock(trades);
 
@@ -54,7 +54,7 @@ const StockHistory = ({ ticker }: { ticker: string }) => {
             )}
           </div>
           <ul className="max-h-64 overflow-y-auto divide-y light:divide-amber-100 dark:divide-zinc-800 text-sm">
-            {[...trades].reverse().map((t) => {
+            {trades.map((t) => {
               const pl = getTradeProfit(t);
               const total = t.totalValue ?? t.price * t.amount;
               return (

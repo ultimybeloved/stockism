@@ -1,5 +1,6 @@
 import { MAX_TRADES_PER_TICKER_24H } from '../../../constants';
 import { formatShares } from '../../../utils/tradeLimits';
+import { plural } from '../../../utils/formatters';
 
 const RED = 'mb-3 p-2 rounded-sm bg-red-900/40 border border-red-500/50 text-red-300 text-xs font-semibold text-center';
 const YELLOW = 'mb-3 p-2 rounded-sm bg-yellow-900/30 border border-yellow-500/40 text-yellow-400 text-xs text-center';
@@ -41,8 +42,8 @@ export default function TradeLimitNotice({
       )}
       {dailyCapShares !== undefined && (
         <div className={YELLOW}>
-          Today&apos;s limit on how far you can move ${ticker} allows up to {formatShares(dailyCapShares)} shares right
-          now.
+          Today&apos;s limit on how far you can move ${ticker} allows up to{' '}
+          {plural(dailyCapShares, 'share', formatShares(dailyCapShares))} right now.
         </div>
       )}
     </>

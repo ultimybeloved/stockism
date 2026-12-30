@@ -73,6 +73,10 @@ export function useAdminPredictionCreate({
       showMessage('error', 'Please enter at least 2 options');
       return;
     }
+    if (new Set(validOptions.map((o) => o.trim().toLowerCase())).size < validOptions.length) {
+      showMessage('error', 'Two of the options are the same');
+      return;
+    }
 
     const seedTotal = predictionType === 'weekly' ? Number(weeklySeed) || 0 : 0;
     if (seedTotal < 0 || seedTotal > WEEKLY_PREDICTION_SEED_MAX) {

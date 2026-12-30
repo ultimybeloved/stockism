@@ -3,7 +3,7 @@ import { createUserFunction, checkUsernameFunction } from '../../../api/callable
 import { readRecruitRef } from '../recruitRef';
 import { containsProfanity, getProfanityMessage } from '../../../utils/profanity';
 import { validateUsername } from '../../../utils/username';
-import { themeClasses } from '../../../utils/theme';
+import { formErrorClass, themeClasses } from '../../../utils/theme';
 import type { FormEvent } from 'react';
 import { errorMessage } from '../../../utils/errors';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
@@ -143,7 +143,10 @@ const UsernameModal = ({ onComplete, suggestedName = '' }: { onComplete: () => v
               aria-label="Username"
               type="text"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setError('');
+              }}
               placeholder="Enter a username..."
               className={`w-full px-3 py-2 border rounded-sm text-sm ${inputClass} focus:outline-none focus:ring-1 focus:ring-orange-600`}
               disabled={loading}
@@ -171,7 +174,7 @@ const UsernameModal = ({ onComplete, suggestedName = '' }: { onComplete: () => v
           </div>
 
           {error && (
-            <div role="alert" className="bg-red-100 border border-red-300 text-red-700 px-3 py-2 rounded-sm text-sm">
+            <div role="alert" className={formErrorClass}>
               {error}
             </div>
           )}

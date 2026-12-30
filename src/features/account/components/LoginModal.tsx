@@ -9,7 +9,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import { auth, googleProvider, twitterProvider } from '../../../firebase';
-import { themeClasses } from '../../../utils/theme';
+import { formErrorClass, formSuccessClass, themeClasses } from '../../../utils/theme';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 import { DISCORD_INVITE_URL } from '../../../constants/links';
 import { startDiscordLoginState } from '../discordLoginState';
@@ -281,15 +281,11 @@ const LoginModal = ({ onClose }: LoginModalProps) => {
               </>
             )}
             {error && (
-              <div role="alert" className="bg-red-100 border border-red-300 text-red-700 px-3 py-2 rounded-sm text-sm">
+              <div role="alert" className={formErrorClass}>
                 {error}
               </div>
             )}
-            {successMessage && (
-              <div className="bg-green-100 border border-green-300 text-green-700 px-3 py-2 rounded-sm text-sm">
-                {successMessage}
-              </div>
-            )}
+            {successMessage && <div className={formSuccessClass}>{successMessage}</div>}
             <button
               type="submit"
               disabled={loading}
@@ -328,15 +324,11 @@ const LoginModal = ({ onClose }: LoginModalProps) => {
               required
             />
             {error && (
-              <div role="alert" className="bg-red-100 border border-red-300 text-red-700 px-3 py-2 rounded-sm text-sm">
+              <div role="alert" className={formErrorClass}>
                 {error}
               </div>
             )}
-            {successMessage && (
-              <div className="bg-green-100 border border-green-300 text-green-700 px-3 py-2 rounded-sm text-sm">
-                {successMessage}
-              </div>
-            )}
+            {successMessage && <div className={formSuccessClass}>{successMessage}</div>}
             <button
               type="submit"
               disabled={loading}

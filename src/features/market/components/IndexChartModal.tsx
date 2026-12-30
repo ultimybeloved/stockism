@@ -1,9 +1,11 @@
 import type { MouseEvent, TouchEvent } from 'react';
 import { themeClasses } from '../../../utils/theme';
+import { formatAxisLabels } from '../../../utils/formatters';
 import { TIME_RANGES } from '../../../utils/marketIndex';
 import { useTheme } from '../../../context/AppContext';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 import SegmentedSwitch from '../../../shared/components/SegmentedSwitch';
+import { usePhone } from '../../../shared/hooks/useMediaQuery';
 import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
 
 export interface IndexPoint {
@@ -41,6 +43,7 @@ const IndexChartModal = ({
   onClose,
 }: IndexChartModalProps) => {
   const { darkMode } = useTheme();
+  const phone = usePhone(); // the SVG shrinks to ~50% there, so its text starts larger
   const { textClass, mutedClass, bgClass, overlayClass, modalShellClass, cardEdgeClass } = themeClasses;
   useEscapeKey(onClose);
   const dialogRef = useModalFocus();
@@ -90,6 +93,12 @@ const IndexChartModal = ({
     .join(' ');
 
   const areaPath = `${pathData} L ${getX(lastTs)} ${paddingY + chartHeight} L ${paddingX} ${paddingY + chartHeight} Z`;
+
+  const gridRatios = [0, 0.25, 0.5, 0.75, 1];
+  const axisLabels = formatAxisLabels(
+    gridRatios.map((ratio) => maxVal - ratio * valRange),
+    { symbol: '' },
+  );
 
   const rangeLabel = TIME_RANGES.find((t) => t.key === timeRange)?.label;
 
@@ -189,11 +198,10 @@ const IndexChartModal = ({
         {/* Chart */}
         <div className={`p-4 ${bgClass}`}>
           <div className="relative">
-            <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full">
+            <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full overflow-visible">
               {/* Grid lines */}
-              {[0, 0.25, 0.5, 0.75, 1].map((ratio, i) => {
+              {gridRatios.map((ratio, i) => {
                 const y = paddingY + ratio * chartHeight;
-                const val = maxVal - ratio * valRange;
                 return (
                   <g key={i}>
                     <line
@@ -209,9 +217,9 @@ const IndexChartModal = ({
                       y={y + 4}
                       textAnchor="end"
                       fill={darkMode ? '#64748b' : '#94a3b8'}
-                      fontSize="10"
+                      fontSize={phone ? 18 : 10}
                     >
-                      {val.toFixed(0)}
+                      {axisLabels[i]}
                     </text>
                   </g>
                 );
@@ -234,7 +242,7 @@ const IndexChartModal = ({
                     x={svgWidth - paddingX + 4}
                     y={getY(1000) + 4}
                     fill={darkMode ? '#f59e0b' : '#d97706'}
-                    fontSize="9"
+                    fontSize={phone ? 15 : 9}
                     opacity="0.7"
                   >
                     BASE

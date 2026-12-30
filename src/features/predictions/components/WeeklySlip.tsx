@@ -60,8 +60,8 @@ const WeeklySlip = ({
   if (!(limit > 0))
     return (
       <SlipNote>
-        Nothing left to bet right now. You need cash, and room under your limit: open bets, long-term markets, and
-        ladder money together can't pass what your stocks would sell for.
+        Nothing left to bet right now. You need cash, and room under your limit. Open bets, long-term markets, and
+        ladder money all count toward it.
       </SlipNote>
     );
 

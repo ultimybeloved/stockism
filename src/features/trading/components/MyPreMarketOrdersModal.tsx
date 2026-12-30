@@ -8,6 +8,7 @@ import { useSession } from '../../../context/AppContext';
 import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
 import { errorMessage } from '../../../utils/errors';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
+import { plural } from '../../../utils/formatters';
 
 /** preMarketOrders/{id}: an order queued for the reopening auction. */
 interface PreMarketOrder {
@@ -162,7 +163,7 @@ const OrderRow = ({
       <span className={`text-xs ml-2 ${getChangeColors(order.action === 'buy', colorBlind).text}`}>
         {order.action.toUpperCase()}
       </span>
-      <span className={`text-xs ml-2 ${mutedClass}`}>{order.shares} shares</span>
+      <span className={`text-xs ml-2 ${mutedClass}`}>{plural(order.shares, 'share')}</span>
       {order.allowPartialFills && <span className={`text-xs ml-1 ${mutedClass}`}>(partial ok)</span>}
     </div>
     <button

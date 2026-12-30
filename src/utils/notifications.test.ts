@@ -5,6 +5,7 @@ import {
   getNotificationMeta,
   hasExpandableDetail,
   getNotificationDisplay,
+  getNotificationMessage,
 } from './notifications';
 
 describe('getNotificationRoute', () => {
@@ -102,5 +103,20 @@ describe('getNotificationDisplay', () => {
       title: 'Dividends paid',
       pixel: 'dividend',
     });
+  });
+});
+
+describe('getNotificationMessage', () => {
+  it('names the achievement instead of showing its id', () => {
+    const n = { type: 'achievement', message: 'You earned: COLD_BLOODED', data: { achievementId: 'COLD_BLOODED' } };
+    expect(getNotificationMessage(n)).toBe('You earned: Cold Blooded');
+  });
+
+  it('keeps the stored message for everything else', () => {
+    expect(getNotificationMessage({ message: 'Hello' })).toBe('Hello');
+    expect(getNotificationMessage({ message: 'You earned: OLD', data: { achievementId: 'OLD' } })).toBe(
+      'You earned: OLD',
+    );
+    expect(getNotificationMessage(null)).toBe('');
   });
 });

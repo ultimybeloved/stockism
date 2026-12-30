@@ -28,7 +28,7 @@ interface ShopTabProps {
   onEquipCosmetic: (type: string, cosmeticId: string | null) => unknown;
   onSetCosmeticStyle: <K extends CosmeticStyleKey>(key: K, value: NonNullable<CosmeticStyle[K]> | null) => unknown;
   onRequestPurchase: (purchase: PendingPurchase) => void;
-  onPinAction: (action: PinAction, payload: unknown, cost?: number) => void;
+  onPinAction: (action: PinAction, payload: unknown) => void;
   /** Opens the gift dialog for a shop item at the price the giver would pay. */
   onRequestGift: (cosmetic: Cosmetic, price: number) => void;
   /** Previews cosmetics on the sample row (one per slot); null clears it. */

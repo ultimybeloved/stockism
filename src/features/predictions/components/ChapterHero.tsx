@@ -36,7 +36,12 @@ const ChapterHero = ({ weekly }: { weekly: PredictionDoc[] }) => {
         : ['No weekly bets right now', 'New ones open after the next chapter.'];
 
   return (
-    <section className="flex items-end gap-4 sm:gap-5 pb-4 border-b-2 light:border-slate-900 dark:border-zinc-100">
+    <section
+      className={`flex gap-4 sm:gap-5 pb-4 border-b-2 light:border-slate-900 dark:border-zinc-100 ${
+        // "This week" is too wide to share a phone's width with the closing time.
+        chapter ? 'items-end' : 'flex-col sm:flex-row sm:items-end'
+      }`}
+    >
       <div className="shrink-0">
         {chapter && <div className={`text-xs font-semibold mb-1 ${mutedClass}`}>Chapter</div>}
         <div

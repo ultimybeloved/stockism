@@ -7,6 +7,7 @@ import { marketTimes } from '../../../utils/localTime';
 import { CHARACTER_MAP } from '../../../characters';
 import { useMarketActivity, type ActivityEntry } from '../hooks/useMarketActivity';
 import '../activity.css';
+import { plural } from '../../../utils/formatters';
 
 const tint = { background: 'color-mix(in srgb, currentColor 14%, transparent)' };
 
@@ -128,9 +129,9 @@ export default function ActivityFeed({ ticker, limit = 8, compact = false, class
             </div>
             {!compact && (
               <div className="mt-1 flex justify-between text-[11px] tabular-nums">
-                <span className={up}>{lastHour.buys} buys</span>
+                <span className={up}>{plural(lastHour.buys, 'buy')}</span>
                 <span className={mutedClass}>last hour</span>
-                <span className={down}>{lastHour.sells} sells</span>
+                <span className={down}>{plural(lastHour.sells, 'sell')}</span>
               </div>
             )}
           </div>

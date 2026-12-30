@@ -7,6 +7,8 @@ import {
   round2,
   round3,
   emphasisMarks,
+  formatAxisLabels,
+  plural,
 } from './formatters';
 
 // ─── emphasisMarks ─────────────────────────────────────────────────────────────
@@ -145,5 +147,28 @@ describe('round2 / round3', () => {
 
   it('round3 rounds to 3 decimals', () => {
     expect(round3(1.2346)).toBe(1.235);
+  });
+});
+
+// ─── plural ────────────────────────────────────────────────────────────────────
+
+describe('plural', () => {
+  it('drops the s for exactly one', () => {
+    expect(plural(1, 'share')).toBe('1 share');
+    expect(plural(0, 'share')).toBe('0 shares');
+    expect(plural(1234, 'player')).toBe('1,234 players');
+  });
+
+  it('takes its own text for the count', () => {
+    expect(plural(1.5, 'share', '1.50')).toBe('1.50 shares');
+  });
+});
+
+// ─── formatAxisLabels ──────────────────────────────────────────────────────────
+
+describe('formatAxisLabels', () => {
+  it('adds decimals until no two labels match', () => {
+    expect(formatAxisLabels([1001.4, 1000.7, 1000.1], { symbol: '' })).toEqual(['1001.4', '1000.7', '1000.1']);
+    expect(formatAxisLabels([90, 85, 80])).toEqual(['$90', '$85', '$80']);
   });
 });

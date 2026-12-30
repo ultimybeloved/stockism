@@ -51,6 +51,9 @@ const ChartModal = ({ character, currentPrice, onClose, defaultTimeRange = '1d' 
   const periodChange = firstPrice > 0 ? ((lastPrice - firstPrice) / firstPrice) * 100 : 0;
   const isUp = lastPrice >= firstPrice;
 
+  // The price the range opened at counts too, or its high could read below its open.
+  const rangePrices = [firstPrice, currentPrice, ...filtered.map((p) => p.price)];
+
   const { textClass, mutedClass, bgClass, overlayClass, modalShellClass, cardEdgeClass } = themeClasses;
 
   return (
@@ -139,17 +142,13 @@ const ChartModal = ({ character, currentPrice, onClose, defaultTimeRange = '1d' 
             <div>
               <div className={`text-xs ${mutedClass} uppercase`}>High</div>
               <div className={`font-semibold ${colorBlindMode ? 'text-teal-500' : 'text-green-500'}`}>
-                {formatCurrency(
-                  Math.max(...(filtered.length > 0 ? filtered : [{ price: currentPrice }]).map((p) => p.price)),
-                )}
+                {formatCurrency(Math.max(...rangePrices))}
               </div>
             </div>
             <div>
               <div className={`text-xs ${mutedClass} uppercase`}>Low</div>
               <div className={`font-semibold ${colorBlindMode ? 'text-purple-500' : 'text-red-500'}`}>
-                {formatCurrency(
-                  Math.min(...(filtered.length > 0 ? filtered : [{ price: currentPrice }]).map((p) => p.price)),
-                )}
+                {formatCurrency(Math.min(...rangePrices))}
               </div>
             </div>
             <div>

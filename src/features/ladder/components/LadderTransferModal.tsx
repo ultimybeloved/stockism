@@ -12,6 +12,7 @@ import { sideGameLimit, sideGameRoom } from '../../../rules/equity';
 import { bgCard, bgCardInner, textDark, textLight } from './ladderStyles';
 import type { useLadderModals } from '../hooks/useLadderModals';
 import type { LadderData } from '../../../utils/ladderTax';
+import { sideGameLimitBasis } from '../../../utils/sideGameLimit';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 
 type LadderTransferModalProps = Pick<
@@ -127,7 +128,10 @@ const LadderTransferModal = ({
           background: bgCard,
           padding: '20px',
           borderRadius: '4px',
-          minWidth: '300px',
+          width: '480px',
+          maxWidth: 'calc(100vw - 24px)',
+          maxHeight: '90vh',
+          overflowY: 'auto',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -178,10 +182,10 @@ const LadderTransferModal = ({
                 ? 'Invest in stocks first. The ladder game is capped at what your stocks would sell for.'
                 : ladderFull
                   ? capIsInvested
-                    ? `You are at your limit. The ladder, weekly bets, and long-term markets share one limit: $${fmt(sharedLimit)}, what your stocks would sell for now.`
+                    ? `You are at your limit. The ladder, weekly bets, and long-term markets share one limit: $${fmt(sharedLimit)}, ${sideGameLimitBasis(userData?.marginUsed)}.`
                     : `Your deposits are maxed out at the $${rampedMax.toLocaleString()} cap.`
                   : capIsInvested
-                    ? `You can add up to $${fmt(maxDeposit)} more. The ladder, weekly bets, and long-term markets share one limit: $${fmt(sharedLimit)}, what your stocks would sell for now.`
+                    ? `You can add up to $${fmt(maxDeposit)} more. The ladder, weekly bets, and long-term markets share one limit: $${fmt(sharedLimit)}, ${sideGameLimitBasis(userData?.marginUsed)}.`
                     : `You can add up to $${fmt(maxDeposit)} more. Deposits are capped at $${rampedMax.toLocaleString()}.`}
             </p>
             {isRamping && !noInvestment && (

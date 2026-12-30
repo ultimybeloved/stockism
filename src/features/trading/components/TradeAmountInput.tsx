@@ -1,6 +1,7 @@
 import { themeClasses } from '../../../utils/theme';
 import { formatShares, roundShares } from '../../../utils/tradeLimits';
 import PixelIcon from '../../../shared/components/PixelIcon';
+import { plural } from '../../../utils/formatters';
 
 interface TradeAmountInputProps {
   action: string;
@@ -10,6 +11,8 @@ interface TradeAmountInputProps {
   partialShares: boolean;
   setPartialShares: (on: boolean) => void;
   maxShares: number;
+  /** Shares held, locked ones included. */
+  held?: number;
   marginLockedShares?: number;
   marginLockHours?: number;
 }
@@ -23,6 +26,7 @@ const TradeAmountInput = ({
   partialShares,
   setPartialShares,
   maxShares,
+  held = 0,
   marginLockedShares = 0,
   marginLockHours,
 }: TradeAmountInputProps) => {
@@ -136,13 +140,17 @@ const TradeAmountInput = ({
           {action === 'sell'
             ? marginLockedShares > 0
               ? 'Your shares are locked from a recent margin buy'
-              : 'No shares owned'
+              : held > 0
+                ? 'Your shares are locked for now'
+                : 'No shares owned'
             : action === 'cover'
               ? 'No short position'
               : 'Insufficient funds'}
         </p>
       )}
-      {maxShares > 0 && <p className={`text-xs ${mutedClass} mt-1`}>Max: {formatShares(maxShares)} shares</p>}
+      {maxShares > 0 && (
+        <p className={`text-xs ${mutedClass} mt-1`}>Max: {plural(maxShares, 'share', formatShares(maxShares))}</p>
+      )}
       {action === 'sell' && marginLockedShares > 0 && (
         <p className="text-xs text-amber-500 mt-1">
           <PixelIcon name="lock" className="w-3.5 h-3.5 mr-1 align-[-2px]" />

@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme, useSession } from '../../../context/AppContext';
 import { CREW_MAP } from '../../../crews';
-import { formatCompactCurrency } from '../../../utils/formatters';
+import { formatCompactCurrency, plural } from '../../../utils/formatters';
 import PinDisplay from '../../../shared/components/PinDisplay';
 import TitleText from '../../../shared/components/TitleText';
 import CosmeticLayers from '../../../shared/components/cosmetics/CosmeticLayers';
@@ -110,7 +110,7 @@ const PodiumCard = forwardRef<HTMLDivElement, PodiumCardProps>(({ leader, place,
         {isCurrentUser && <span className={`text-[10px] font-normal ${mutedClass}`}>(you)</span>}
       </div>
       {sortBy !== RECRUITS_SORT && (
-        <div className={`text-xs ${mutedClass} truncate`}>{leader.holdingsCount || 0} characters</div>
+        <div className={`text-xs ${mutedClass} truncate`}>{plural(leader.holdingsCount || 0, 'character')}</div>
       )}
       {sortBy === RECRUITS_SORT ? (
         <div className="mt-1">

@@ -14,7 +14,6 @@ import { errorMessage } from '../../../utils/errors';
 import { formatCurrency } from '../../../utils/formatters';
 import type { ActionHookDeps } from '../../../shared/hooks/types';
 import type { CosmeticStyle, CosmeticStyleKey } from '../../../rules/cosmetics';
-import { afterShopPayment } from '../../../rules/shop';
 import { isPerkAction, runPerkAction } from './perkActions';
 
 /** What a gift is: one shop item or a whole bundle. */
@@ -41,7 +40,7 @@ export function usePinShop({ user, userData, showNotification, setUserData, setL
   const handlePinAction = useCallback(
     // payload is a pin id (buyPin), a pin list (set*Pins), a flag (toggleCrewPin), a flair crew id
     // or null (setFlairCrew), a slot type (buySlot) or a streak saver plan (buyStreakSaver).
-    async (action: PinAction, payload: unknown, cost?: number) => {
+    async (action: PinAction, payload: unknown) => {
       if (!user || !userData) return;
       if (action === 'buyPin' || action === 'buySlot' || isPerkAction(action)) setLoadingKey('pinAction', true);
       try {
@@ -52,13 +51,7 @@ export function usePinShop({ user, userData, showNotification, setUserData, setL
           if (currentOwned.includes(pinId)) return;
           await purchasePinFunction({ action: 'buyPin', pinId });
           setUserData((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  ownedShopPins: [...(prev.ownedShopPins || []), pinId],
-                  ...afterShopPayment(prev, cost || 0),
-                }
-              : prev,
+            prev ? { ...prev, ownedShopPins: [...new Set([...(prev.ownedShopPins || []), pinId])] } : prev,
           );
           const pin = SHOP_PINS[pinId]!;
           playSound('purchase');
@@ -78,11 +71,11 @@ export function usePinShop({ user, userData, showNotification, setUserData, setL
           // Mirror the backend's field: it sets the extraShopSlot /
           // extraAchievementSlot boolean, which is what the slot math reads.
           const slotKey = payload === 'shop' ? 'extraShopSlot' : 'extraAchievementSlot';
-          setUserData((prev) => (prev ? { ...prev, [slotKey]: true, ...afterShopPayment(prev, cost || 0) } : prev));
+          setUserData((prev) => (prev ? { ...prev, [slotKey]: true } : prev));
           playSound('purchase');
           showNotification('success', `Unlocked extra ${payload} pin slot!`);
         } else if (isPerkAction(action)) {
-          await runPerkAction(action, payload, cost || 0, { setUserData, showNotification });
+          await runPerkAction(action, payload, { setUserData, showNotification });
         }
       } catch (err) {
         reportUnexpected(err, { where: 'handlePinAction' });
@@ -100,7 +93,7 @@ export function usePinShop({ user, userData, showNotification, setUserData, setL
       try {
         await purchaseCosmeticFunction({ cosmeticId });
         setUserData((prev) =>
-          prev ? { ...prev, ownedCosmetics: [...(prev.ownedCosmetics || []), cosmeticId] } : prev,
+          prev ? { ...prev, ownedCosmetics: [...new Set([...(prev.ownedCosmetics || []), cosmeticId])] } : prev,
         );
         playSound('purchase');
         showNotification('success', 'Cosmetic purchased!');

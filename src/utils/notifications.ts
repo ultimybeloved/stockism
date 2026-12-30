@@ -1,3 +1,5 @@
+import { ACHIEVEMENTS, type Achievement } from '../constants/achievements';
+
 // ============================================
 // NOTIFICATION HELPERS (pure — no React, no Firebase)
 // Shared by NotificationPanel and NotificationRow.
@@ -92,6 +94,16 @@ export const getNotificationDisplay = (
     set: swap?.set,
     icon: meta.icon,
   };
+};
+
+/**
+ * The message to show. An unlock is stored with the achievement's id
+ * ("You earned: COLD_BLOODED"), so show its name instead.
+ */
+export const getNotificationMessage = (notification: AppNotification | null | undefined): string => {
+  const id = notification?.data?.achievementId;
+  const earned = typeof id === 'string' ? (ACHIEVEMENTS as Record<string, Achievement>)[id] : undefined;
+  return earned ? `You earned: ${earned.name}` : notification?.message || '';
 };
 
 // Lookup metadata for a notification, falling back to a safe default for any

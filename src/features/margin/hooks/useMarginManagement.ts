@@ -72,7 +72,7 @@ export function useMarginManagement({
       try {
         const result = await repayMarginFunction({ amount });
         const { repaid, remaining } = result.data;
-        setUserData((prev) => (prev ? { ...prev, cash: (prev.cash || 0) - repaid, marginUsed: remaining } : prev));
+        setUserData((prev) => (prev ? { ...prev, marginUsed: remaining } : prev));
         if (remaining === 0) {
           showNotification('success', `Margin fully repaid! Paid ${formatCurrency(repaid)}`);
         } else {

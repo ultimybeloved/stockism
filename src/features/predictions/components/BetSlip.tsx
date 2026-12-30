@@ -23,6 +23,8 @@ export interface BetSlipProps {
   available: number;
   /** The shared side-game limit (what the player's stocks would sell for) and how much of it is in use. */
   limit?: number;
+  /** What that limit is made of (utils/sideGameLimit). */
+  limitBasis?: string;
   committed?: number;
   noInvestment: boolean;
   isGuest: boolean;
@@ -119,9 +121,8 @@ const BetSlip = (props: BetSlipProps) => {
       </div>
       {!isGuest && !props.noInvestment && props.limit !== undefined && (
         <p className={`px-4 pt-2 text-[11px] leading-snug tabular-nums ${mutedClass}`}>
-          Limit {formatCurrency(props.limit)}, what your stocks would sell for now.{' '}
-          {formatCurrency(props.committed || 0)} is already in bets, futures, and the ladder, leaving{' '}
-          {formatCurrency(room)}.
+          Limit {formatCurrency(props.limit)}, {props.limitBasis}. {formatCurrency(props.committed || 0)} is already in
+          bets, futures, and the ladder, leaving {formatCurrency(room)}.
           {available < room && ` You have ${formatCurrency(available)} in cash, so that's the most you can bet.`}
         </p>
       )}

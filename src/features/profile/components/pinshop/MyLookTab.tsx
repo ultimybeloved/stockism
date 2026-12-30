@@ -19,7 +19,7 @@ import { ColorPick, PhoneWarning, ResetColor } from './ProfileShopShelf';
 import { DEFAULT_TICKER_COLORS, STANDARD_MARK_ID } from '../../../../constants/cosmeticsProfile';
 
 interface MyLookTabProps {
-  onPinAction: (action: PinAction, payload: unknown, cost?: number) => void;
+  onPinAction: (action: PinAction, payload: unknown) => void;
   onEquipCosmetic: (type: string, cosmeticId: string | null) => void;
   onSetCosmeticStyle: <K extends CosmeticStyleKey>(key: K, value: NonNullable<CosmeticStyle[K]> | null) => unknown;
   onClose: () => void;
@@ -241,7 +241,6 @@ const MyLookTab = ({ onPinAction, onEquipCosmetic, onSetCosmeticStyle, onClose }
                     onPinAction(
                       'setAchievementPins',
                       toggleDisplayedPin(displayedAchievementPins, achId, maxAchievementSlots),
-                      0,
                     )
                   }
                   className={chipClass(isDisplayed)}
@@ -279,9 +278,7 @@ const MyLookTab = ({ onPinAction, onEquipCosmetic, onSetCosmeticStyle, onClose }
               return (
                 <button
                   key={pinId}
-                  onClick={() =>
-                    onPinAction('setShopPins', toggleDisplayedPin(displayedShopPins, pinId, maxShopSlots), 0)
-                  }
+                  onClick={() => onPinAction('setShopPins', toggleDisplayedPin(displayedShopPins, pinId, maxShopSlots))}
                   className={chipClass(isDisplayed)}
                 >
                   <span className="mr-1 inline-flex items-center align-middle">

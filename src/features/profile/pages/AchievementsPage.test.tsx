@@ -14,6 +14,6 @@ describe('AchievementsPage pin row', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Shark' }));
     expect(onPinAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Take off Shark?' }));
-    expect(onPinAction).toHaveBeenCalledWith('setAchievementPins', [], 0);
+    expect(onPinAction).toHaveBeenCalledWith('setAchievementPins', []);
   });
 });

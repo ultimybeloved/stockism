@@ -5,7 +5,7 @@ import { buyIPOSharesFunction } from '../../../api/callables';
 import { CHARACTER_MAP } from '../../../characters';
 import { IPO_TOTAL_SHARES, IPO_MAX_PER_USER } from '../../../constants';
 import { isWeeklyHalt } from '../../../utils/marketHours';
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
 import { marketTimes } from '../../../utils/localTime';
 import { reportUnexpected } from '../../../monitoring';
 import { errorMessage } from '../../../utils/errors';
@@ -17,7 +17,6 @@ export function useIPOManagement({
   userData,
   getMarket,
   showNotification,
-  setUserData,
   setLoadingKey,
 }: ActionHookDeps & { getMarket: NonNullable<ActionHookDeps['getMarket']> }) {
   // Resolves true only when shares actually changed hands. Every other exit
@@ -73,7 +72,7 @@ export function useIPOManagement({
         return false;
       }
       if (quantity > sharesRemaining) {
-        showNotification('error', `Only ${sharesRemaining} shares left!`);
+        showNotification('error', `Only ${plural(sharesRemaining, 'share')} left!`);
         return false;
       }
       const totalCost = ipo.basePrice * quantity;
@@ -84,19 +83,10 @@ export function useIPOManagement({
       setLoadingKey('buyIPO', true);
       try {
         await buyIPOSharesFunction({ ticker, quantity });
-        setUserData((prev) => {
-          if (!prev) return prev;
-          const currentShares = typeof prev.holdings?.[ticker] === 'number' ? prev.holdings[ticker] : 0;
-          return {
-            ...prev,
-            cash: (prev.cash || 0) - totalCost,
-            holdings: { ...prev.holdings, [ticker]: currentShares + quantity },
-          };
-        });
         const character = CHARACTER_MAP[ticker];
         showNotification(
           'success',
-          `IPO: Bought ${quantity} ${character?.name || ticker} shares @ ${formatCurrency(ipo.basePrice)}!`,
+          `IPO: Bought ${quantity} ${character?.name || ticker} ${quantity === 1 ? 'share' : 'shares'} @ ${formatCurrency(ipo.basePrice)}!`,
         );
         return true;
       } catch (err) {
@@ -107,7 +97,7 @@ export function useIPOManagement({
         setLoadingKey('buyIPO', false);
       }
     },
-    [user, userData, getMarket, showNotification, setUserData, setLoadingKey],
+    [user, userData, getMarket, showNotification, setLoadingKey],
   );
 
   return { handleBuyIPO };

@@ -2,7 +2,7 @@ import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { getCosmeticStyles } from '../../../../utils/cosmetics';
 import { frameTrend, BULLBEAR_FRAME_ID, type CosmeticStyle } from '../../../../rules/cosmetics';
 import { themeClasses } from '../../../../utils/theme';
-import { formatCurrency } from '../../../../utils/formatters';
+import { formatCurrency, plural } from '../../../../utils/formatters';
 import { useSession } from '../../../../context/AppContext';
 import { CREW_MAP, type ShopPin } from '../../../../crews';
 import { pixelatedIfSvg } from '../../../../constants/crests';
@@ -112,7 +112,7 @@ const RowPreview = ({ portfolioValue, tryOn, tryPin, previewStyle }: RowPreviewP
               />
             )}
           </div>
-          <div className={`text-xs ${mutedClass}`}>{holdingsCount} characters</div>
+          <div className={`text-xs ${mutedClass}`}>{plural(holdingsCount, 'character')}</div>
         </div>
         <div className={`text-right font-bold ${textClass}`}>{formatCurrency(portfolioValue || 0)}</div>
       </div>

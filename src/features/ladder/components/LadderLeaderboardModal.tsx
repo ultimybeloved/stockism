@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { bgCard, bgCardInner, btnGray, textDark, textLight } from './ladderStyles';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 import type { LadderBoard, LadderLeader } from '../../../api/types';
+import { plural } from '../../../utils/formatters';
 
 // Ladder leaderboard modal. Data loading lives in useLadderModals (it fires
 // when the modal opens and whenever the board changes).
@@ -15,9 +16,9 @@ const money = (n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString()
 
 // The number each board ranks on, then the supporting detail.
 const rowValue = (board: LadderBoard, p: LadderLeader): [string, string] => {
-  if (board === 'streak') return [`${p.bestStreak ?? 0} wins`, `${p.winRate ?? 0}% win rate`];
+  if (board === 'streak') return [plural(p.bestStreak ?? 0, 'win'), `${p.winRate ?? 0}% win rate`];
   if (board === 'games') return [(p.gamesPlayed ?? 0).toLocaleString(), `${p.winRate ?? 0}% win rate`];
-  return [money(p.netWinnings ?? 0), `${(p.gamesPlayed ?? 0).toLocaleString()} games`];
+  return [money(p.netWinnings ?? 0), plural(p.gamesPlayed ?? 0, 'game')];
 };
 
 interface LadderLeaderboardModalProps {

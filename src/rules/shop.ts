@@ -165,9 +165,3 @@ export const splitShopPayment = (
 /** What a player can spend in the shop: cash plus shop credit. */
 export const shopBudget = (user: { cash?: number; shopCredit?: number } | null | undefined): number =>
   (user?.cash || 0) + Math.max(0, user?.shopCredit || 0);
-
-/** A player's cash and shop credit after paying `price` (the site's instant update). */
-export const afterShopPayment = (user: { cash?: number; shopCredit?: number }, price: number) => {
-  const { fromCredit, fromCash } = splitShopPayment(price, user.shopCredit);
-  return { cash: (user.cash || 0) - fromCash, shopCredit: Math.max(0, user.shopCredit || 0) - fromCredit };
-};

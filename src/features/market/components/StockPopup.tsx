@@ -11,7 +11,7 @@ import { useSession, useMarket } from '../../../context/AppContext';
 import { useEscapeKey } from '../../../shared/hooks/useEscapeKey';
 import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 import { themeClasses } from '../../../utils/theme';
-import { formatCurrency, formatChange } from '../../../utils/formatters';
+import { formatCurrency, formatChange, plural } from '../../../utils/formatters';
 import { formatShares } from '../../../utils/tradeLimits';
 import { priceAt } from '../../../utils/marketStats';
 import { getMarketClosedState } from '../../../utils/marketHours';
@@ -65,8 +65,8 @@ const StockPopup = ({
   const cutoff = range.hours === Infinity ? 0 : Date.now() - range.hours * 3600000;
   const open = range.hours === Infinity ? (fullHistory[0]?.price ?? price) : priceAt(fullHistory, cutoff, price);
   const inRange = fullHistory.filter((p) => p.timestamp >= cutoff).map((p) => p.price);
-  const high = Math.max(price, ...inRange);
-  const low = Math.min(price, ...inRange);
+  const high = Math.max(price, open, ...inRange);
+  const low = Math.min(price, open, ...inRange);
   const shown = hovered?.price ?? price;
   const change = open > 0 ? ((shown - open) / open) * 100 : 0;
 
@@ -187,7 +187,9 @@ const StockPopup = ({
                   <div className={`text-xs uppercase font-semibold ${mutedClass}`}>Your position</div>
                   {held > 0.001 ? (
                     <>
-                      <div className={`text-lg font-bold ${textClass}`}>{formatShares(held)} shares</div>
+                      <div className={`text-lg font-bold ${textClass}`}>
+                        {plural(held, 'share', formatShares(held))}
+                      </div>
                       <div className={mutedClass}>Worth {formatCurrency(held * price)}</div>
                       {cost > 0 && (
                         <div className={getColorBlindColors(price >= cost).text}>
@@ -200,7 +202,9 @@ const StockPopup = ({
                     <div className={mutedClass}>You don't own any yet.</div>
                   )}
                   {(short?.shares || 0) > 0 && (
-                    <div className="text-orange-500">Short {formatShares(short!.shares)} shares</div>
+                    <div className="text-orange-500">
+                      Short {plural(short!.shares, 'share', formatShares(short!.shares))}
+                    </div>
                   )}
                 </div>
               ) : (

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSession, useMarket } from '../../../context/AppContext';
 import { useNewPredictions } from '../hooks/useNewPredictions';
+import { sideGameLimitBasis } from '../../../utils/sideGameLimit';
 import { useSideGameRoom } from '../hooks/useSideGameRoom';
 import { themeClasses } from '../../../utils/theme';
 import { isWeeklyHalt } from '../../../utils/marketHours';
@@ -87,6 +88,7 @@ const PredictionsPage = ({
     position: pick ? userData?.eventPositions?.[pick.id] : undefined,
     available,
     limit: side.limit,
+    limitBasis: sideGameLimitBasis(userData?.marginUsed),
     committed: side.committed,
     noInvestment: getTotalInvested(userData?.holdings, userData?.costBasis, userData?.shorts) <= 0,
     isGuest,

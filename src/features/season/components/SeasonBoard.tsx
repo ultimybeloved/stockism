@@ -14,6 +14,7 @@ import {
 } from '../../../constants/seasons';
 import type { SeasonStandingsResponse } from '../../../api/types';
 import SegmentedSwitch from '../../../shared/components/SegmentedSwitch';
+import { plural } from '../../../utils/formatters';
 
 // Season standings, ranked on how far ahead of the market each player is with
 // free money removed. Server-cached, so this is one document read per load.
@@ -72,7 +73,7 @@ const SeasonBoard = () => {
           {seasonLabel(data)} · {data.name}
         </h3>
         <p className={`text-xs ${mutedClass}`}>
-          Week {data.weeks} · {data.totalScored} players
+          Week {data.weeks} · {plural(data.totalScored ?? 0, 'player')}
           {typeof data.marketPercent === 'number' && ` · market ${fmt(data.marketPercent)} this season`}
         </p>
         <ul className="mt-2 space-y-1">
@@ -104,7 +105,7 @@ const SeasonBoard = () => {
       />
       {current && (
         <p className={`text-xs ${mutedClass} px-2 pb-2`}>
-          {divisionRange(current)} at the start · {current.players} players · {current.platinum} Platinum and{' '}
+          {divisionRange(current)} at the start · {plural(current.players, 'player')} · {current.platinum} Platinum and{' '}
           {current.diamond} Diamond {current.diamond === 1 ? 'place' : 'places'}
         </p>
       )}

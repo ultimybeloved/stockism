@@ -145,6 +145,8 @@ export interface UserBet {
   question?: string;
   paid?: boolean;
   payout?: number;
+  /** The question was canceled and the stake went back. */
+  refunded?: boolean;
   [key: string]: unknown;
 }
 

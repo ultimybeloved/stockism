@@ -1,9 +1,12 @@
+import { formatCurrency } from '../../../../utils/formatters';
 import { moneyBreakdown } from '../../utils/moneyBreakdown';
 // Extracted from UsersTab.jsx, which was past the 400-line component limit.
 import type { AdminCommonProps } from '../types';
 import type { LoadedAdminUser } from '../../utils/adminShared';
 import type { PriceMap, UserData } from '../../../../types';
 import AdminIcon from '../AdminIcon';
+
+const signed = (value: number) => `${value >= 0 ? '+' : ''}${formatCurrency(value)}`;
 
 const UserFinancials = ({
   textClass,
@@ -47,20 +50,20 @@ const UserFinancials = ({
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <div className={`text-xs ${mutedClass}`}>Stored Value</div>
-              <div className={`font-bold ${textClass}`}>${storedValue.toFixed(2)}</div>
+              <div className={`font-bold ${textClass}`}>{formatCurrency(storedValue)}</div>
             </div>
             <div>
               <div className={`text-xs ${mutedClass}`}>Calculated Value</div>
               <div
                 className={`font-bold ${liveValue !== null ? (isOutOfSync ? 'text-orange-500' : 'text-green-500') : mutedClass}`}
               >
-                {liveValue !== null ? `$${liveValue.toFixed(2)}` : 'N/A'}
+                {liveValue !== null ? formatCurrency(liveValue) : 'N/A'}
               </div>
             </div>
             <div>
               <div className={`text-xs ${mutedClass}`}>Difference</div>
               <div className={`font-bold ${isOutOfSync ? 'text-red-500' : 'text-green-500'}`}>
-                {liveValue !== null ? `$${difference.toFixed(2)}` : 'N/A'}
+                {liveValue !== null ? formatCurrency(difference) : 'N/A'}
               </div>
             </div>
             <div>
@@ -119,7 +122,7 @@ const UserFinancials = ({
             <div className="flex justify-between">
               <span className={mutedClass}>Trading Realized P&L:</span>
               <span className={`font-bold ${tradingProfit >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                {tradingProfit >= 0 ? '+' : ''}${tradingProfit.toFixed(2)}
+                {signed(tradingProfit)}
               </span>
             </div>
             {totalTrades > 0 && (
@@ -128,19 +131,21 @@ const UserFinancials = ({
                   {totalTrades} trades • {profitableTrades} wins ({((profitableTrades / totalTrades) * 100).toFixed(0)}
                   %)
                 </span>
-                <span className={`text-xs ${mutedClass}`}>avg: ${(tradingProfit / totalTrades).toFixed(2)}/trade</span>
+                <span className={`text-xs ${mutedClass}`}>
+                  avg: {formatCurrency(tradingProfit / totalTrades)}/trade
+                </span>
               </div>
             )}
 
             <div className="flex justify-between">
               <span className={mutedClass}>Holdings Unrealized:</span>
               <span className={`font-bold ${unrealizedGains >= 0 ? 'text-cyan-500' : 'text-orange-500'}`}>
-                {unrealizedGains >= 0 ? '+' : ''}${unrealizedGains.toFixed(2)}
+                {signed(unrealizedGains)}
               </span>
             </div>
             <div className="flex justify-between pl-4">
               <span className={`text-xs ${mutedClass}`}>
-                Cost basis: ${totalCostBasis.toFixed(2)} → Value: ${holdingsValue.toFixed(2)}
+                Cost basis: {formatCurrency(totalCostBasis)} → Value: {formatCurrency(holdingsValue)}
               </span>
             </div>
 
@@ -149,7 +154,7 @@ const UserFinancials = ({
                 <div className="flex justify-between">
                   <span className={mutedClass}>Betting Net:</span>
                   <span className={`font-bold ${betProfit >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                    {betProfit >= 0 ? '+' : ''}${betProfit.toFixed(2)}
+                    {signed(betProfit)}
                   </span>
                 </div>
                 <div className="flex justify-between pl-4">
@@ -163,7 +168,7 @@ const UserFinancials = ({
             {checkinBonus > 0 && (
               <div className="flex justify-between">
                 <span className={mutedClass}>Check-in Bonuses:</span>
-                <span className="font-bold text-blue-500">+${checkinBonus.toFixed(2)}</span>
+                <span className="font-bold text-blue-500">{signed(checkinBonus)}</span>
               </div>
             )}
 
@@ -172,8 +177,7 @@ const UserFinancials = ({
               <span
                 className={`font-bold ${tradingProfit + betProfit + checkinBonus >= 0 ? 'text-green-500' : 'text-red-500'}`}
               >
-                {tradingProfit + betProfit + checkinBonus >= 0 ? '+' : ''}$
-                {(tradingProfit + betProfit + checkinBonus).toFixed(2)}
+                {signed(tradingProfit + betProfit + checkinBonus)}
               </span>
             </div>
 
@@ -203,7 +207,7 @@ const UserFinancials = ({
         {selectedUser.marginEnabled && (
           <div className="text-sm flex justify-between">
             <span className={mutedClass}>Margin Used:</span>
-            <span className="text-amber-500 font-bold">${(selectedUser.marginUsed || 0).toFixed(2)}</span>
+            <span className="text-amber-500 font-bold">{formatCurrency(selectedUser.marginUsed)}</span>
           </div>
         )}
         {selectedUser.activeLoan && (

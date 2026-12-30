@@ -2,7 +2,7 @@
 // overview, holdings, money, trades, timeline, security, notes and admin
 // actions. Data comes from adminGetPlayerFile; the admin actions use the full
 // user document the player list loads (selectedUser).
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ADMIN_UIDS } from '../../../../constants';
 import { CREW_MAP } from '../../../../crews';
 import { usePlayerFile } from '../../hooks/usePlayerFile';
@@ -35,6 +35,15 @@ const PlayerFile = (props: Props) => {
   const [tab, setTab] = useState('overview');
   const { file, loading, error, reload, addNote, deleteNote } = usePlayerFile(selectedUser.id, showMessage);
   const [copied, setCopied] = useState(false);
+
+  // An admin edit replaces selectedUser, so load the file again to match it.
+  // Only edits do that on this tab; opening a player replaces it once too.
+  const shown = useRef(selectedUser);
+  useEffect(() => {
+    const edited = shown.current !== selectedUser && shown.current.id === selectedUser.id;
+    shown.current = selectedUser;
+    if (edited && tab === 'admin') reload();
+  }, [selectedUser, reload, tab]);
 
   const u = file?.user || selectedUser;
   const crew = u.crew ? CREW_MAP[u.crew] : null;

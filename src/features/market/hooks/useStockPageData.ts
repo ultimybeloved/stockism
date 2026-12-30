@@ -57,8 +57,9 @@ export const useStockPageData = (ticker: string, timeRange: string) => {
     const f52w = fullHistory.filter((p) => p.timestamp >= ago52w);
 
     const px = (arr: PricePoint[]) => arr.map((p) => p.price);
-    const hi = (arr: PricePoint[]) => (arr.length ? Math.max(...px(arr)) : currentPrice);
-    const lo = (arr: PricePoint[]) => (arr.length ? Math.min(...px(arr)) : currentPrice);
+    // The price a period opened at counts too, or its high could read below its open.
+    const hi = (arr: PricePoint[], open: number) => Math.max(open, currentPrice, ...px(arr));
+    const lo = (arr: PricePoint[], open: number) => Math.min(open, currentPrice, ...px(arr));
 
     const first =
       range.hours === Infinity ? (fullHistory[0]?.price ?? currentPrice) : priceAt(fullHistory, cutoff, currentPrice);
@@ -68,17 +69,19 @@ export const useStockPageData = (ticker: string, timeRange: string) => {
     const price30dAgo = priceAt(fullHistory, ago30d, currentPrice);
     const change30d = price30dAgo > 0 ? ((currentPrice - price30dAgo) / price30dAgo) * 100 : 0;
 
+    const price52wAgo = priceAt(fullHistory, ago52w, currentPrice);
+
     return {
       first,
       change,
       change7d,
       change30d,
-      high: hi(filtered),
-      low: lo(filtered),
-      high30d: hi(f30d),
-      low30d: lo(f30d),
-      high52w: hi(f52w),
-      low52w: lo(f52w),
+      high: hi(filtered, first),
+      low: lo(filtered, first),
+      high30d: hi(f30d, price30dAgo),
+      low30d: lo(f30d, price30dAgo),
+      high52w: hi(f52w, price52wAgo),
+      low52w: lo(f52w, price52wAgo),
     };
   }, [fullHistory, timeRange, currentPrice]);
 

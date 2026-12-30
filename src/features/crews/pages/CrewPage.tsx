@@ -9,6 +9,7 @@ import CrewStocks from '../components/CrewStocks';
 import { useCrewPlayers } from '../hooks/useCrewPlayers';
 import RivalryMatch from '../../missions/components/RivalryMatch';
 import { rivalryMatchOf, useRivalryBoard } from '../../missions/hooks/useRivalryBoard';
+import { plural } from '../../../utils/formatters';
 
 interface CrewHead {
   uid?: string;
@@ -60,7 +61,7 @@ const CrewPage = ({ onOpenCrewSelection }: { onOpenCrewSelection?: () => void })
             {crew.name}
           </h1>
           <p className={`text-sm ${mutedClass}`}>
-            {memberCount != null && `${memberCount.toLocaleString()} players`}
+            {memberCount != null && plural(memberCount, 'player')}
             {activeCount != null && ` · ${activeCount.toLocaleString()} active last week`}
           </p>
           {mine && (

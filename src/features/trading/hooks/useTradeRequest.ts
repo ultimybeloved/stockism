@@ -51,7 +51,7 @@ export function useTradeRequest({
       // Estimated total (with new-account impact reduction and exit loyalty)
       const exitDiscount =
         action === 'sell' ? exitLoyaltyDiscount(userData.holdingCohorts?.[ticker], amount, Date.now()) : 0;
-      const total = estimateTradeTotal({
+      const quote = {
         action,
         price,
         amount,
@@ -63,9 +63,13 @@ export function useTradeRequest({
         // the confirmation matches the one the player just saw.
         cumulativeVolume: getCumulativeVolume(userData, ticker, action),
         liquidity: liquidityFor(ticker),
-      });
+      };
+      const total = estimateTradeTotal(quote);
+      // A cover's total is the collateral handed back plus the profit, so its share
+      // price is worked out on its own.
+      const perShare = estimateTradeTotal({ ...quote, shortPosition: null }) / amount;
 
-      setTradeConfirmation({ ticker, action, amount, price, total, name: asset?.name, exitDiscount });
+      setTradeConfirmation({ ticker, action, amount, price, total, perShare, name: asset?.name, exitDiscount });
     },
     [user, userData, getMarket, showNotification, setTradeConfirmation],
   );

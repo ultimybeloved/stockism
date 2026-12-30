@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
 import { calculatePortfolioValue } from '../../../utils/calculations';
 import { themeClasses } from '../../../utils/theme';
 import type { PriceMap, ShareMap, ShortMap, UserData } from '../../../types';
@@ -127,7 +127,8 @@ const TradingStats = ({
             <div className="flex justify-between">
               <span className={mutedClass}>Biggest Holding:</span>
               <span className={`font-semibold ${textClass}`}>
-                ${biggestHolding.ticker} ({formatShares(biggestHolding.shares)} shares, {formatCurrency(biggestValue)})
+                ${biggestHolding.ticker} ({plural(biggestHolding.shares, 'share', formatShares(biggestHolding.shares))},{' '}
+                {formatCurrency(biggestValue)})
               </span>
             </div>
           )}
@@ -135,7 +136,7 @@ const TradingStats = ({
             <div className="flex justify-between">
               <span className={mutedClass}>Most Shares:</span>
               <span className={`font-semibold ${textClass}`}>
-                ${mostShares.ticker} ({formatShares(mostShares.shares)} shares)
+                ${mostShares.ticker} ({plural(mostShares.shares, 'share', formatShares(mostShares.shares))})
               </span>
             </div>
           )}

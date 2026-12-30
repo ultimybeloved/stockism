@@ -332,6 +332,7 @@ const TradeActionModal = ({
           partialShares={partialShares}
           setPartialShares={setPartialShares}
           maxShares={maxShares}
+          held={holdings}
           marginLockedShares={marginLockedShares}
           marginLockHours={marginLockHours}
         />

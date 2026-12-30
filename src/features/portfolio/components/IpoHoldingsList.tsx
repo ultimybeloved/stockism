@@ -1,5 +1,5 @@
 import { themeClasses } from '../../../utils/theme';
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
 import { formatShares } from '../utils/shared';
 import type { Character } from '../../../characters';
 
@@ -39,7 +39,7 @@ const IpoHoldingsList = ({ items }: { items: IpoHoldingItem[] }) => {
                   <span className={`text-sm ${mutedClass}`}>{item.character?.name}</span>
                 </div>
                 <div className={`text-sm ${mutedClass} mt-1`}>
-                  {formatShares(item.shares)} shares @ {formatCurrency(item.price)}
+                  {plural(item.shares, 'share', formatShares(item.shares))} @ {formatCurrency(item.price)}
                   <span className="mx-1">•</span>
                   {formatShares(item.shares)}/{item.maxPerUser} allocation used
                 </div>

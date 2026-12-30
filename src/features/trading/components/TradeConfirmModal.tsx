@@ -21,7 +21,7 @@ const TradeConfirmModal = ({ confirmation, onConfirm, onCancel, loading }: Trade
   const { borderClass, chipClass, overlayClass, modalShellClass } = themeClasses;
   const colorBlindMode = userData?.colorBlindMode || false;
 
-  const { ticker, action, amount, total, exitDiscount = 0 } = confirmation;
+  const { ticker, action, amount, total, perShare, exitDiscount = 0 } = confirmation;
   const isDebit = action === 'buy' || action === 'short' || (action === 'cover' && total < 0);
   const loyaltyPercent = Math.round(exitDiscount * 100);
 
@@ -50,7 +50,7 @@ const TradeConfirmModal = ({ confirmation, onConfirm, onCancel, loading }: Trade
           </div>
           <div className="flex justify-between">
             <span>{action === 'short' ? 'Margin/Share:' : 'Est. Price/Share:'}</span>
-            <span className="font-semibold">{formatCurrency(Math.abs(total) / amount)}</span>
+            <span className="font-semibold">{formatCurrency(perShare)}</span>
           </div>
           {loyaltyPercent > 0 && (
             <div className="flex justify-between">

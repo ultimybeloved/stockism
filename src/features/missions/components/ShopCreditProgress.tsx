@@ -12,9 +12,11 @@ export default function ShopCreditProgress({ total, credit }: { total: number; c
   return (
     <div className={`${cardClass} border rounded-sm px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2`}>
       <p className={`text-sm ${textClass} flex items-center gap-1.5`}>
-        <PixelIcon name="shop" set="discord" className="w-4 h-4" />
-        {left === 1 ? 'Next mission pays' : `${left} more missions until`}{' '}
-        <span className="text-emerald-500 font-semibold">{formatCurrency(amount)}</span> of shop credit
+        <PixelIcon name="shop" set="discord" className="w-4 h-4 shrink-0" />
+        <span>
+          {left === 1 ? 'Next mission pays' : `${left} more missions until`}{' '}
+          <span className="text-emerald-500 font-semibold">{formatCurrency(amount)}</span> of shop credit
+        </span>
       </p>
       <div
         role="progressbar"

@@ -32,7 +32,6 @@ export function useDailyOperations({ user, userData, showNotification, setUserDa
           ? {
               ...prev,
               lastCheckin: new Date().toISOString(),
-              cash: (prev.cash || 0) + reward,
               checkinStreak: newStreak,
               totalCheckins,
             }

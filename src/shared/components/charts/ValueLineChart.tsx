@@ -1,6 +1,7 @@
 import { useRef, type MouseEvent, type TouchEvent } from 'react';
 import { formatCurrency, formatAxisLabels } from '../../../utils/formatters';
 import { useTheme } from '../../../context/AppContext';
+import { usePhone } from '../../hooks/useMediaQuery';
 import { formatChartDate, type ChartHoverPoint, type ValuePoint } from './valueSeries';
 
 interface ValueLineChartProps {
@@ -38,6 +39,7 @@ const ValueLineChart = ({
   className,
 }: ValueLineChartProps) => {
   const { darkMode } = useTheme();
+  const axisFont = usePhone() ? 16 : 9; // the SVG shrinks to ~65% on phones
   const svgRef = useRef<SVGSVGElement>(null);
 
   const getX = (index: number) => PAD_X + (index / (data.length - 1 || 1)) * CHART_WIDTH;
@@ -98,7 +100,7 @@ const ValueLineChart = ({
 
   return (
     <div className={className}>
-      <svg ref={svgRef} viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} className="w-full">
+      <svg ref={svgRef} viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} className="w-full overflow-visible">
         {ratios.map((ratio, i) => {
           const y = PAD_Y + ratio * CHART_HEIGHT;
           return (
@@ -112,7 +114,13 @@ const ValueLineChart = ({
                 strokeWidth="1"
               />
               {axisLabels[i] && (
-                <text x={PAD_X - 5} y={y + 4} textAnchor="end" fill={darkMode ? '#64748b' : '#94a3b8'} fontSize="9">
+                <text
+                  x={PAD_X - 5}
+                  y={y + 4}
+                  textAnchor="end"
+                  fill={darkMode ? '#64748b' : '#94a3b8'}
+                  fontSize={axisFont}
+                >
                   {axisLabels[i]}
                 </text>
               )}

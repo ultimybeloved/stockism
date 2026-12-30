@@ -141,7 +141,7 @@ const ProfileSettings = ({ userData, user }: { userData: UserData; user: User })
       </div>
 
       {/* Discord Link */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-zinc-700/50">
+      <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-zinc-700/50">
         <div>
           <p className={`text-sm font-semibold ${textClass}`}>Discord</p>
           <p className={`text-xs ${mutedClass}`}>
@@ -167,7 +167,7 @@ const ProfileSettings = ({ userData, user }: { userData: UserData; user: User })
           <button
             onClick={beginDiscordLink}
             disabled={linking}
-            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold rounded-sm transition-colors"
+            className="shrink-0 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold rounded-sm transition-colors"
           >
             {linking ? 'Opening...' : 'Link Discord'}
           </button>

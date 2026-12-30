@@ -8,7 +8,7 @@ import CosmeticLayers from '../../../shared/components/cosmetics/CosmeticLayers'
 import CosmeticName from '../../../shared/components/cosmetics/CosmeticName';
 import { getCosmeticStyles } from '../../../utils/cosmetics';
 import { themeClasses, getReadableCrewColor } from '../../../utils/theme';
-import { formatCurrency } from '../../../utils/formatters';
+import { formatCurrency, plural } from '../../../utils/formatters';
 import { getRankMedal, getRankStyle, formatGainPct, formatGainDollars } from '../../../utils/leaderboardRank';
 import type { RankedLeader } from '../hooks/boardCache';
 import { RECRUITS_SORT } from '../../../rules/recruiting';
@@ -98,7 +98,9 @@ const LeaderboardRow = ({ leader, displayRank, isCurrentUser, userRowRef, sortBy
           Date.now() - (nameChangedMs as number) < 30 * 24 * 60 * 60 * 1000 && (
             <div className={`text-xs ${mutedClass}`}>formerly {leader.previousDisplayName}</div>
           )}
-        {!isRecruitSort && <div className={`text-xs ${mutedClass}`}>{leader.holdingsCount || 0} characters</div>}
+        {!isRecruitSort && (
+          <div className={`text-xs ${mutedClass}`}>{plural(leader.holdingsCount || 0, 'character')}</div>
+        )}
       </div>
       <div className="text-right">
         {isRecruitSort ? (

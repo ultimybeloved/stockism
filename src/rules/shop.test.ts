@@ -13,7 +13,6 @@ import {
   shopWeekEndsAt,
   MISSION_CREDIT_EVERY,
   MISSION_CREDIT_TIERS,
-  afterShopPayment,
   missionCreditFor,
   missionCreditBetween,
   nextMissionCredit,
@@ -133,10 +132,9 @@ describe('shop credit', () => {
     expect(splitShopPayment(50000, -5)).toEqual({ fromCredit: 0, fromCash: 50000 });
   });
 
-  it('spends cash plus credit, and the instant update matches the split', () => {
+  it('spends cash plus credit', () => {
     expect(shopBudget({ cash: 1000, shopCredit: 25000 })).toBe(26000);
     expect(shopBudget(null)).toBe(0);
-    expect(afterShopPayment({ cash: 1000, shopCredit: 25000 }, 25500)).toEqual({ cash: 500, shopCredit: 0 });
   });
 
   it('pays $25k every 25 missions and $100k on every 100th instead', () => {

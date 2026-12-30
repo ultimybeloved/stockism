@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { doc, runTransaction, updateDoc, deleteField } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { signOut } from 'firebase/auth';
+import { auth, db } from '../../../firebase';
 import { openWatchlistPicker, saveWatchlists } from '../../market/hooks/useWatchlists';
 import { getWatchlists, toggleInList } from '../../market/utils/watchlists';
 import { deleteAccountFunction } from '../../../api/callables';
@@ -111,6 +112,9 @@ export function useUserActions({
         // Call Cloud Function to delete account
         await deleteAccountFunction({ confirmUsername });
         showNotification('success', 'Account deleted successfully');
+        // The browser keeps the old session until told otherwise, which left the
+        // deleted account on screen with every button dead.
+        await signOut(auth);
       } catch (err) {
         console.error('Failed to delete account:', err);
         const errorMessage = messageOf(err) || 'Failed to delete account. Please try again.';
