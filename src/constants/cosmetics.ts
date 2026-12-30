@@ -467,7 +467,7 @@ export const COSMETICS: Cosmetic[] = [
     earned: true,
   },
 
-  // 12 Days of Stockism 2026 (src/rules/holidayEvent.ts): door 11, and the
+  // 12 Days of Stockism 2026 (over; players keep these): door 11, and the
   // raffle's one-of-one. Earned only. Art in src/styles/holidayCosmetics.css.
   {
     id: 'backdrop_christmas_2026',

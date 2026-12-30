@@ -864,11 +864,3 @@ export interface AdminLogResponse {
   success: boolean;
   entries: AdminLogEntry[];
 }
-
-/** openHolidayDoor: what one door paid. */
-export interface HolidayDoorResult {
-  day: number;
-  tickets: number;
-  pirate: boolean;
-  paid: { kind: string; label: string; amount?: number; picks?: { ticker: string; shares: number }[] }[];
-}

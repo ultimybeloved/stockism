@@ -139,30 +139,9 @@ Tiers are a ladder, and each one needs the one before it:
 
 Platinum and Diamond are ranked within four size divisions (Rookie under $10k, Trader $10k to $50k, Whale $50k to $200k, Titan $200k and up), so small accounts that can swing further do not crowd out big ones. Platinum and Diamond earn a title (Gold did until 2026-10-11). Every tier also earns the season's reward cosmetic, plus those of the tiers below it (`SEASON_REWARDS` in src/rules/seasons.ts); the kind of reward rotates by season. Preseason 1 pays five row frames: Bronze, Silver, Gold (Laurel Band), Platinum (Holographic Foil) and Diamond (Brilliant Cut, with an engraved PRESEASON banner). They are booked in the ledger as `season_reward` and each winner gets a bell notification and a Discord DM (if linked) naming their frames and title. A season can only be ended, and a checkpoint only run by hand, while the market is halted.
 
-### 12 Days of Stockism
+### Past events
 
-A Christmas advent calendar on the home page (src/rules/holidayEvent.ts, functions/src/events/). It shows a week early as a teaser and runs Monday 2026-12-14 00:00 UTC to Saturday 2026-12-26 00:00 UTC. One cardboard door unlocks each day at 00:00 UTC; a player presses it and it peels open to pay that day's reward on the spot (ledger type `holiday_door`; cash, ladder chips, and shares are granted value). A player can open today's door and up to 3 missed ones; older doors stay shut for good. Anyone can open doors, except accounts behind the Discord wall, which must link first. Banned accounts can't.
-
-| Day | Reward |
-|---|---|
-| 1 | $5,000 cash |
-| 2 | A bonus daily drop roll |
-| 3 | $25,000 shop credit |
-| 4 | $2,500 ladder chips |
-| 5 | 3 extra raffle tickets |
-| 6 | A Christmas pin |
-| 7 | $10,000 cash |
-| 8 | Shop Sale Day (35% off for 24 hours, for the opener) and $10,000 shop credit |
-| 9 | A jackpot daily drop roll |
-| 10 | 5 extra raffle tickets |
-| 11 | A Christmas cosmetic |
-| 12 | $25,000 cash and 5 extra raffle tickets |
-
-Drop rolls use the daily drop tables (with its GAP, SHNG, and KTAE cap) and never move prices. Day 11's cosmetic is the Christmas Eve row backdrop (snow on the pines under a string of lights; earned only, booked at $30,000). The raffle's one-of-one is the North Star row frame (a red, gold, and green ribbon under a gold star; earned only, booked at $250,000). Art: src/styles/holidayCosmetics.css. A pin or cosmetic missing from the catalog would pay $10,000 shop credit instead.
-
-- **Raffle tickets.** Every door is 1 ticket, plus any extra tickets it pays. The raffle draws by itself at 2026-12-26 00:00 UTC (`holidayRaffleDraw`), in the app, with no Discord entry needed: one ticket is one chance. Draw 1: a Pirate Token, a one-of-one cosmetic (never sold), 2 x $150,000, 3 x $100,000, and 5 x $50,000 shop credit. Draw 2: 2 x $75,000 cash (skips the top 10) and 3 x $25,000 cash. Nobody wins twice in one draw. Banned accounts, bots, and accounts behind the Discord wall are left out. Paid once even if the job reruns (ledger type `holiday_raffle`); winners get a bell notification and a DM if linked, and the winners post in Discord.
-- **Pirate Token.** Every door has a 1% chance to add one: 1 share of every launched stock and ETF at no cost, as free shares (dividend loyalty starts that day). The bot posts the find in Discord.
-- **Shop Sale Day.** Opening door 8 gives that player 35% off everything in the shop (cosmetics, pins, bundles, perks, and gifts they buy) for 24 hours from the moment they open it, so a door opened on catch-up still gets its full day (`holidaySaleEndsAt`, from `holiday2026.opened.8`). Players who haven't opened it pay full price. Kept out of the announcement as a surprise (Darth YG). The discount stacks after any featured discount; Gold and Comet frames keep their price. The server charges the sale price (`chargeShop`).
+- **12 Days of Stockism** (2026-12-14 to 2026-12-26). A Christmas calendar on the home page: one door a day, each paying a prize and raffle tickets. 92 players opened doors, and the raffle paid all 17 prizes on 2026-12-26. The calendar, the doors, and door 8's one-day shop sale were taken out on 2026-12-30. Players keep what they won: the Christmas pins, the Christmas Eve backdrop, and the one-of-one North Star frame (art in src/styles/holidayCosmetics.css). The ledger still names its entries `holiday_door` and `holiday_raffle`, and the Pirate Token (1 share of every launched stock and ETF) stays as a giveaway prize. To run it again, bring the code back from git history (before 2026-12-30).
 
 ### Discord
 

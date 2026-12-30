@@ -22,8 +22,7 @@ import { useSeenFlag } from '../../../shared/hooks/useSeenFlag';
 import { useShopDrop } from '../hooks/useShopDrop';
 import NewBadge from '../../../shared/components/NewBadge';
 import { SHOP_DROP_ID } from '../../../constants/cosmetics';
-import { NEVER_DISCOUNTED, shopBudget, splitShopPayment } from '../../../rules/shop';
-import { holidaySalePrice } from '../../../rules/holidayEvent';
+import { shopBudget, splitShopPayment } from '../../../rules/shop';
 
 /** The purchase waiting on the confirm dialog. */
 export type PendingPurchase =
@@ -77,23 +76,6 @@ const PinShopModal = ({
   const [, markCustomizeSeen] = useSeenFlag(`customize:${SHOP_DROP_ID}`);
   useEffect(markCustomizeSeen, [markCustomizeSeen]);
   const [confirmPurchase, setConfirmPurchase] = useState<PendingPurchase | null>(null);
-  // Cosmetic prices arrive with every discount applied (useShopSelection); the
-  // rest arrive at list price, so the holiday sale comes off here, the same
-  // way the server's chargeShop takes it off.
-  const requestPurchase = (p: PendingPurchase) =>
-    setConfirmPurchase(
-      p.type === 'cosmetic'
-        ? p
-        : {
-            ...p,
-            price: holidaySalePrice(
-              p.price,
-              userData?.holiday2026?.opened,
-              Date.now(),
-              p.type === 'pin' && NEVER_DISCOUNTED.includes(p.item.id),
-            ),
-          },
-    );
   const [purchasing, setPurchasing] = useState(false);
   const [gift, setGift] = useState<GiftTarget | null>(null);
   const [tryOn, setTryOn] = useState<Cosmetic[] | null>(null); // shop cosmetics being previewed on the row
@@ -200,7 +182,7 @@ const PinShopModal = ({
             budget={budget}
             onEquipCosmetic={onEquipCosmetic}
             onSetCosmeticStyle={onSetCosmeticStyle}
-            onRequestPurchase={requestPurchase}
+            onRequestPurchase={setConfirmPurchase}
             onPinAction={onPurchase}
             onRequestGift={(cosmetic, price) =>
               setGift({ kind: 'cosmetic', id: cosmetic.id, name: cosmetic.name, price })
@@ -223,11 +205,8 @@ const PinShopModal = ({
             <div className="space-y-6">
               <ShopDeals
                 budget={budget}
-                onRequestPurchase={requestPurchase}
-                // Bundles arrive at list price; the server's chargeShop takes the holiday sale off gifts too.
-                onRequestGift={(g) =>
-                  setGift({ ...g, price: holidaySalePrice(g.price, userData?.holiday2026?.opened, Date.now()) })
-                }
+                onRequestPurchase={setConfirmPurchase}
+                onRequestGift={setGift}
                 onTryOn={setTryOn}
               />
             </div>

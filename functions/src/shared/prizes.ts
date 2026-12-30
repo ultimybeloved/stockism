@@ -1,6 +1,5 @@
 // Paying one prize to one player, once. Used by Discord giveaways
-// (admin/giveawayCore) and the holiday raffle (events/holidayRaffle). The
-// caller names the payout mark: if it exists the prize was paid already and
+// (admin/giveawayCore). The caller names the payout mark: if it exists the prize was paid already and
 // nothing happens, otherwise the prize and the mark are written in one
 // transaction, so a draw that runs twice never pays twice.
 import { randomInt } from 'crypto';

@@ -271,8 +271,6 @@ export const reviewWatchlistAlertFunction = callable<
   { alertId: string } | { all: true },
   { success: boolean; marked?: number }
 >('reviewWatchlistAlert');
-// 12 Days of Stockism
-export const openHolidayDoorFunction = callable<{ day: number }, Api.HolidayDoorResult>('openHolidayDoor');
 // Price alerts
 export const createPriceAlertFunction = callable<Api.CreatePriceAlertRequest>('createPriceAlert');
 export const deletePriceAlertFunction = callable<{ alertId: string }>('deletePriceAlert');

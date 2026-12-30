@@ -1,5 +1,4 @@
 import ShortRiskAlert from '../../trading/components/ShortRiskAlert';
-import HolidayCalendar from '../../events/components/HolidayCalendar';
 import SeasonCard from '../../season/components/SeasonCard';
 import IPOHypeCard from '../../ipo/components/IPOHypeCard';
 import IPOActiveCard from '../../ipo/components/IPOActiveCard';
@@ -139,8 +138,6 @@ const HomePage = ({
 
         {/* Short margin warning: highest-stakes alert, keep it above everything else */}
         <ShortRiskAlert onOpenPortfolio={onShowPortfolio} />
-
-        {!isGuest && <HolidayCalendar />}
 
         {!isGuest && <SeasonCard />}
 

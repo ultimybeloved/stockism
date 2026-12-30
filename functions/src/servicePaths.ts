@@ -13,7 +13,6 @@
 import admin from './admin/services';
 import crews from './crews/services';
 import discord from './discord/services';
-import events from './events/services';
 import ladder from './ladder/services';
 import margin from './margin/services';
 import market from './market/services';
@@ -29,7 +28,6 @@ const DOMAINS: Record<string, string[]> = {
   admin,
   crews,
   discord,
-  events,
   ladder,
   margin,
   market,

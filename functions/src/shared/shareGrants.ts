@@ -1,5 +1,5 @@
-// Free shares handed to a player outside a trade: the daily drop, holiday
-// doors, the Pirate Token. One place so every grant keeps the same books:
+// Free shares handed to a player outside a trade: the daily drop
+// and the Pirate Token. One place so every grant keeps the same books:
 // holdings, a $0-cost weighted average basis, a free lot in the dividend /
 // exit-loyalty ledger (so the 10-day clock starts at the grant, not at the
 // next dividend run), and the market value booked as granted so percent
