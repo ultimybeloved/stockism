@@ -64,6 +64,7 @@ const REQUIRED = {
   DISCORD_PUBLIC_KEY: 'slash command signature verification',
   ADMIN_DISCORD_USER_ID: 'admin-only Discord commands',
   SENTRY_DSN: 'backend error reporting',
+  PRIVATE_BANNED_NAMES: 'usernames blocked without being named in the public repo',
 };
 
 // Deliberately allowed to be absent, with the reason it is safe.

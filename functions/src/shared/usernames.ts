@@ -24,8 +24,17 @@ export const BANNED_NAMES = [
   'darth',
   'null',
   'undefined',
-  'ricky',
 ];
+
+/**
+ * Banned names that must not be readable in this public repo: a comma-separated
+ * list in functions/.env. Matched exactly like BANNED_NAMES.
+ */
+const privateBannedNames = () =>
+  (process.env.PRIVATE_BANNED_NAMES || '')
+    .split(',')
+    .map((n) => n.trim().toLowerCase())
+    .filter(Boolean);
 
 // Profanity filter
 export const PROFANITY_LIST = [
@@ -326,13 +335,8 @@ export function isBannedUsername(username: string): boolean {
     .replace(/[7]/g, 't')
     .replace(/_/g, '');
 
-  // Check exact matches
-  if (BANNED_NAMES.includes(username) || BANNED_NAMES.includes(normalized)) {
-    return true;
-  }
-
-  // Check if it contains banned terms
-  for (const banned of BANNED_NAMES) {
+  // Check if it is, or contains, a banned term
+  for (const banned of [...BANNED_NAMES, ...privateBannedNames()]) {
     if (username.includes(banned) || normalized.includes(banned)) {
       return true;
     }

@@ -129,15 +129,15 @@ describe('UsernameModal Discord suggestion', () => {
   const input = () => screen.getByPlaceholderText('Enter a username...');
 
   it('prefills a usable Discord name', () => {
-    render(<UsernameModal onComplete={() => {}} suggestedName="Ricky_YG" />);
+    render(<UsernameModal onComplete={() => {}} suggestedName="Quiet_Fox" />);
 
-    expect(input()).toHaveValue('Ricky_YG');
+    expect(input()).toHaveValue('Quiet_Fox');
     expect(screen.getByText(/filled in your Discord name/i)).toBeInTheDocument();
   });
 
   it('refuses a Discord name that breaks the rules and says why', () => {
     // Periods are legal on Discord, not here.
-    render(<UsernameModal onComplete={() => {}} suggestedName="ricky.yg" />);
+    render(<UsernameModal onComplete={() => {}} suggestedName="quiet.fox" />);
 
     expect(input()).toHaveValue('');
     expect(screen.getByText(/can't be used here/i)).toBeInTheDocument();
