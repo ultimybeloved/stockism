@@ -294,7 +294,7 @@ export const PIN_COLLECTIONS: Record<string, PinCollection> = {
     active: false,
     limited: true,
     expiresAt: null,
-    pins: ['ny27_fireworks', 'ny27_clock', 'ny27_ball', 'ny27_popper', 'ny27_glasses'],
+    pins: ['ny27_fireworks', 'ny27_champagne', 'ny27_ball', 'ny27_popper', 'ny27_glasses'],
   },
 };
 
@@ -468,11 +468,11 @@ export const SHOP_PINS: Record<string, ShopPin> = {
     price: 5000,
     collection: 'new_year_2027',
   },
-  ny27_clock: {
-    id: 'ny27_clock',
-    name: 'Midnight Clock',
-    image: 'shop/ny27_clock.svg',
-    description: 'Right on time. New Year 2027.',
+  ny27_champagne: {
+    id: 'ny27_champagne',
+    name: 'Champagne',
+    image: 'shop/ny27_champagne.svg',
+    description: 'A toast to green candles. New Year 2027.',
     price: 5000,
     collection: 'new_year_2027',
   },

@@ -94,11 +94,14 @@ const skipTopNotes = (tiers: GiveawayTier[]) => {
   return { markOf, notes };
 };
 
-/** One prize line for the post: what it is, who can get it, and its footnote mark. */
-const tierLine = (t: GiveawayTier, mark = '') =>
+// Each prize gets its own gift color, in order. The plain red one is the Enter button's.
+const GIFTS = ['gift_gold', 'gift_purple', 'gift_blue', 'gift_green', 'gift_pink'] as const;
+
+/** Prize `i`'s line for the post: what it is, who can get it, and its footnote mark. */
+const tierLine = (t: GiveawayTier, i: number, mark = '') =>
   t.everyone
-    ? `${pxe('gift')} Everyone who enters gets **${label(t.prize)}**`
-    : `${pxe('gift')} **${label(t.prize)}** to ${plural(t.winners, 'winner')}${mark}`;
+    ? `${pxe(GIFTS[i % GIFTS.length]!)} Everyone who enters gets **${label(t.prize)}**`
+    : `${pxe(GIFTS[i % GIFTS.length]!)} **${label(t.prize)}** to ${plural(t.winners, 'winner')}${mark}`;
 
 const KIND_WORDS: Record<GiveawayPrize['kind'], string> = {
   credit: 'shop credit',
@@ -124,14 +127,14 @@ const prizeLines = (
   const draws = [...new Set(drawn.map(({ t }) => drawOf(t)))].sort((a, b) => a - b);
   const blocks = draws.map((d) => {
     const inDraw = drawn.filter(({ t }) => drawOf(t) === d);
-    const lines = inDraw.map(({ t, i }) => tierLine(t, markOf(t)) + extra(i)).join(gap);
+    const lines = inDraw.map(({ t, i }) => tierLine(t, i, markOf(t)) + extra(i)).join(gap);
     if (draws.length === 1) return lines;
     const kinds = new Set(inDraw.map(({ t }) => t.prize.kind));
     const name = kinds.size === 1 ? `: ${KIND_WORDS[[...kinds][0]!]}` : '';
     return `**Draw ${d}${name}**\n${lines}`;
   });
   const everyone = tiers.map((t, i) => ({ t, i })).filter(({ t }) => t.everyone);
-  if (everyone.length) blocks.push(everyone.map(({ t }) => tierLine(t)).join('\n'));
+  if (everyone.length) blocks.push(everyone.map(({ t, i }) => tierLine(t, i)).join('\n'));
   return blocks.join('\n\n');
 };
 

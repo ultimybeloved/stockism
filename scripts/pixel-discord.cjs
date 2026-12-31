@@ -57,16 +57,28 @@ const placeDisc =
     bmp(px, 8, 7, DIGITS[n], 'N');
   };
 
+// A wrapped box: light side, dark side, ribbon.
+const giftBox =
+  (hi, lo, ribbon) =>
+  ({ rect, px }) => {
+    rect(3, 9, 16, 18, hi);
+    rect(10, 9, 16, 18, lo);
+    rect(2, 6, 17, 8, hi);
+    rect(10, 6, 17, 8, lo);
+    rect(9, 6, 10, 18, ribbon);
+    const bow = ['.XX....XX.', 'X..X..X..X', '.XXXXXXXX.'];
+    bmp(px, 5, 2, bow, ribbon);
+  };
+
 const icons = {
-  // Rewards and gifts: a red box with a gold ribbon and bow.
-  gift: ({ rect, px }) => {
-    rect(3, 9, 16, 18, 'R');
-    rect(10, 9, 16, 18, 'r');
-    rect(2, 6, 17, 8, 'R');
-    rect(10, 6, 17, 8, 'r');
-    rect(9, 6, 10, 18, 'Y');
-    paint(px, 5, 2, ['.YY....YY.', 'Y..Y..Y..Y', '.YYYYYYYY.']);
-  },
+  // Rewards and gifts: a red box with a gold ribbon and bow, and the other
+  // colors giveaway posts use so each prize gets its own.
+  gift: giftBox('R', 'r', 'Y'),
+  gift_gold: giftBox('Y', 'y', 'R'),
+  gift_purple: giftBox('V', 'v', 'Y'),
+  gift_blue: giftBox('B', 'b', 'W'),
+  gift_green: giftBox('g', 'G', 'Y'),
+  gift_pink: giftBox('q', 'Q', 'W'),
   // Prices down: falling candlesticks (the mirror of the site's trade icon).
   chart_down: ({ rect }) => {
     for (const [x, a, b, w0, w1, c] of [

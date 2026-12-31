@@ -312,25 +312,37 @@ const pins = {
     burst(9, 7, 7, 'W', 'Y', 'u');
   },
 
-  // A gold clock striking midnight.
-  ny27_clock: ({ px, rect, disc }) => {
-    disc(4.5, 3.5, 2.4, 'd');
-    disc(15.5, 3.5, 2.4, 'd');
-    rect(4, 17, 5, 18, 'd');
-    rect(14, 17, 15, 18, 'd');
-    disc(10, 10.5, 8, 'Y');
-    disc(10, 10.5, 8, 'd', (x, y) => x + y > 26);
-    disc(10, 10.5, 6, 'W');
-    disc(10, 10.5, 6, 'i', (x, y) => x + y > 24);
-    for (const [x, y] of [
-      [14, 10],
-      [5, 10],
-      [9, 15],
-      [10, 15],
-    ])
-      px(x, y, 's');
-    rect(9, 5, 10, 10, 'N');
-    rect(9, 10, 10, 11, 'R');
+  // A bottle of champagne and a full glass, bubbles rising.
+  ny27_champagne: ({ px, rect }) => {
+    rect(4, 1, 6, 1, 'd');
+    rect(4, 2, 6, 6, 'Y');
+    rect(6, 2, 6, 6, 'd');
+    rect(4, 2, 4, 4, 'u');
+    rect(4, 7, 6, 7, 'G');
+    rect(3, 8, 7, 8, 'G');
+    rect(2, 9, 8, 18, 'G');
+    rect(7, 9, 8, 18, 'w');
+    rect(3, 9, 3, 11, 'g');
+    rect(2, 12, 8, 16, 'e');
+    rect(2, 12, 8, 12, 'Y');
+    rect(2, 16, 8, 16, 'Y');
+    rect(4, 14, 6, 14, 'd');
+    // the glass
+    rect(12, 5, 17, 6, 'W');
+    rect(12, 7, 17, 10, 'Y');
+    rect(13, 11, 16, 12, 'Y');
+    rect(12, 7, 17, 7, 'u');
+    rect(17, 8, 17, 10, 'd');
+    rect(16, 11, 16, 12, 'd');
+    rect(13, 8, 13, 10, 'u');
+    px(15, 9, 'W');
+    px(14, 11, 'W');
+    rect(14, 13, 15, 17, 'S');
+    rect(12, 18, 17, 18, 'S');
+    // bubbles
+    px(14, 3, 'u');
+    px(16, 2, 'W');
+    px(12, 1, 'u');
   },
 
   // The ball coming down its pole, all lit up.
