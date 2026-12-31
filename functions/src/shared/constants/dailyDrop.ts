@@ -69,6 +69,14 @@ export const DAILY_DROP_LEGENDARY_POOL_FRACTION = 0.5; // cheapest half of the t
 // on Darth YG's call. Applies to every table, jackpot included.
 export const DAILY_DROP_MAX_SHARES: Record<string, number> = { GAP: 4, SHNG: 4, KTAE: 4 };
 
+// A pull the player is short on is swapped for the closest-priced stock they
+// aren't, at most this many times its price, or this many dollars above it if
+// that is more (the cheapest stocks have no neighbor within the ratio). Without
+// the limit, tiny shorts on every cheap stock would turn a handful of bonus
+// shares into expensive ones.
+export const DAILY_DROP_SWAP_MAX_PRICE_RATIO = 1.25;
+export const DAILY_DROP_SWAP_PRICE_SLACK = 5;
+
 // Jackpot — draws the whole legendary tier, megacaps included.
 export const DAILY_DROP_JACKPOT_TIERS = ['legendary', 'epic'];
 export const DAILY_DROP_JACKPOT_SHARES_MIN = 6;

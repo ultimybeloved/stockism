@@ -25,6 +25,7 @@ import { pxe } from '../shared/discordApi';
 import { rollDailyStock } from './dailyDropRoll';
 import { recordDiscordActivity } from './discordActivityLog';
 import type { DropPick } from './dailyDropRoll';
+import type { UserData } from '../shared/types';
 import type { PricePoint } from '../shared/types';
 import { recordLedger } from '../shared/ledger';
 import { ladderCommand, handleLadderButton } from './discordLadder';
@@ -267,8 +268,10 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
         const prices = marketDoc.data()?.prices || {};
         const launchedTickers = marketDoc.data()?.launchedTickers || [];
 
-        // Roll the loot
-        const { picks, isJackpot } = rollDailyStock(prices, launchedTickers);
+        // Roll the loot, swapping out stocks the player is short on
+        const shorts = (userDoc.data() as UserData).shorts || {};
+        const shortedTickers = Object.keys(shorts).filter((t) => (shorts[t]?.shares || 0) > 0);
+        const { picks, isJackpot } = rollDailyStock(prices, launchedTickers, shortedTickers);
 
         if (picks.length === 0) {
           await editOriginal({

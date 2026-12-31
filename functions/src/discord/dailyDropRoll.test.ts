@@ -14,6 +14,43 @@ const launched = CHARACTERS.map((c) => c.ticker);
 
 afterEach(() => vi.restoreAllMocks());
 
+describe('daily drop and open shorts', () => {
+  const totalValue = (picks: { shares: number; currentPrice: number | undefined }[]) =>
+    picks.reduce((sum, p) => sum + p.shares * (p.currentPrice || 0), 0);
+
+  it('never pays a stock the player is short on, and still pays whole shares', () => {
+    const shorted = launched.filter((_, i) => i % 2 === 0);
+    const bad: string[] = [];
+    for (let i = 0; i < 3000; i++) {
+      const { picks } = rollDailyStock(prices, launched, shorted);
+      if (!picks.length) bad.push('empty claim');
+      for (const p of picks) {
+        if (shorted.includes(p.ticker) || !Number.isInteger(p.shares) || p.shares < 1) {
+          bad.push(`${p.ticker} ${p.shares}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  }, 20_000);
+
+  it('cannot be steered by shorting everything but the most expensive stocks', () => {
+    const cheap = [...CHARACTERS]
+      .sort((a, b) => a.basePrice - b.basePrice)
+      .slice(0, -10)
+      .map((c) => c.ticker);
+    const average = (shorted: string[]) => {
+      let sum = 0;
+      for (let i = 0; i < 6000; i++) sum += totalValue(rollDailyStock(prices, launched, shorted).picks);
+      return sum / 6000;
+    };
+    expect(average(cheap) / average([])).toBeLessThan(1.3);
+  }, 20_000);
+
+  it('still pays when every stock is shorted', () => {
+    expect(rollDailyStock(prices, launched, launched).picks.length).toBeGreaterThan(0);
+  });
+});
+
 describe('daily drop per-stock cap', () => {
   it('never pays more than the cap of a capped stock, jackpots included', () => {
     // One expect at the end: an expect per pick made this run past the 5s
