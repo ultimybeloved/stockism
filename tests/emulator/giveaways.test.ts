@@ -225,6 +225,53 @@ async function failedPayout() {
   check('the retry pays it and closes', done!.status === 'ended' && u.cash === 500, `${done!.status} ${u.cash}`);
 }
 
+// The New Year's 2027 shape: cash that pays a percent of net worth when that is
+// more, and 1 to 5 different pins for everyone.
+async function newYear() {
+  const NID = 'gw_ny';
+  // Worth $3M with $500k of margin debt, so net worth is $2.5M; and a small one.
+  const people: Record<string, Loose> = {
+    gn_rich: { portfolioValue: 3000000, marginUsed: 500000, discordId: '400000000000000001' },
+    gn_small: { portfolioValue: 5000, discordId: '400000000000000002' },
+  };
+  const ref = db.collection('giveaways').doc(NID);
+  for (const [uid, p] of Object.entries(people)) {
+    await db
+      .collection('users')
+      .doc(uid)
+      .set({ displayName: uid, cash: 0, ...p });
+    await ref.collection('entries').doc(p.discordId).set({ uid });
+  }
+  await ref.set({
+    title: 'NY',
+    channelId: '123456789012345678',
+    endsAt: Date.now() - 1000,
+    status: 'open',
+    entries: 2,
+    tiers: [
+      { prize: { kind: 'cash', amount: 50000, percent: 4 }, winners: 2 },
+      { prize: { kind: 'pin', collection: 'new_year_2027', upTo: 5 }, winners: 0, everyone: true },
+    ],
+  });
+  await finishGiveaway(NID);
+  await ref.update({ status: 'drawing' });
+  await finishGiveaway(NID);
+  for (const [uid, want] of Object.entries({ gn_rich: 100000, gn_small: 50000 })) {
+    const u = (await db.collection('users').doc(uid).get()).data();
+    check(`${uid} gets the bigger amount, once`, u.cash === want && u.grantedValue === want, JSON.stringify(u));
+    const pins: string[] = u.ownedShopPins || [];
+    check(
+      `${uid} gets 1 to 5 different pins`,
+      pins.length >= 1 && pins.length <= 5 && pins.every((p) => p.startsWith('ny27_')),
+      JSON.stringify(pins),
+    );
+    const mark = (await ref.collection('payouts').doc(`${uid}_1`).get()).data();
+    const paid = mark.prize.pinIds || [mark.prize.pinId];
+    check(`${uid}'s payout mark lists the pins`, paid.length === pins.length, JSON.stringify(mark));
+  }
+}
+
 it('bot giveaways draw and pay once', main);
+it("New Year's percent cash and pins pay correctly", newYear);
 it('a failed payout is retried', failedPayout);
 it('stacked draws, skip-top, and everyone pins pay correctly', stacked);

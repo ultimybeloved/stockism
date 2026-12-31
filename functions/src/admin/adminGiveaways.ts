@@ -71,10 +71,12 @@ export const adminCreateGiveaway = cf().https.onCall(async (data, context) => {
       t.prize.kind === 'cosmetic'
         ? { kind: 'cosmetic', cosmeticId: t.prize.cosmeticId }
         : t.prize.kind === 'pin'
-          ? { kind: 'pin', collection: t.prize.collection }
+          ? { kind: 'pin', collection: t.prize.collection, ...(t.prize.upTo ? { upTo: t.prize.upTo } : {}) }
           : t.prize.kind === 'pirate'
             ? { kind: 'pirate' }
-            : { kind: t.prize.kind, amount: t.prize.amount },
+            : t.prize.kind === 'cash' && t.prize.percent
+              ? { kind: 'cash', amount: t.prize.amount, percent: t.prize.percent }
+              : { kind: t.prize.kind, amount: t.prize.amount },
     ...(t.everyone ? { everyone: true } : {}),
     ...(t.draw && t.draw > 1 ? { draw: t.draw } : {}),
     ...(t.skipTop ? { skipTop: t.skipTop } : {}),

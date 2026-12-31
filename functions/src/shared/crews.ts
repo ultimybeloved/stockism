@@ -287,6 +287,16 @@ export const PIN_COLLECTIONS: Record<string, PinCollection> = {
     expiresAt: Date.UTC(2026, 11, 26) - 1,
     pins: ['xm26_gingerbread', 'xm26_ornament', 'xm26_candycane', 'xm26_stocking', 'xm26_snowman', 'xm26_present'],
   },
+  // Never sold: only won in the New Year's giveaway (2026-12-31), 1 to 5 per
+  // entrant. The price is only what the ledger books them at.
+  new_year_2027: {
+    id: 'new_year_2027',
+    name: "New Year's 2027",
+    active: false,
+    limited: true,
+    expiresAt: null,
+    pins: ['ny27_fireworks', 'ny27_clock', 'ny27_ball', 'ny27_popper', 'ny27_glasses'],
+  },
 };
 
 export const SHOP_PINS: Record<string, ShopPin> = {
@@ -450,6 +460,46 @@ export const SHOP_PINS: Record<string, ShopPin> = {
     description: 'Wrapped in green, tied in gold. Christmas 2026.',
     price: 7500,
     collection: 'christmas_2026',
+  },
+  ny27_fireworks: {
+    id: 'ny27_fireworks',
+    name: 'Fireworks',
+    image: 'shop/ny27_fireworks.svg',
+    description: 'Lit up the sky at midnight. New Year 2027.',
+    price: 5000,
+    collection: 'new_year_2027',
+  },
+  ny27_clock: {
+    id: 'ny27_clock',
+    name: 'Midnight Clock',
+    image: 'shop/ny27_clock.svg',
+    description: 'Right on time. New Year 2027.',
+    price: 5000,
+    collection: 'new_year_2027',
+  },
+  ny27_ball: {
+    id: 'ny27_ball',
+    name: 'Ball Drop',
+    image: 'shop/ny27_ball.svg',
+    description: 'The one drop everyone cheers for. New Year 2027.',
+    price: 5000,
+    collection: 'new_year_2027',
+  },
+  ny27_popper: {
+    id: 'ny27_popper',
+    name: 'Party Popper',
+    image: 'shop/ny27_popper.svg',
+    description: 'Went off with a bang. New Year 2027.',
+    price: 5000,
+    collection: 'new_year_2027',
+  },
+  ny27_glasses: {
+    id: 'ny27_glasses',
+    name: '2027 Glasses',
+    image: 'shop/ny27_glasses.svg',
+    description: 'Looking ahead. New Year 2027.',
+    price: 5000,
+    collection: 'new_year_2027',
   },
 };
 

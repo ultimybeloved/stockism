@@ -1,6 +1,6 @@
 // Draws the limited-time seasonal shop pins (20x20 pixel art) into
 // public/pins/shop/. Original artwork. Run: node scripts/pixel-shop-seasonal.cjs
-// Thanksgiving 2026 (tg26_*) and Christmas 2026 (xm26_*).
+// Thanksgiving 2026 (tg26_*), Christmas 2026 (xm26_*), and New Year's 2027 (ny27_*).
 // The pins themselves (names, prices, sale window) live in src/crews.ts.
 const fs = require('fs');
 const path = require('path');
@@ -287,6 +287,114 @@ const pins = {
     rect(9, 5, 10, 7, 'u');
     px(4, 10, 'g');
     px(15, 16, 'g');
+  },
+
+  // New Year's 2027: a big gold burst with a red and a blue one behind it.
+  ny27_fireworks: ({ px, line, rect }) => {
+    const burst = (cx, cy, r, core, mid, tip) => {
+      for (const [dx, dy] of [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0.72, -0.72],
+        [0.72, 0.72],
+        [-0.72, 0.72],
+        [-0.72, -0.72],
+      ]) {
+        line(cx + dx * 2, cy + dy * 2, cx + dx * (r - 1), cy + dy * (r - 1), mid);
+        px(cx + dx * r, cy + dy * r, tip);
+      }
+      rect(cx - 1, cy - 1, cx + 1, cy + 1, core);
+    };
+    burst(15, 14, 4, 'c', 'B', 'W');
+    burst(4, 15, 3, 'q', 'R', 'W');
+    burst(9, 7, 7, 'W', 'Y', 'u');
+  },
+
+  // A gold clock striking midnight.
+  ny27_clock: ({ px, rect, disc }) => {
+    disc(4.5, 3.5, 2.4, 'd');
+    disc(15.5, 3.5, 2.4, 'd');
+    rect(4, 17, 5, 18, 'd');
+    rect(14, 17, 15, 18, 'd');
+    disc(10, 10.5, 8, 'Y');
+    disc(10, 10.5, 8, 'd', (x, y) => x + y > 26);
+    disc(10, 10.5, 6, 'W');
+    disc(10, 10.5, 6, 'i', (x, y) => x + y > 24);
+    for (const [x, y] of [
+      [14, 10],
+      [5, 10],
+      [9, 15],
+      [10, 15],
+    ])
+      px(x, y, 's');
+    rect(9, 5, 10, 10, 'N');
+    rect(9, 10, 10, 11, 'R');
+  },
+
+  // The ball coming down its pole, all lit up.
+  ny27_ball: ({ px, rect, inDisc }) => {
+    rect(9, 0, 10, 19, 'S');
+    rect(10, 0, 10, 19, 's');
+    rect(6, 18, 13, 19, 's');
+    const tiles = ['c', 'V', 'q', 'B', 'Y', 'P'];
+    const shade = ['B', 'v', 'Q', 'b', 'd', 'T'];
+    for (let y = 0; y < 20; y++)
+      for (let x = 0; x < 20; x++) {
+        if (!inDisc(x, y, 10, 9.5, 7)) continue;
+        const col = Math.floor((x - 3) / 2);
+        const row = Math.floor((y - 2) / 2);
+        px(x, y, (x + y > 23 ? shade : tiles)[(col * 2 + row * 5) % 6]);
+      }
+    rect(6, 5, 7, 6, 'W');
+    px(8, 4, 'W');
+    px(5, 7, 'W');
+  },
+
+  // A party popper going off to the upper right.
+  ny27_popper: ({ px, line }) => {
+    capsule(px, [2.5, 17.5], [9, 11], 0.8, 4, (s) => (Math.floor(s * 5) % 2 ? 'V' : 'Y'));
+    line(6, 8, 12, 14, 'u');
+    line(6, 7, 13, 14, 'd');
+    line(10, 8, 11, 3, 'R');
+    line(11, 3, 13, 1, 'R');
+    line(12, 9, 16, 5, 'c');
+    line(13, 11, 18, 12, 'g');
+    for (const [x, y, c] of [
+      [7, 3, 'Y'],
+      [15, 2, 'q'],
+      [18, 4, 'Y'],
+      [14, 8, 'W'],
+      [18, 8, 'R'],
+      [15, 15, 'q'],
+      [8, 5, 'B'],
+    ]) {
+      px(x, y, c);
+      px(x + 1, y, c);
+    }
+  },
+
+  // Party glasses with 2027 across the top.
+  ny27_glasses: ({ px, rect, disc }) => {
+    const digits = {
+      2: ['###', '..#', '###', '#..', '###'],
+      0: ['###', '#.#', '#.#', '#.#', '###'],
+      7: ['###', '..#', '.#.', '.#.', '.#.'],
+    };
+    [2, 0, 2, 7].forEach((d, i) =>
+      digits[d].forEach((row, y) =>
+        [...row].forEach((c, x) => c === '#' && px(1 + i * 5 + x, 2 + y, i % 2 ? 'u' : 'Y')),
+      ),
+    );
+    rect(0, 10, 19, 11, 'P');
+    for (const cx of [5, 15]) {
+      disc(cx, 13, 4.6, 'P');
+      disc(cx, 13, 3.2, 'c');
+      disc(cx, 13, 3.2, 'B', (x, y) => x - cx + y > 14);
+      px(cx - 2, 11, 'W');
+      px(cx - 1, 11, 'W');
+    }
   },
 };
 

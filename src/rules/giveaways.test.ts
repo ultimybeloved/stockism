@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { drawWinners, prizeLabel, tierProblem, totalWinners, winsCanStack, type GiveawayTier } from './giveaways';
+import {
+  cashPrizeAmount,
+  drawWinners,
+  pinPrizeCount,
+  prizeLabel,
+  tierProblem,
+  totalWinners,
+  winsCanStack,
+  type GiveawayTier,
+} from './giveaways';
 
 const tiers: GiveawayTier[] = [
   { prize: { kind: 'credit', amount: 500000 }, winners: 1 },
@@ -33,6 +42,41 @@ describe('giveaways', () => {
     expect(tierProblem([{ prize: { kind: 'credit', amount: 5 }, winners: 101 }], isCosmetic)).toMatch(/100 winners/);
     expect(totalWinners(tiers)).toBe(16);
     expect(prizeLabel({ kind: 'credit', amount: 500000 })).toBe('$500,000 shop credit');
+  });
+
+  it('pays the bigger of the flat amount and the percent of net worth', () => {
+    const prize = { kind: 'cash' as const, amount: 50000, percent: 2 };
+    expect(cashPrizeAmount(prize, 10000)).toBe(50000);
+    expect(cashPrizeAmount(prize, 3000000)).toBe(60000);
+    expect(cashPrizeAmount(prize, -5)).toBe(50000);
+    expect(cashPrizeAmount({ amount: 100 }, 1e9)).toBe(100);
+    expect(prizeLabel(prize)).toBe('$50,000 cash or 2% of your net worth, whichever is bigger');
+    const problem = (percent: number) => tierProblem([{ prize: { ...prize, percent }, winners: 1 }], () => false);
+    expect(problem(2)).toBeNull();
+    expect(problem(0)).toMatch(/percent/);
+    expect(problem(26)).toMatch(/percent/);
+  });
+
+  it('pays 1 to 5 pins, one most often', () => {
+    expect([0, 0.39, 0.41, 0.71, 0.88, 0.97].map((r) => pinPrizeCount(5, () => r))).toEqual([1, 1, 2, 3, 4, 5]);
+    expect(pinPrizeCount(1, () => 0.99)).toBe(1);
+    const tier = (upTo: number) => [
+      { prize: { kind: 'pin' as const, collection: 'x', upTo }, winners: 0, everyone: true },
+    ];
+    expect(
+      tierProblem(
+        tier(5),
+        () => false,
+        () => true,
+      ),
+    ).toBeNull();
+    expect(
+      tierProblem(
+        tier(6),
+        () => false,
+        () => true,
+      ),
+    ).toMatch(/most pins/);
   });
 
   // The Thanksgiving 2026 shape: credit draw, a separate cash draw closed to

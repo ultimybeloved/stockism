@@ -8,10 +8,10 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { COSMETIC_CATALOG } from './constants';
 import { CHARACTERS } from './characters';
 import { PIN_COLLECTIONS, SHOP_PINS } from './crews';
-import { grantedValueUpdate } from './equity';
+import { grantedValueUpdate, netWorthOf } from './equity';
 import { recordLedger } from './ledger';
 import { ownEntry } from './lookup';
-import { prizeLabel, type GiveawayPrize } from './rules/giveaways';
+import { cashPrizeAmount, pinPrizeCount, prizeLabel, type GiveawayPrize } from './rules/giveaways';
 import { shareGrantUpdates, type ShareGrant } from './shareGrants';
 
 const db = admin.firestore();
@@ -20,6 +20,8 @@ const nameOf = (id: string) => ownEntry(COSMETIC_CATALOG, id)?.name ?? ownEntry(
 export const prizeWords = (p: GiveawayPrize) => prizeLabel(p, nameOf);
 
 const pick = <T>(xs: T[]) => xs[randomInt(0, xs.length)]!;
+const RANDOM_STEPS = 1_000_000_000;
+const random = () => randomInt(0, RANDOM_STEPS) / RANDOM_STEPS;
 
 /**
  * A Pirate Token's shares: one of every stock and ETF that trades right now
@@ -66,13 +68,15 @@ export function applyPrize(
   let said: string;
   let paid: Record<string, unknown> = { ...prize };
   if (prize.kind === 'cash') {
-    const after = (user.cash || 0) + prize.amount;
+    const amount = cashPrizeAmount(prize, netWorthOf(user));
+    const after = (user.cash || 0) + amount;
     user.cash = after;
-    user.grantedValue = (user.grantedValue || 0) + prize.amount;
+    user.grantedValue = (user.grantedValue || 0) + amount;
     // Free money: booked so percent-return boards can net it out.
-    Object.assign(updates, { cash: after }, grantedValueUpdate(prize.amount));
-    recordLedger(tx, { uid, type, amount: prize.amount, cashAfter: after, ref, detail });
-    said = prizeWords(prize);
+    Object.assign(updates, { cash: after }, grantedValueUpdate(amount));
+    recordLedger(tx, { uid, type, amount, cashAfter: after, ref, detail });
+    paid = { ...prize, amount };
+    said = prizeWords({ kind: 'cash', amount });
   } else if (prize.kind === 'credit') {
     credit = prize.amount;
     said = prizeWords(prize);
@@ -104,18 +108,25 @@ export function applyPrize(
       said = prizeWords(prize);
     }
   } else {
-    // A random pin from the collection, one they don't own if there is one.
+    // Random pins from the collection (one, or 1 to `upTo`), ones they don't own if there are any.
     const pins = (ownEntry(PIN_COLLECTIONS, prize.collection)?.pins || []).filter((p) => ownEntry(SHOP_PINS, p));
     if (!pins.length) throw new Error(`prize ${ref}: pin collection ${prize.collection} is empty`);
     const owned: string[] = user.ownedShopPins || [];
     const fresh = pins.filter((p) => !owned.includes(p));
-    const pin = SHOP_PINS[pick(fresh.length ? fresh : pins)]!;
-    paid = { ...prize, pinId: pin.id };
     if (fresh.length) {
-      updates.ownedShopPins = FieldValue.arrayUnion(pin.id);
-      recordLedger(tx, { uid, type, account: 'cosmetics', amount: pin.price, ref: pin.id, detail });
-      said = `the ${pin.name} pin`;
+      const won: string[] = [];
+      for (let n = Math.min(fresh.length, pinPrizeCount(prize.upTo || 1, random)); n > 0; n--)
+        won.push(pick(fresh.filter((p) => !won.includes(p))));
+      user.ownedShopPins = [...owned, ...won];
+      updates.ownedShopPins = FieldValue.arrayUnion(...won);
+      for (const id of won)
+        recordLedger(tx, { uid, type, account: 'cosmetics', amount: SHOP_PINS[id]!.price, ref: id, detail });
+      paid = won.length === 1 ? { ...prize, pinId: won[0] } : { ...prize, pinIds: won };
+      const names = won.map((id) => SHOP_PINS[id]!.name);
+      said = names.length === 1 ? `the ${names[0]} pin` : `${names.length} pins (${names.join(', ')})`;
     } else {
+      const pin = SHOP_PINS[pick(pins)]!;
+      paid = { ...prize, pinId: pin.id };
       // They own the whole set: that pin's price as credit instead.
       credit = pin.price;
       said = `${prizeWords({ kind: 'credit', amount: pin.price })} (you already had every pin in the set)`;

@@ -15,11 +15,14 @@
 
 export type GiveawayPrize =
   | { kind: 'credit'; amount: number }
-  | { kind: 'cash'; amount: number }
+  // `percent`: pays this share of the winner's net worth at the draw instead,
+  // when that is more than the flat amount.
+  | { kind: 'cash'; amount: number; percent?: number }
   | { kind: 'cosmetic'; cosmeticId: string }
   // One pin picked at random from a shop pin collection (src/crews.ts),
-  // preferring one the winner doesn't own yet.
-  | { kind: 'pin'; collection: string }
+  // preferring one the winner doesn't own yet. `upTo` pays 1 to that many
+  // different ones (PIN_COUNT_WEIGHTS).
+  | { kind: 'pin'; collection: string; upTo?: number }
   // One share of every tradeable stock and ETF (12 Days of Stockism, 2026-12).
   | { kind: 'pirate' };
 
@@ -39,6 +42,10 @@ export const GIVEAWAY_MAX_TIERS = 10;
 export const GIVEAWAY_MAX_DRAWS = 3;
 export const GIVEAWAY_MAX_WINNERS = 100;
 export const GIVEAWAY_MAX_AMOUNT = 10_000_000;
+// A percent prize can't be more than this share of a winner's net worth.
+export const GIVEAWAY_MAX_PERCENT = 25;
+// How likely an `upTo` pin prize is to pay 1, 2, 3, 4 or 5 pins.
+export const PIN_COUNT_WEIGHTS = [40, 30, 17, 9, 4];
 export const GIVEAWAY_TITLE_MAX = 100;
 export const GIVEAWAY_TEXT_MAX = 1500;
 // Shortest and longest a giveaway may run.
@@ -46,6 +53,21 @@ export const GIVEAWAY_MIN_MS = 10 * 60 * 1000;
 export const GIVEAWAY_MAX_MS = 30 * 24 * 60 * 60 * 1000;
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/** What a cash prize pays someone worth `netWorth`: the flat amount or the percent, whichever is bigger. */
+export const cashPrizeAmount = (prize: { amount: number; percent?: number }, netWorth: number) =>
+  Math.max(prize.amount, Math.floor((Math.max(0, netWorth) * (prize.percent || 0)) / 100));
+
+/** How many pins an `upTo` prize pays. `random` returns [0, 1). */
+export function pinPrizeCount(upTo: number, random: () => number): number {
+  const weights = PIN_COUNT_WEIGHTS.slice(0, upTo);
+  let roll = random() * weights.reduce((a, b) => a + b, 0);
+  for (const [i, w] of weights.entries()) {
+    roll -= w;
+    if (roll < 0) return i + 1;
+  }
+  return 1;
+}
 
 /**
  * A prize in words, e.g. "$50,000 shop credit" or "a random Thanksgiving 2026
@@ -55,9 +77,13 @@ export const prizeLabel = (prize: GiveawayPrize, nameOf: (id: string) => string 
   prize.kind === 'credit'
     ? `${money(prize.amount)} shop credit`
     : prize.kind === 'cash'
-      ? `${money(prize.amount)} cash`
+      ? prize.percent
+        ? `${money(prize.amount)} cash or ${prize.percent}% of your net worth, whichever is bigger`
+        : `${money(prize.amount)} cash`
       : prize.kind === 'pin'
-        ? `a random ${nameOf(prize.collection) || prize.collection} pin`
+        ? (prize.upTo || 1) > 1
+          ? `1 to ${prize.upTo} random ${nameOf(prize.collection) || prize.collection} pins`
+          : `a random ${nameOf(prize.collection) || prize.collection} pin`
         : prize.kind === 'pirate'
           ? 'a Pirate Token (1 share of every stock)'
           : nameOf(prize.cosmeticId) || prize.cosmeticId;
@@ -104,8 +130,16 @@ export function tierProblem(
       if (!isCosmetic(p.cosmeticId)) return `${n}: that cosmetic doesn't exist.`;
     } else if (p.kind === 'pin') {
       if (!isPinCollection(p.collection)) return `${n}: that pin collection doesn't exist.`;
+      if (p.upTo !== undefined && (!Number.isInteger(p.upTo) || p.upTo < 1 || p.upTo > PIN_COUNT_WEIGHTS.length))
+        return `${n}: the most pins must be 1 to ${PIN_COUNT_WEIGHTS.length}.`;
     } else if (!Number.isInteger(p.amount) || p.amount < 1 || p.amount > GIVEAWAY_MAX_AMOUNT) {
       return `${n}: the amount must be a whole number from $1 to ${money(GIVEAWAY_MAX_AMOUNT)}.`;
+    } else if (
+      p.kind === 'cash' &&
+      p.percent !== undefined &&
+      !(Number.isFinite(p.percent) && p.percent > 0 && p.percent <= GIVEAWAY_MAX_PERCENT)
+    ) {
+      return `${n}: the percent must be above 0 and at most ${GIVEAWAY_MAX_PERCENT}.`;
     }
   }
   if (totalWinners(tiers as GiveawayTier[]) > GIVEAWAY_MAX_WINNERS) return `At most ${GIVEAWAY_MAX_WINNERS} winners.`;
