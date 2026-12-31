@@ -1,16 +1,25 @@
 // Questions that have their answer: every answer as a chip with the winner
-// filled in, the player's own pick marked, and how they did on the right.
+// filled in and its final share of the crowd, the player's own pick marked,
+// and how they did on the right.
 // Admins can hide a line once nobody needs it; with nothing left, the whole
 // section goes away.
 import { themeClasses, getChangeColors } from '../../../utils/theme';
 import { formatCurrency } from '../../../utils/formatters';
 import { useSession } from '../../../context/AppContext';
 import type { EventMarketDoc } from '../../../types';
-import { optionsOf, winnersOf } from '../utils/odds';
+import { optionsOf, poolShare, poolTotal, winnersOf } from '../utils/odds';
+import { futuresPrices } from './FuturesMarket';
 
 // Futures keep their answer list in `outcomes`, so the winner is `outcome` alone.
 const winners = (p: EventMarketDoc) => (p.type === 'event' ? (p.outcome ? [p.outcome] : []) : winnersOf(p));
 const answers = (p: EventMarketDoc) => (p.type === 'event' ? p.outcomes || p.options || [] : optionsOf(p));
+
+/** An answer's share when betting closed, or null when nobody bet. */
+const finalShare = (p: EventMarketDoc, answer: string): number | null => {
+  if (p.type !== 'event') return poolTotal(p) > 0 ? poolShare(p, answer) : null;
+  const price = p.q?.length ? futuresPrices(p)[answers(p).indexOf(answer)] : undefined;
+  return price === undefined ? null : Math.round(price * 100);
+};
 
 interface SettledListProps {
   items: EventMarketDoc[];
@@ -76,6 +85,7 @@ const SettledList = ({ items, isAdmin, onHide }: SettledListProps) => {
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {answers(p).map((o) => {
                     const isWin = won.includes(o);
+                    const share = finalShare(p, o);
                     return (
                       <span
                         key={o}
@@ -85,6 +95,7 @@ const SettledList = ({ items, isAdmin, onHide }: SettledListProps) => {
                       >
                         {isWin && '✓ '}
                         {o}
+                        {share !== null && <span className="ml-1 tabular-nums">{share}%</span>}
                         {mine.includes(o) && <span className="ml-1 font-normal opacity-80">(you)</span>}
                       </span>
                     );
