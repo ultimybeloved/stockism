@@ -80,6 +80,7 @@ Full detail in the deploy runbook. The rules that cost real damage when broken:
 * Never deploy without `functions/.env`: the deploy replaces the live environment and wipes the Discord tokens, OAuth secret and Sentry DSN while reporting success.
 * Deploy only the functions whose code changed, by name (`node scripts/deploy-functions.cjs --only a,b`). The user is cost-constrained.
 * Never rename a deployed Cloud Function.
+* Never display keys. `firebase functions:list --json` and `gcloud functions describe` print every live secret: use plain `functions:list`. Never open `functions/.env`, `.env.local` or `service-account-key.json`. A local hook (`.claude/hooks/guard-secrets.cjs`) blocks this; run it with `--names` to list setting names only. Don't work around it.
 * Characters, crews or `src/rules/` changed: `npm run check:data`, `npm run sync:chars`, commit source and generated copies together.
 
 ## Cost & Token Efficiency Rules
