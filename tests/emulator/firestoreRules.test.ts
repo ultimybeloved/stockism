@@ -16,10 +16,12 @@ import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
 import {
+  collection,
   getFirestore,
   connectFirestoreEmulator,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
   deleteField,
@@ -275,6 +277,20 @@ async function main() {
   // The old trade feed: every trade with the trader's name. Nobody reads it.
   await adminDb.collection('feed').doc('f1').set({ type: 'trade', userId: 'someone_else', ticker: 'JAY' });
   await checkAccess('read the trade feed', 'blocked', () => getDoc(doc(clientDb, 'feed', 'f1')));
+
+  console.log('\n── Other players ─────────────────────────────────────────────');
+  // Both were open until 2027-01-01: names carry private moderation reasons,
+  // ladder documents carry deposits.
+  await checkAccess('read a name reservation', 'blocked', () => getDoc(doc(clientDb, 'usernames', 'someone')));
+  await checkAccess('list every player name', 'blocked', () => getDocs(collection(clientDb, 'usernames')));
+  await checkAccess("read another player's ladder account", 'blocked', () =>
+    getDoc(doc(clientDb, 'ladderGameUsers', 'someone_else')),
+  );
+  await checkAccess('list every ladder account', 'blocked', () => getDocs(collection(clientDb, 'ladderGameUsers')));
+  await checkAccess('read your own ladder account before it exists', 'allowed', () =>
+    getDoc(doc(clientDb, 'ladderGameUsers', uid)),
+  );
+  await checkAccess('read the ladder history', 'allowed', () => getDoc(doc(clientDb, 'ladderGame', 'global')));
 
   console.log('\n── Admin history ─────────────────────────────────────────────');
   // Limit orders: a live order (pending or partly filled) can be cancelled, and

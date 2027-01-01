@@ -27,8 +27,10 @@ service cloud.firestore {
     // ============================================
 
     match /usernames/{username} {
-      // Anyone can read (for availability checking)
-      allow read: if true;
+      // Admin only since 2027-01-01. It was open, which let anyone list every
+      // player and the private moderation reason on a blocked name. The site
+      // checks availability through the checkUsername Cloud Function.
+      allow read: if isAdmin();
 
       // Only Cloud Functions can write (via admin SDK)
       // This ensures atomic username reservation
@@ -294,8 +296,9 @@ service cloud.firestore {
 
     // Individual ladder game user data
     match /ladderGameUsers/{userId} {
-      // Everyone can read (for leaderboard)
-      allow read: if true;
+      // Your own only. The ladder leaderboard comes from a Cloud Function, and
+      // this document holds deposits and withdrawals.
+      allow read: if isOwner(userId) || isAdmin();
 
       // Only Cloud Functions can write (server-side balance updates)
       allow write: if false;

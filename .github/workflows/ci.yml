@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# The checks only ever read the code.
+permissions:
+  contents: read
+
 # A newer push makes an in-flight run pointless. Cancelling keeps Actions minutes
 # on the run that still matters.
 concurrency:
