@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { adminListCashLogFunction } from '../../../api/callables';
 import type { AdminHookDeps } from '../utils/adminShared';
 import { errorMessage } from '../../../utils/errors';
-import type { CashLogEntry, CashLogResponse } from '../../../api/types';
+import type { CashLogEntry } from '../../../api/types';
 
 /**
  * Admin panel: read the log of manual cash adjustments.
@@ -13,7 +13,6 @@ import type { CashLogEntry, CashLogResponse } from '../../../api/types';
  */
 export function useAdminCashLog({ showMessage }: Pick<AdminHookDeps, 'showMessage'>) {
   const [entries, setEntries] = useState<CashLogEntry[]>([]);
-  const [totals, setTotals] = useState<CashLogResponse['totals']>(null);
   const [search, setSearch] = useState('');
   const [onlyGrants, setOnlyGrants] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -24,7 +23,6 @@ export function useAdminCashLog({ showMessage }: Pick<AdminHookDeps, 'showMessag
     try {
       const res = await adminListCashLogFunction({});
       setEntries(res.data.entries || []);
-      setTotals(res.data.totals || null);
       setLoaded(true);
     } catch (e) {
       showMessage('error', errorMessage(e) || 'Could not load the cash log.');
@@ -59,7 +57,6 @@ export function useAdminCashLog({ showMessage }: Pick<AdminHookDeps, 'showMessag
 
   return {
     cashLogEntries: visibleEntries,
-    cashLogTotals: totals,
     cashLogVisibleTotals: visibleTotals,
     cashLogSearch: search,
     setCashLogSearch: setSearch,

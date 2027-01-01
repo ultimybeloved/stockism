@@ -38,7 +38,18 @@ export const joinedMs = (u: UserData) => ms(u.createdAt);
 export const activeMs = (u: UserData) => getLastActiveMs(u) || null;
 
 export type PlayerFilter =
-  'all' | 'active24h' | 'active7d' | 'new7d' | 'linked' | 'unlinked' | 'welcome' | 'margin' | 'banned' | 'bots';
+  | 'all'
+  | 'active24h'
+  | 'active7d'
+  | 'new7d'
+  | 'linked'
+  | 'unlinked'
+  | 'welcome'
+  | 'margin'
+  | 'bankrupt'
+  | 'neverPlayed'
+  | 'banned'
+  | 'bots';
 
 export const PLAYER_FILTERS: { id: PlayerFilter; label: string }[] = [
   { id: 'all', label: 'All players' },
@@ -49,6 +60,8 @@ export const PLAYER_FILTERS: { id: PlayerFilter; label: string }[] = [
   { id: 'unlinked', label: 'Not linked' },
   { id: 'welcome', label: 'In welcome week' },
   { id: 'margin', label: 'Using margin' },
+  { id: 'bankrupt', label: 'Bankrupt' },
+  { id: 'neverPlayed', label: 'Never played' },
   { id: 'banned', label: 'Banned' },
   { id: 'bots', label: 'Bots' },
 ];
@@ -75,6 +88,10 @@ export function matchesFilter(u: AdminUser, filter: PlayerFilter, now = Date.now
     }
     case 'margin':
       return (u.marginUsed || 0) > 0;
+    case 'bankrupt':
+      return !!u.isBankrupt;
+    case 'neverPlayed':
+      return !u.totalTrades && !u.totalCheckins && !u.lastCheckin;
     case 'banned':
       return !!u.isBanned;
     default:

@@ -215,12 +215,6 @@ export const adminRemoveCoordProfitFunction = callable<Api.RemoveCoordProfitRequ
   'adminRemoveCoordProfit',
 );
 // Season dry runs — the weekly rehearsal that runs while no season is on
-export const triggerSeasonDryRunFunction = slowCallable<Record<string, never>, { ran?: boolean; reason?: string }>(
-  'triggerSeasonDryRun',
-);
-export const adminSeasonDryRunReportFunction = slowCallable<Record<string, never>, Api.SeasonDryRunReport>(
-  'adminSeasonDryRunReport',
-);
 export const adminSetCrewFunction = callable<{ userId: string; crewId: string | null }, { unchanged?: boolean }>(
   'adminSetCrew',
 );
@@ -283,7 +277,6 @@ export const runDividendPayoutNowFunction = slowCallable<void, Api.DividendRunRe
 // Username reservation audit
 export const auditUsernamesFunction = callable<Record<string, never>, Api.AuditUsernamesResponse>('migrateUsernames');
 // Name players who have none, with a free name change each
-export const adminNameUnnamedFunction = slowCallable<{ dryRun: boolean }, Api.NameUnnamedResponse>('adminNameUnnamed');
 // Admin: initialize prices for new characters
 export const initNewCharacterPricesFunction = callable<void, { initialized: { ticker: string }[]; message: string }>(
   'initNewCharacterPrices',

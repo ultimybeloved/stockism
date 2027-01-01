@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { COSMETIC_MAP } from '../../../../constants/cosmetics';
 import { getPinCollection } from '../../../../crews';
 import { prizeLabel, totalWinners } from '../../../../rules/giveaways';
@@ -9,6 +10,7 @@ import GiveawayTierRow from './GiveawayTierRow';
 
 // Server roles a giveaway post can ping.
 const ROLES = [
+  { id: '1513012189504471221', name: 'Giveaways' },
   { id: '1470587217607921674', name: 'Announcements' },
   { id: '1470587257051418838', name: 'Updates' },
   { id: '1534468500620578899', name: 'Event' },
@@ -28,6 +30,13 @@ export default function GiveawayCard({
 }: Pick<AdminCommonProps, 'textClass' | 'mutedClass' | 'inputClass'> & { channels: DiscordChannel[] }) {
   const g = useAdminGiveaways();
   const { draft } = g;
+  // Start on the giveaways channel: winners are posted wherever the giveaway is.
+  const home = channels.find((c) => c.name?.includes('giveaway'))?.id;
+  useEffect(() => {
+    if (home && !draft.channelId) g.patch({ channelId: home });
+    // Only when the channels arrive or a finished draft is cleared.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [home, draft.channelId]);
   const field = `px-2 py-1.5 text-sm rounded-sm border ${inputClass}`;
   const labelCls = `block text-xs font-semibold mb-1 ${mutedClass}`;
   const endsAt = draftEndsAt(draft);

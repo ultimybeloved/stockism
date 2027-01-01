@@ -30,9 +30,11 @@ export function useAdminMarketTools({
   // knock-on a stock has picked up before you decide what to type.
   const [reviewSoFar, setReviewSoFar] = useState<ReviewChanges>({});
 
+  const refreshReview = async () => setReviewSoFar(await loadReviewChanges().catch(() => ({})));
+
   const openPriceModal = async (open: boolean) => {
     setShowPriceModal(open);
-    if (open) setReviewSoFar(await loadReviewChanges().catch(() => ({})));
+    if (open) await refreshReview();
   };
 
   // Market tab state
@@ -139,14 +141,15 @@ export function useAdminMarketTools({
         }
       }
 
-      const changePercent = (((targetPrice - currentPrice) / currentPrice) * 100).toFixed(1);
+      const changePercent = (((targetPrice - currentPrice) / currentPrice) * 100).toFixed(2);
 
       showMessage(
         'success',
         `${character.name}: $${currentPrice.toFixed(2)} → $${targetPrice.toFixed(2)} (${Number(changePercent) > 0 ? '+' : ''}${changePercent}%)`,
       );
 
-      // Reset modal
+      // Ready for the next stock
+      setPriceModalSearch('');
       setPriceAdjustPercent('');
       setSelectedPriceCharacter(null);
     } catch (err) {
@@ -186,6 +189,7 @@ export function useAdminMarketTools({
     priceModalSearch,
     setPriceModalSearch,
     reviewSoFar,
+    refreshReview,
     selectedPriceCharacter,
     setSelectedPriceCharacter,
     priceAdjustPercent,

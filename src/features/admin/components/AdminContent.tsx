@@ -19,6 +19,9 @@ import StatsTab from './StatsTab';
 import RecoveryTab from './RecoveryTab';
 import BadgesTab from './BadgesTab';
 import MarketTab from './MarketTab';
+import SeasonPanel from './SeasonPanel';
+import GiveawayCard from './discord/GiveawayCard';
+import AnnounceCard from './AnnounceCard';
 import WatchlistTab from './WatchlistTab';
 import DiagnosticTab from './DiagnosticTab';
 import DividendsTab from './DividendsTab';
@@ -46,7 +49,6 @@ import type { useAdminScheduledJobs } from '../hooks/useAdminScheduledJobs';
 import type { useAdminReviewJobs } from '../hooks/useAdminReviewJobs';
 import type { useAdminStats } from '../hooks/useAdminStats';
 import type { useAdminHolders } from '../hooks/useAdminHolders';
-import type { useAdminOrphans } from '../hooks/useAdminOrphans';
 import type { useAdminPriceMaintenance } from '../hooks/useAdminPriceMaintenance';
 import type { useAdminBackups } from '../hooks/useAdminBackups';
 import type { useAdminPredictionCreate } from '../hooks/useAdminPredictionCreate';
@@ -76,7 +78,6 @@ export interface AdminHooks {
   reviewJobs: ReturnType<typeof useAdminReviewJobs>;
   stats: ReturnType<typeof useAdminStats>;
   holders: ReturnType<typeof useAdminHolders>;
-  orphans: ReturnType<typeof useAdminOrphans>;
   priceMaintenance: ReturnType<typeof useAdminPriceMaintenance>;
   backupTools: ReturnType<typeof useAdminBackups>;
   predictionCreate: ReturnType<typeof useAdminPredictionCreate>;
@@ -117,7 +118,14 @@ const AdminContent = ({
 }: Props) => {
   switch (section) {
     case 'home':
-      return <HomeDashboard predictions={predictions} halted={halted} />;
+      return (
+        <HomeDashboard
+          predictions={predictions}
+          halted={halted}
+          reviewSoFar={h.marketTools.reviewSoFar}
+          refreshReview={h.marketTools.refreshReview}
+        />
+      );
     case 'players':
       return (
         <PlayersSection
@@ -167,7 +175,7 @@ const AdminContent = ({
     case 'trades':
       return <TradesTab {...common} {...h.trades} />;
     case 'stats':
-      return <StatsTab {...common} {...h.stats} {...h.priceMaintenance} {...h.orphans} />;
+      return <StatsTab {...common} {...h.stats} />;
     case 'recovery':
       return (
         <RecoveryTab
@@ -175,6 +183,7 @@ const AdminContent = ({
           {...h.userOps}
           {...h.backupTools}
           {...h.recoveryTools}
+          handleFixPriceCliffs={h.priceMaintenance.handleFixPriceCliffs}
           showMessage={showMessage}
           renameTickerFunction={renameTickerFunction}
           tradeFilterTicker={h.trades.tradeFilterTicker}
@@ -186,16 +195,13 @@ const AdminContent = ({
     case 'badges':
       return <BadgesTab {...common} {...h.badges} />;
     case 'market':
-      return (
-        <MarketTab
-          {...common}
-          prices={prices}
-          {...h.marketTools}
-          {...h.scheduledJobs}
-          {...h.reviewJobs}
-          {...h.seasonOps}
-        />
-      );
+      return <MarketTab {...common} prices={prices} {...h.marketTools} {...h.scheduledJobs} {...h.reviewJobs} />;
+    case 'season':
+      return <SeasonPanel {...common} {...h.seasonOps} />;
+    case 'giveaways':
+      return <GiveawayCard {...common} channels={h.discordMessages.discordChannels} />;
+    case 'announce':
+      return <AnnounceCard />;
     case 'watchlist':
       return (
         <WatchlistTab

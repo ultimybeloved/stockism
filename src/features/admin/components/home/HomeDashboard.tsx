@@ -1,6 +1,7 @@
 // The command panel's first screen: players, money today, job health, open
 // alerts and the newest accounts, from one adminDashboard call.
 import { adminDashboardFunction } from '../../../../api/callables';
+import ChapterDayPanel from './ChapterDayPanel';
 import { useAdminLoad } from '../../hooks/useAdminLoad';
 import { useAdminNav } from '../../utils/adminNav';
 import { faucetsAndSinks, groupFlow } from '../../utils/moneyGroups';
@@ -8,11 +9,17 @@ import { ago, compact, int, money, signedMoney, utc } from '../../utils/termForm
 import { Empty, Light, Panel, PlayerLink, Stat, Tag } from '../shell/ui';
 import { signClass, t } from '../shell/terminal';
 import type { PredictionDoc } from '../../../../types';
+import type { useAdminMarketTools } from '../../hooks/useAdminMarketTools';
 
 const share = (part: number | null, whole: number | null) =>
   part != null && whole ? `${Math.round((part / whole) * 100)}%` : '';
 
-const HomeDashboard = ({ predictions, halted }: { predictions: PredictionDoc[]; halted: boolean }) => {
+interface Props extends Pick<ReturnType<typeof useAdminMarketTools>, 'reviewSoFar' | 'refreshReview'> {
+  predictions: PredictionDoc[];
+  halted: boolean;
+}
+
+const HomeDashboard = ({ predictions, halted, reviewSoFar, refreshReview }: Props) => {
   const nav = useAdminNav();
   const { data, loading, error, load } = useAdminLoad(() => adminDashboardFunction());
   const now = Date.now();
@@ -20,8 +27,19 @@ const HomeDashboard = ({ predictions, halted }: { predictions: PredictionDoc[]; 
     (p) => !p.resolved && !p.cancelled && p.type !== 'event' && (p.endsAt || 0) < now,
   );
 
+  // Drawn while the dashboard is still loading too: on a Thursday this is the
+  // part that gets used.
+  const chapterDay = (
+    <ChapterDayPanel predictions={predictions} reviewSoFar={reviewSoFar} refreshReview={refreshReview} />
+  );
+
   if (!data) {
-    return <Empty>{error ? `Could not load the dashboard: ${error}` : 'Loading dashboard...'}</Empty>;
+    return (
+      <div className="space-y-3">
+        {chapterDay}
+        <Empty>{error ? `Could not load the dashboard: ${error}` : 'Loading dashboard...'}</Empty>
+      </div>
+    );
   }
 
   const p = data.players;
@@ -40,6 +58,8 @@ const HomeDashboard = ({ predictions, halted }: { predictions: PredictionDoc[]; 
 
   return (
     <div className="space-y-3">
+      {chapterDay}
+
       <div className="flex items-center justify-between">
         <div className={t.label}>Updated {utc(data.generatedAt)} UTC</div>
         <button className={t.btn} onClick={load} disabled={loading}>

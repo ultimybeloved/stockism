@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { COSMETICS, COSMETIC_MAP, COSMETIC_TYPES, COSMETIC_TYPE_LABELS } from '../../../constants/cosmetics';
-import { SHOP_PINS } from '../../../crews';
+import { PIN_COLLECTIONS, SHOP_PINS } from '../../../crews';
 import { pixelatedIfSvg } from '../../../constants/crests';
 import PixelIcon from '../../../shared/components/PixelIcon';
 import type { AdminCommonProps } from './types';
@@ -8,7 +8,17 @@ import type { AdminUser } from '../utils/adminShared';
 import type { useAdminCosmetics } from '../hooks/useAdminCosmetics';
 
 const byPrice = <T extends { price: number }>(a: T, b: T) => b.price - a.price;
-const PINS = Object.values(SHOP_PINS).sort(byPrice);
+// Grouped by set, newest set first: a pin given by hand is nearly always new.
+const PIN_GROUPS = Object.values(PIN_COLLECTIONS)
+  .map((c) => ({
+    id: c.id,
+    name: c.name,
+    pins: c.pins.flatMap((id) => SHOP_PINS[id] || []).sort(byPrice),
+  }))
+  .reverse();
+const GROUPED = new Set(PIN_GROUPS.flatMap((g) => g.pins.map((p) => p.id)));
+const LOOSE = Object.values(SHOP_PINS).filter((p) => !GROUPED.has(p.id));
+if (LOOSE.length) PIN_GROUPS.push({ id: 'other', name: 'Other', pins: LOOSE });
 
 interface OwnedChipProps {
   label: string;
@@ -50,7 +60,7 @@ const GiveButton = ({ onClick, disabled }: { onClick: () => void; disabled: bool
 
 // Cosmetics and shop pins section of the selected-user card in the admin Users
 // tab. Give any of them for free (giveaways) or take one back, no Firebase
-// console needed. Both lists run most expensive first.
+// console needed.
 const UserCosmeticsPanel = ({
   textClass,
   mutedClass,
@@ -146,10 +156,14 @@ const UserCosmeticsPanel = ({
           className={selectClass}
         >
           <option value="">Pick a pin to give...</option>
-          {PINS.map((p) => (
-            <option key={p.id} value={p.id} disabled={ownedPins.includes(p.id)}>
-              {p.name} (${p.price.toLocaleString()}){ownedPins.includes(p.id) ? ', owned' : ''}
-            </option>
+          {PIN_GROUPS.map((g) => (
+            <optgroup key={g.id} label={g.name}>
+              {g.pins.map((p) => (
+                <option key={p.id} value={p.id} disabled={ownedPins.includes(p.id)}>
+                  {p.name} (${p.price.toLocaleString()}){ownedPins.includes(p.id) ? ', owned' : ''}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <GiveButton

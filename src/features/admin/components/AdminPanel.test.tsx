@@ -3,7 +3,7 @@
 // its sections. Every section must render its signature content after a menu
 // click, and a few interactive paths are exercised end-to-end against mocks.
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import * as matchers from '@testing-library/jest-dom/matchers';
 
 expect.extend(matchers);
@@ -72,6 +72,9 @@ vi.mock('firebase/firestore', () => ({
   getDocs: vi.fn(async () => ({ docs: [], empty: true, forEach: () => {} })),
   deleteDoc: vi.fn(async () => {}),
   arrayUnion: vi.fn(),
+  addDoc: vi.fn(async () => {}),
+  serverTimestamp: vi.fn(),
+  writeBatch: vi.fn(() => ({ update: vi.fn(), set: vi.fn(), commit: vi.fn(async () => {}) })),
   query: vi.fn(),
   where: vi.fn(),
   orderBy: vi.fn(),
@@ -121,13 +124,25 @@ const SECTIONS = [
   'IPOs',
   'Bets and markets',
   'Discord activity',
+  'Announce',
+  'Weekly changes',
+  'Giveaways',
+  'Season',
   'Bot messages',
   'Site messages',
   'Drop audit',
   'Recovery',
 ];
 
-const menu = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}`) });
+const FOLDED = ['Season', 'IPOs', 'Dividends', 'Badges', 'Welcome week', 'Drop audit', 'Recovery'];
+
+// Rare tools sit in a folded group: open it first when one of them is wanted.
+const menu = (label: string) => {
+  const nav = screen.getByRole('navigation', { name: 'Admin sections' });
+  const find = () => within(nav).queryByRole('button', { name: new RegExp(`^${label}`) });
+  if (!find() && FOLDED.includes(label)) fireEvent.click(within(nav).getByRole('button', { name: /^Rarely used/ }));
+  return find()!;
+};
 
 describe('AdminPanel', () => {
   it('blocks non-admin users', () => {
@@ -167,7 +182,10 @@ describe('AdminPanel', () => {
       ['Watchlist', /Add User to Watchlist/],
       ['Discord activity', /Who uses the bot/],
       ['Drop audit', /Drop Audit/],
-      ['Recovery', /Bankrupt Users/],
+      ['Recovery', /Fix Chart Cliffs/],
+      ['Season', /No season has run yet/],
+      ['Giveaways', /Prizes, drawn in this order/],
+      ['Announce', /Announce to Everyone/],
     ];
     for (const [label, content] of cases) {
       fireEvent.click(menu(label));
@@ -179,12 +197,24 @@ describe('AdminPanel', () => {
     renderPanel();
     expect(screen.queryByText(/Create Bots/i)).not.toBeInTheDocument();
     fireEvent.click(menu('Recovery'));
-    await screen.findByText(/Bankrupt Users/);
-    for (const gone of [/Spike Victim/, /Diagnose User Accounts/, /Reconstruct Portfolio History/, /Repair Corrupted/])
+    await screen.findByText(/Fix Chart Cliffs/);
+    for (const gone of [
+      /Spike Victim/,
+      /Diagnose User Accounts/,
+      /Reconstruct Portfolio History/,
+      /Repair Corrupted/,
+      /Unnamed Players/,
+    ])
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
     fireEvent.click(menu('Stats'));
     await screen.findByText(/Financials/);
-    for (const gone of [/Reset All Prices/, /Cleanup Base Prices/, /Sync Prices to History/])
+    for (const gone of [
+      /Reset All Prices/,
+      /Cleanup Base Prices/,
+      /Sync Prices to History/,
+      /Orphaned/,
+      /Season Dry Run/,
+    ])
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
     fireEvent.click(menu('Market controls'));
     await screen.findByText(/Market Controls/);
@@ -202,11 +232,50 @@ describe('AdminPanel', () => {
       target: { value: 'JAKE' },
     });
     fireEvent.click(screen.getByText('$JAKE'));
-    expect(screen.getByText('+25%')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+1.25%' })).toBeInTheDocument();
 
     // Custom percent shows a live preview against the current price (50)
-    fireEvent.change(screen.getByPlaceholderText(/Custom %/), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText('Price change percent'), { target: { value: '10' } });
     expect(screen.getByText(/Preview: \$50\.00 → \$55\.00/)).toBeInTheDocument();
+  });
+
+  it('runs the price tool from the keyboard and is ready for the next stock', async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust prices' }));
+    const search = screen.getByLabelText('Search characters');
+    fireEvent.change(search, { target: { value: 'jake' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    const percent = screen.getByLabelText('Price change percent');
+    expect(percent).toHaveFocus();
+    fireEvent.change(percent, { target: { value: '1.25' } });
+    fireEvent.keyDown(percent, { key: 'Enter' });
+
+    const { writeBatch } = await import('firebase/firestore');
+    await vi.waitFor(() => expect(writeBatch).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(screen.queryByLabelText('Price change percent')).not.toBeInTheDocument());
+    expect(search).toHaveValue('');
+    await vi.waitFor(() => expect(search).toHaveFocus());
+  });
+
+  it('asks before a move too big to be a real review change', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust prices' }));
+    fireEvent.click(screen.getByText('$JAKE'));
+    const percent = screen.getByLabelText('Price change percent');
+    fireEvent.change(percent, { target: { value: '125' } });
+    fireEvent.keyDown(percent, { key: 'Enter' });
+    expect(ask).toHaveBeenCalled();
+    const { writeBatch } = await import('firebase/firestore');
+    expect(writeBatch).not.toHaveBeenCalled();
+    ask.mockRestore();
+  });
+
+  it('keeps the rare tools folded away until asked for', () => {
+    renderPanel();
+    expect(screen.queryByRole('button', { name: 'Dividends' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Rarely used/ }));
+    expect(screen.getByRole('button', { name: 'Dividends' })).toBeInTheDocument();
   });
 
   it('rejects halting the market without a reason', async () => {

@@ -310,32 +310,6 @@ export interface ReturnDistributionReport {
   grantCoverage?: { exact: number; lowerBound: number; none: number; grantedTotal: number };
 }
 
-/** One player as the season dry run would score them. */
-export interface DryRunPlayer {
-  uid: string;
-  name: string;
-  division: string;
-  returnPercent: number;
-  excess: number;
-  beatWeeks: number;
-  weeks: number;
-  peakConcentration: number;
-  tier: string | null;
-}
-
-export interface SeasonDryRunReport {
-  weeks: number;
-  reports: number;
-  from?: string;
-  to?: string;
-  players?: number;
-  marketPercent?: number;
-  belowFloor?: number;
-  divisions?: { id: string; label: string; players: number; platinum: number; diamond: number }[];
-  tierCounts: Record<string, number>;
-  scored: DryRunPlayer[];
-}
-
 /** One player's trading in the ticker under diagnosis. */
 export interface DiagnosticUser {
   uid: string;
@@ -642,14 +616,6 @@ export interface IpHealthReport {
   };
   alertsLast30d: { total: number; byType: Record<string, number> };
   discordWall: { pending: number; lifted: number };
-}
-
-/** adminNameUnnamed: the names planned (dry run) or written. */
-export interface NameUnnamedResponse {
-  dryRun: boolean;
-  plan: { uid: string; from: string | null; to: string; source: 'discord' | 'random' }[];
-  applied: number;
-  skipped: { uid: string; reason: string }[];
 }
 
 export interface AuditUsernamesResponse {

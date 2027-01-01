@@ -8,6 +8,8 @@ export interface AdminNav {
   openPlayer: (uid: string) => void;
   /** Switch section. */
   goTo: (section: string) => void;
+  /** Open the price tool over whatever is on screen. */
+  adjustPrices: () => void;
   /** Display name for a uid, from the loaded player list (null if not loaded). */
   nameOf: (uid: string) => string | null;
 }
@@ -15,6 +17,7 @@ export interface AdminNav {
 export const AdminNavContext = createContext<AdminNav>({
   openPlayer: () => {},
   goTo: () => {},
+  adjustPrices: () => {},
   nameOf: () => null,
 });
 

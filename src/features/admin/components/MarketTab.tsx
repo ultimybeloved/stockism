@@ -1,4 +1,3 @@
-import SeasonPanel from './SeasonPanel';
 import LateOpenControl from './LateOpenControl';
 import { marketTimes, localDailyTime, localWeeklyTime } from '../../../utils/localTime';
 
@@ -6,12 +5,9 @@ import type { AdminCommonProps } from './types';
 import type { useAdminMarketTools } from '../hooks/useAdminMarketTools';
 import type { useAdminScheduledJobs } from '../hooks/useAdminScheduledJobs';
 import type { useAdminReviewJobs } from '../hooks/useAdminReviewJobs';
-import type { useAdminSeason } from '../hooks/useAdminSeason';
 import type { PriceMap } from '../../../types';
-import { useTheme } from '../../../context/AppContext';
 
 const MarketTab = ({
-  textClass,
   mutedClass,
   loading,
   prices,
@@ -28,47 +24,16 @@ const MarketTab = ({
   syncCrewRoles,
   runArchivePriceHistory,
   runReviewChanges,
-  season,
-  seasonName,
-  setSeasonName,
-  preseason,
-  setPreseason,
-  countThisWeek,
-  setCountThisWeek,
-  handleStartSeason,
-  handleEndSeason,
-  handleRunCheckpoint,
-}: Omit<AdminCommonProps, 'inputClass'> &
+}: Pick<AdminCommonProps, 'mutedClass' | 'loading'> &
   ReturnType<typeof useAdminMarketTools> &
   ReturnType<typeof useAdminScheduledJobs> &
-  ReturnType<typeof useAdminReviewJobs> &
-  ReturnType<typeof useAdminSeason> & { prices: PriceMap }) => {
-  const { darkMode } = useTheme();
+  ReturnType<typeof useAdminReviewJobs> & { prices: PriceMap }) => {
   return (
     // Plain panel, like every other tab. It used to add its own
     // `overflow-y-auto flex-1 p-4`, which nested a second scroll area inside the
     // panel's content wrapper and clipped everything above the halt controls.
     <div className="space-y-4">
       <h3 className="text-lg font-bold light:text-slate-900 dark:text-white">Market Controls</h3>
-
-      <SeasonPanel
-        {...{
-          darkMode,
-          textClass,
-          mutedClass,
-          loading,
-          season,
-          seasonName,
-          setSeasonName,
-          preseason,
-          setPreseason,
-          countThisWeek,
-          setCountThisWeek,
-          handleStartSeason,
-          handleEndSeason,
-          handleRunCheckpoint,
-        }}
-      />
 
       {/* Status */}
       <div className="p-4 rounded-sm border light:bg-white light:border-slate-200 dark:bg-slate-800 dark:border-slate-700">

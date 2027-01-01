@@ -1,9 +1,18 @@
 import { COSMETICS } from '../../../../constants/cosmetics';
 import { PIN_COLLECTIONS } from '../../../../crews';
-import { GIVEAWAY_MAX_DRAWS, type GiveawayPrize, type GiveawayTier } from '../../../../rules/giveaways';
+import {
+  GIVEAWAY_MAX_DRAWS,
+  GIVEAWAY_MAX_PERCENT,
+  PIN_COUNT_WEIGHTS,
+  type GiveawayPrize,
+  type GiveawayTier,
+} from '../../../../rules/giveaways';
 
 const SELLABLE = COSMETICS.filter((c) => !c.earned).sort((a, b) => a.name.localeCompare(b.name));
-const COLLECTIONS = Object.values(PIN_COLLECTIONS).filter((c) => c.pins.length > 0);
+// Newest first: a giveaway nearly always uses the latest set.
+const COLLECTIONS = Object.values(PIN_COLLECTIONS)
+  .filter((c) => c.pins.length > 0)
+  .reverse();
 
 interface Props {
   i: number;
@@ -20,6 +29,8 @@ interface Props {
 // everyone), what it is, which draw it's in, and whether the leaderboard's
 // top players are left out.
 export default function GiveawayTierRow({ i, tier: t, count, field, mutedClass, onChange, onMove, onRemove }: Props) {
+  const pin = t.prize.kind === 'pin' ? t.prize : null;
+  const money = t.prize.kind === 'cash' || t.prize.kind === 'credit' ? t.prize : null;
   const muted = `text-xs ${mutedClass}`;
   const setKind = (kind: GiveawayPrize['kind']) =>
     onChange({
@@ -90,36 +101,74 @@ export default function GiveawayTierRow({ i, tier: t, count, field, mutedClass, 
             </option>
           ))}
         </select>
-      ) : t.prize.kind === 'pin' ? (
-        <select
-          aria-label="Pin collection"
-          className={field}
-          value={t.prize.collection}
-          onChange={(e) => onChange({ ...t, prize: { kind: 'pin', collection: e.target.value } })}
-        >
-          {COLLECTIONS.map((c) => (
-            <option key={c.id} value={c.id}>
-              from {c.name}
-            </option>
-          ))}
-        </select>
+      ) : pin ? (
+        <>
+          <select
+            aria-label="Pin collection"
+            className={field}
+            value={pin.collection}
+            onChange={(e) => onChange({ ...t, prize: { ...pin, collection: e.target.value } })}
+          >
+            {COLLECTIONS.map((c) => (
+              <option key={c.id} value={c.id}>
+                from {c.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="How many pins"
+            title="A random count weighted toward the low end, all different pins."
+            className={field}
+            value={pin.upTo || 1}
+            onChange={(e) => {
+              const upTo = Number(e.target.value);
+              onChange({ ...t, prize: { kind: 'pin', collection: pin.collection, ...(upTo > 1 && { upTo }) } });
+            }}
+          >
+            {PIN_COUNT_WEIGHTS.map((_, k) => (
+              <option key={k} value={k + 1}>
+                {k ? `1 to ${k + 1} pins` : '1 pin'}
+              </option>
+            ))}
+          </select>
+        </>
       ) : t.prize.kind === 'pirate' ? (
         <span className={muted}>1 share of every stock</span>
-      ) : (
-        <input
-          type="number"
-          min={1}
-          aria-label="Amount"
-          className={`${field} w-32`}
-          value={t.prize.amount}
-          onChange={(e) =>
-            onChange({
-              ...t,
-              prize: { kind: t.prize.kind as 'credit' | 'cash', amount: Math.floor(Number(e.target.value)) },
-            })
-          }
-        />
-      )}
+      ) : money ? (
+        <>
+          <input
+            type="number"
+            min={1}
+            aria-label="Amount"
+            className={`${field} w-32`}
+            value={money.amount}
+            onChange={(e) => onChange({ ...t, prize: { ...money, amount: Math.floor(Number(e.target.value)) } })}
+          />
+          {money.kind === 'cash' && (
+            <label className={`${muted} flex items-center gap-1`}>
+              or
+              <input
+                type="number"
+                min={0}
+                max={GIVEAWAY_MAX_PERCENT}
+                step="any"
+                aria-label="Percent of net worth"
+                placeholder="0"
+                className={`${field} w-16`}
+                value={money.percent ?? ''}
+                onChange={(e) => {
+                  const typed = e.target.value;
+                  onChange({
+                    ...t,
+                    prize: { kind: 'cash', amount: money.amount, ...(typed && { percent: Number(typed) }) },
+                  });
+                }}
+              />
+              % of net worth, whichever is bigger
+            </label>
+          )}
+        </>
+      ) : null}
       {!t.everyone && (
         <>
           <select

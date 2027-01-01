@@ -1,7 +1,6 @@
 import RecoveryRenameTicker from './recovery/RecoveryRenameTicker';
 import RecoverySplitStock from './recovery/RecoverySplitStock';
 import RecoveryPriceHistory from './recovery/RecoveryPriceHistory';
-import RecoveryUnnamedPlayers from './recovery/RecoveryUnnamedPlayers';
 
 import type { AdminCommonProps } from './types';
 import type { ShowMessage } from '../utils/adminShared';
@@ -19,6 +18,7 @@ type RecoveryTabProps = AdminCommonProps &
   ReturnType<typeof useAdminBackups> &
   ReturnType<typeof useAdminRecoveryTools> & {
     showMessage: ShowMessage;
+    handleFixPriceCliffs: () => Promise<void>;
     renameTickerFunction: typeof RenameTickerFn;
     tradeFilterTicker: string;
     setTradeFilterTicker: (ticker: string) => void;
@@ -62,6 +62,7 @@ const RecoveryTab = ({
   selectedTickerHistory,
   setSelectedTickerHistory,
   getPriceHistoryForTicker,
+  handleFixPriceCliffs,
 }: RecoveryTabProps) => {
   const { darkMode } = useTheme();
   return (
@@ -119,8 +120,6 @@ const RecoveryTab = ({
             </div>
           ))}
       </div>
-
-      <RecoveryUnnamedPlayers textClass={textClass} mutedClass={mutedClass} showMessage={showMessage} />
 
       {/* Manual Backup */}
       <div className="p-4 rounded-sm light:bg-white dark:bg-slate-800 border light:border-slate-200 dark:border-slate-700">
@@ -294,6 +293,23 @@ const RecoveryTab = ({
         }}
       />
       <RecoverySplitStock {...{ darkMode, textClass, mutedClass, showMessage }} />
+
+      <div className="p-4 rounded-sm light:bg-white dark:bg-slate-800 border light:border-slate-200 dark:border-slate-700">
+        <h3 className={`font-semibold mb-2 ${textClass}`}>
+          <AdminIcon name="chart_down" />
+          Fix Chart Cliffs
+        </h3>
+        <p className={`text-sm ${mutedClass} mb-3`}>
+          Removes the false jump at the very start of any chart that has one. Charts without one are left alone.
+        </p>
+        <button
+          onClick={() => void handleFixPriceCliffs()}
+          disabled={loading}
+          className="w-full px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white font-semibold rounded-sm disabled:opacity-50"
+        >
+          Check every chart
+        </button>
+      </div>
 
       <RecoveryPriceHistory
         {...{

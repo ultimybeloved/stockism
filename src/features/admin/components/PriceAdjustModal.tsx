@@ -1,11 +1,14 @@
+import { useEffect, useRef } from 'react';
 import { CHARACTERS } from '../../../characters';
+import { rankStockMatches, reviewEdits } from '../utils/priceTool';
+import { t } from './shell/terminal';
+import { useModalFocus } from '../../../shared/hooks/useModalFocus';
 import type { AdminCommonProps } from './types';
 import type { useAdminMarketTools } from '../hooks/useAdminMarketTools';
 import type { PriceMap } from '../../../types';
-import { useModalFocus } from '../../../shared/hooks/useModalFocus';
-import AdminIcon from './AdminIcon';
+import type { Character } from '../../../characters';
 
-type PriceAdjustModalProps = Omit<AdminCommonProps, 'inputClass'> &
+type Props = Pick<AdminCommonProps, 'loading'> &
   Pick<
     ReturnType<typeof useAdminMarketTools>,
     | 'setShowPriceModal'
@@ -16,221 +19,215 @@ type PriceAdjustModalProps = Omit<AdminCommonProps, 'inputClass'> &
     | 'priceAdjustPercent'
     | 'setPriceAdjustPercent'
     | 'handleModalPriceAdjustment'
-  > & {
-    cardClass: string;
-    prices: PriceMap;
-    reviewSoFar?: ReturnType<typeof useAdminMarketTools>['reviewSoFar'];
-  };
+    | 'reviewSoFar'
+  > & { prices: PriceMap };
 
-// Admin price adjustment modal: pick a character, nudge its price by a percent.
-// All state and the write handler live in useAdminMarketTools; this is render-only.
+// The sizes chapter reviews actually use: about half of them are under 1.3%.
+const QUICK = [-2, -1, -0.25, 0.25, 0.5, 1, 1.25, 2, 3, 5];
+// Bigger than any review change so far (17.4%), so most likely a missed decimal point.
+const ASK_ABOVE = 20;
+
+const signed = (pct: number) => `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`;
+const notable = (pct: unknown): pct is number => typeof pct === 'number' && Math.abs(pct) >= 0.01;
+const signTone = (n: number) => (n > 0 ? t.green : t.red);
+
+// The price tool, built to be driven from the keyboard on chapter day: type a
+// stock, Enter, type the percent, Enter, and the search is ready for the next
+// one. State and the write live in useAdminMarketTools.
 //
-// A selected stock also shows what the review has ALREADY done to it. Adjusting
-// one stock drags every stock linked to it, so by the time you get to $GAP it
-// may be several percent up on knock-on alone, and the number you type lands on
-// top of that. Before this was on screen it was invisible: $GAP was set +4.75%
-// on 2026-08-20 and finished the review +8.71%.
+// A picked stock also shows what the review has ALREADY done to it. Adjusting
+// one stock drags every stock linked to it, so a stock may be several percent
+// up on knock-on alone, and the number typed here lands on top of that.
 const PriceAdjustModal = ({
-  cardClass,
-  textClass,
-  mutedClass,
   prices,
   loading,
   setShowPriceModal,
   priceModalSearch,
   setPriceModalSearch,
-  selectedPriceCharacter,
+  selectedPriceCharacter: picked,
   setSelectedPriceCharacter,
   priceAdjustPercent,
   setPriceAdjustPercent,
   handleModalPriceAdjustment,
-  reviewSoFar = {},
-}: PriceAdjustModalProps) => {
+  reviewSoFar,
+}: Props) => {
   const dialogRef = useModalFocus();
-  const signed = (pct: number) => `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`;
-  const notable = (pct: unknown): pct is number => typeof pct === 'number' && Math.abs(pct) >= 0.01;
+  const searchRef = useRef<HTMLInputElement>(null);
+  const percentRef = useRef<HTMLInputElement>(null);
+
+  // The cursor follows the work: the percent box once a stock is picked, back
+  // to the search once the change is in.
+  useEffect(() => {
+    (picked ? percentRef : searchRef).current?.focus();
+  }, [picked]);
+
+  const matches = rankStockMatches(CHARACTERS, priceModalSearch);
+  const edits = reviewEdits(reviewSoFar);
+  const percent = parseFloat(priceAdjustPercent);
+
+  const pick = (c: Character | null) => {
+    setSelectedPriceCharacter(c);
+    setPriceAdjustPercent('');
+  };
+
+  const apply = () => {
+    if (!picked || loading || !percent) return;
+    if (Math.abs(percent) > ASK_ABOVE && !window.confirm(`Move ${picked.name} by ${signed(percent)}?`)) return;
+    void handleModalPriceAdjustment(picked, priceAdjustPercent);
+  };
+
+  const editor = (c: Character) => {
+    const price = prices[c.ticker] || c.basePrice;
+    const so = reviewSoFar[c.ticker];
+    const next = Math.round(price * (1 + percent / 100) * 100) / 100;
+    return (
+      <div className="px-3 pb-3 space-y-2 bg-[var(--t-raise)] border-b border-[var(--t-line2)]">
+        {so && notable(so.percentChange) && (
+          <p className={`${t.num} text-xs ${t.amber} pt-1`}>
+            This review so far: {signed(so.percentChange)} from ${so.oldPrice?.toFixed(2)}
+            {notable(so.trailingChange) &&
+              (notable(so.directChange)
+                ? ` (${signed(so.directChange)} set directly, ${signed(so.trailingChange)} from linked stocks)`
+                : ' (all from linked stocks, you have not set it directly)')}
+          </p>
+        )}
+        <div className="flex gap-2 pt-1">
+          <input
+            ref={percentRef}
+            aria-label="Price change percent"
+            type="number"
+            step="any"
+            value={priceAdjustPercent}
+            onChange={(e) => setPriceAdjustPercent(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.repeat) apply();
+            }}
+            placeholder="Percent, e.g. 1.25 or -2"
+            className={`${t.input} flex-1`}
+          />
+          <button type="button" className={t.btnGo} onClick={apply} disabled={!percent || loading}>
+            {loading ? 'Saving' : 'Apply'}
+          </button>
+          <button type="button" className={t.btn} onClick={() => pick(null)} disabled={loading}>
+            Back
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {QUICK.map((q) => (
+            <button
+              key={q}
+              type="button"
+              className={`${t.num} text-xs px-2 py-1 border border-[var(--t-line2)] hover:border-current ${signTone(q)}`}
+              onClick={() => {
+                setPriceAdjustPercent(String(q));
+                percentRef.current?.focus();
+              }}
+            >
+              {q > 0 ? '+' : ''}
+              {q}%
+            </button>
+          ))}
+        </div>
+        {!!percent && (
+          <p className={`${t.num} text-sm`}>
+            Preview: ${price.toFixed(2)} → ${next.toFixed(2)}
+            {so?.oldPrice ? (
+              <span className={`ml-2 text-xs ${t.muted}`}>
+                review total {signed(((next - so.oldPrice) / so.oldPrice) * 100)}
+              </span>
+            ) : null}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[60]"
+      className="fixed inset-0 bg-black/70 flex items-start justify-center pt-[8vh] p-4 z-[60]"
       onClick={() => setShowPriceModal(false)}
     >
       <div
         ref={dialogRef}
-        className={`w-full max-w-xl ${cardClass} border rounded-sm shadow-xl overflow-hidden max-h-[85vh] flex flex-col`}
+        role="dialog"
+        aria-label="Adjust prices"
+        className={`${t.panel} w-full max-w-2xl max-h-[84vh] flex flex-col shadow-xl`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
-        <div className="p-4 border-b light:border-slate-200 dark:border-slate-700">
-          <div className="flex justify-between items-center">
-            <h2 className={`text-lg font-semibold ${textClass}`}>
-              <AdminIcon name="cash" />
-              Adjust Character Prices
-            </h2>
-            <button
-              aria-label="Close"
-              onClick={() => setShowPriceModal(false)}
-              className={`p-2 ${mutedClass} hover:text-teal-600 text-xl`}
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
+        <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--t-line)]">
+          <h2 className={t.head}>Adjust Character Prices</h2>
+          <button aria-label="Close price tool" className={t.btn} onClick={() => setShowPriceModal(false)}>
+            Close
+          </button>
         </div>
 
-        {/* Modal Content */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* Search */}
-          <div>
-            <label className={`block text-xs font-semibold uppercase mb-1 ${mutedClass}`}>Search Characters</label>
-            <input
-              aria-label="Search characters"
-              type="text"
-              placeholder="Search by name or ticker..."
-              value={priceModalSearch}
-              onChange={(e) => setPriceModalSearch(e.target.value)}
-              className="w-full px-3 py-2 border rounded-sm light:bg-white light:border-slate-300 light:text-slate-900 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
-            />
-          </div>
+        <div className="p-3 space-y-2 border-b border-[var(--t-line)]">
+          <input
+            ref={searchRef}
+            aria-label="Search characters"
+            type="text"
+            placeholder="Search by name or ticker, Enter picks the top one"
+            value={priceModalSearch}
+            onChange={(e) => {
+              setPriceModalSearch(e.target.value);
+              if (picked) pick(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && priceModalSearch.trim() && matches[0]) {
+                e.preventDefault();
+                pick(matches[0]);
+              }
+            }}
+            className={`${t.input} w-full`}
+          />
+          {edits.length > 0 && (
+            <div>
+              <div className={`${t.label} mb-1`}>Set by you this review ({edits.length})</div>
+              <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                {edits.map((e) => (
+                  <button
+                    key={e.ticker}
+                    type="button"
+                    className={`${t.num} text-[11px] px-1.5 py-0.5 border border-[var(--t-line)] hover:border-[var(--t-line2)]`}
+                    onClick={() => {
+                      const c = CHARACTERS.find((x) => x.ticker === e.ticker);
+                      if (!c) return;
+                      setPriceModalSearch(c.ticker);
+                      pick(c);
+                    }}
+                  >
+                    {e.ticker} <span className={signTone(e.percent)}>{signed(e.percent)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
-          {/* Character List */}
-          <div className="space-y-2">
-            {CHARACTERS.filter((c) => {
-              const search = priceModalSearch.toLowerCase();
-              return (
-                !search ||
-                c.name.toLowerCase().includes(search) ||
-                c.ticker.toLowerCase().includes(search) ||
-                (c.altNames || []).some((n) => n.toLowerCase().includes(search))
-              );
-            }).map((character) => {
-              const currentPrice = prices[character.ticker] || character.basePrice;
-              const isSelected = selectedPriceCharacter?.ticker === character.ticker;
-
-              return (
-                <div
-                  key={character.ticker}
-                  className={`p-3 rounded-sm border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'light:bg-teal-50 light:border-teal-500 dark:bg-teal-900/30 dark:border-teal-500'
-                      : 'light:bg-white light:border-slate-200 light:hover:border-slate-300 dark:bg-slate-800 dark:border-slate-700 dark:hover:border-slate-600'
+        <ul className="flex-1 overflow-y-auto">
+          {matches.length === 0 && <li className={`p-6 text-center text-sm ${t.muted}`}>No stock matches that.</li>}
+          {matches.map((c) => {
+            const isPicked = picked?.ticker === c.ticker;
+            return (
+              <li key={c.ticker}>
+                <button
+                  type="button"
+                  aria-expanded={isPicked}
+                  onClick={() => pick(isPicked ? null : c)}
+                  className={`w-full flex items-center justify-between px-3 py-1.5 text-left text-sm ${
+                    isPicked ? 'bg-[var(--t-raise)]' : t.row
                   }`}
-                  onClick={() => {
-                    if (isSelected) {
-                      setSelectedPriceCharacter(null);
-                      setPriceAdjustPercent('');
-                    } else {
-                      setSelectedPriceCharacter(character);
-                      setPriceAdjustPercent('');
-                    }
-                  }}
                 >
-                  <div className="flex justify-between items-center mb-2">
-                    <div>
-                      <div className={`font-semibold ${textClass}`}>{character.name}</div>
-                      <div className={`text-xs ${mutedClass}`}>${character.ticker}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-lg font-bold text-green-500">${currentPrice.toFixed(2)}</div>
-                    </div>
-                  </div>
-
-                  {/* Adjustment Controls - Show when selected */}
-                  {isSelected && (
-                    <div className="mt-3 pt-3 border-t light:border-slate-200 dark:border-slate-700 space-y-2">
-                      {/* What this review has already done to it */}
-                      {(() => {
-                        const so = reviewSoFar[character.ticker];
-                        if (!so || !notable(so.percentChange)) return null;
-                        return (
-                          <div className="text-xs rounded-sm px-2 py-1.5 light:bg-amber-50 light:text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-                            <span className="font-semibold">This review so far: {signed(so.percentChange)}</span>
-                            {' from $'}
-                            {so.oldPrice?.toFixed(2)}
-                            {notable(so.trailingChange) && (
-                              <div className="mt-0.5">
-                                {notable(so.directChange)
-                                  ? `${signed(so.directChange)} set directly, ${signed(so.trailingChange)} from linked stocks`
-                                  : `${signed(so.trailingChange)} from linked stocks. You have not adjusted it directly yet.`}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-                      {/* Quick Buttons */}
-                      <div className="grid grid-cols-6 gap-1">
-                        {[-50, -25, -10, 10, 25, 50].map((pct) => (
-                          <button
-                            key={pct}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPriceAdjustPercent(pct.toString());
-                            }}
-                            className={`py-1.5 text-xs font-semibold rounded-sm ${
-                              pct < 0 ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'
-                            } text-white`}
-                          >
-                            {pct > 0 ? '+' : ''}
-                            {pct}%
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Custom Input */}
-                      <div className="flex gap-2">
-                        <input
-                          aria-label="Price change percent"
-                          type="number"
-                          step="1"
-                          value={priceAdjustPercent}
-                          onChange={(e) => {
-                            e.stopPropagation();
-                            setPriceAdjustPercent(e.target.value);
-                          }}
-                          onClick={(e) => e.stopPropagation()}
-                          placeholder="Custom % (e.g., -15, 20)"
-                          className="flex-1 px-3 py-2 border rounded-sm text-sm light:bg-white light:border-slate-300 light:text-slate-900 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
-                        />
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (priceAdjustPercent) {
-                              handleModalPriceAdjustment(character, priceAdjustPercent);
-                            }
-                          }}
-                          disabled={!priceAdjustPercent || loading}
-                          className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-sm disabled:opacity-50"
-                        >
-                          Apply
-                        </button>
-                      </div>
-
-                      {/* Preview */}
-                      {priceAdjustPercent &&
-                        !isNaN(parseFloat(priceAdjustPercent)) &&
-                        (() => {
-                          const preview =
-                            Math.round(currentPrice * (1 + parseFloat(priceAdjustPercent) / 100) * 100) / 100;
-                          const openPrice = reviewSoFar[character.ticker]?.oldPrice;
-                          return (
-                            <div className={`text-sm ${mutedClass}`}>
-                              Preview: ${currentPrice.toFixed(2)} → ${preview.toFixed(2)}
-                              {openPrice !== undefined && openPrice > 0 && (
-                                <div className="text-xs mt-0.5">
-                                  Review total would be {signed(((preview - openPrice) / openPrice) * 100)}
-                                  {' from $'}
-                                  {openPrice.toFixed(2)}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                  <span>
+                    {c.name} <span className={`${t.num} text-xs ${t.muted}`}>${c.ticker}</span>
+                  </span>
+                  <span className={t.num}>${(prices[c.ticker] || c.basePrice).toFixed(2)}</span>
+                </button>
+                {isPicked && editor(c)}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );

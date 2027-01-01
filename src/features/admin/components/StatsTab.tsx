@@ -1,31 +1,18 @@
 import { CHARACTERS } from '../../../characters';
 import FeatureUsagePanel from './stats/FeatureUsagePanel';
 import ReturnDistributionPanel from './stats/ReturnDistributionPanel';
-import SeasonDryRunPanel from './stats/SeasonDryRunPanel';
 
 import type { AdminCommonProps } from './types';
 import type { useAdminStats } from '../hooks/useAdminStats';
-import type { useAdminPriceMaintenance } from '../hooks/useAdminPriceMaintenance';
-import type { useAdminOrphans } from '../hooks/useAdminOrphans';
 import AdminIcon from './AdminIcon';
 
 const StatsTab = ({
   textClass,
   mutedClass,
-  loading,
   statsLoading,
   marketStats,
   loadMarketStats,
-  handleFixPriceCliffs,
-  orphanScanComplete,
-  orphanedUsers,
-  scanForOrphanedUsers,
-  deleteAllOrphanedUsers,
-  deleteOrphanedUser,
-}: Omit<AdminCommonProps, 'inputClass'> &
-  ReturnType<typeof useAdminStats> &
-  ReturnType<typeof useAdminPriceMaintenance> &
-  ReturnType<typeof useAdminOrphans>) => {
+}: Omit<AdminCommonProps, 'inputClass' | 'loading'> & ReturnType<typeof useAdminStats>) => {
   return (
     <div className="space-y-4">
       <div className="p-3 rounded-sm light:bg-cyan-50 dark:bg-cyan-900/20">
@@ -35,21 +22,6 @@ const StatsTab = ({
             Market overview and platform statistics
           </p>
           <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={handleFixPriceCliffs}
-              disabled={loading}
-              className="px-3 py-1 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded-sm disabled:opacity-50"
-              title="Remove the false starting jump from any chart that has one"
-            >
-              {loading ? (
-                '...'
-              ) : (
-                <>
-                  <AdminIcon name="chart_down" />
-                  Fix Chart Cliffs
-                </>
-              )}
-            </button>
             <button
               onClick={loadMarketStats}
               disabled={statsLoading}
@@ -71,8 +43,6 @@ const StatsTab = ({
       <FeatureUsagePanel textClass={textClass} mutedClass={mutedClass} />
 
       <ReturnDistributionPanel textClass={textClass} mutedClass={mutedClass} />
-
-      <SeasonDryRunPanel textClass={textClass} mutedClass={mutedClass} />
 
       {statsLoading ? (
         <p className={`text-center py-8 ${mutedClass}`}>Loading market stats...</p>
@@ -332,81 +302,6 @@ const StatsTab = ({
           </p>
         </>
       )}
-
-      {/* Orphan Cleanup Section */}
-      <div className="p-4 rounded-sm light:bg-red-50 light:border light:border-red-200 dark:bg-red-900/20 dark:border dark:border-red-800">
-        <h3 className="font-semibold mb-3 text-red-500">
-          <AdminIcon name="broom" />
-          Orphaned Account Cleanup
-        </h3>
-        <p className={`text-xs ${mutedClass} mb-3`}>
-          Find and remove user documents that have zero activity (no trades, no checkins, default $1000 cash). These are
-          likely bot accounts or users who were deleted from Firebase Auth.
-        </p>
-
-        <button
-          onClick={scanForOrphanedUsers}
-          disabled={loading}
-          className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-sm disabled:opacity-50 mr-2"
-        >
-          {loading ? (
-            'Scanning...'
-          ) : (
-            <>
-              <AdminIcon name="inspect" />
-              Scan for Orphans
-            </>
-          )}
-        </button>
-
-        {orphanScanComplete && (
-          <span className={`text-sm ${mutedClass}`}>Found {orphanedUsers.length} suspicious accounts</span>
-        )}
-
-        {orphanedUsers.length > 0 && (
-          <div className="mt-4">
-            <div className="flex justify-between items-center mb-2">
-              <span className={`text-sm font-semibold ${textClass}`}>{orphanedUsers.length} Orphaned Accounts</span>
-              <button
-                onClick={deleteAllOrphanedUsers}
-                disabled={loading}
-                className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-sm disabled:opacity-50"
-              >
-                <AdminIcon name="trash" />
-                Delete All ({orphanedUsers.length})
-              </button>
-            </div>
-
-            <div className="max-h-60 overflow-y-auto space-y-1">
-              {orphanedUsers.slice(0, 100).map((u) => (
-                <div
-                  key={u.id}
-                  className="p-2 rounded-sm flex justify-between items-center text-sm light:bg-white dark:bg-slate-800"
-                >
-                  <div>
-                    <span className={textClass}>{u.displayName}</span>
-                    <span className={`text-xs ${mutedClass} ml-2`}>
-                      ${u.cash.toFixed(0)} • {u.totalTrades} trades
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => deleteOrphanedUser(u.id)}
-                    className="px-2 py-1 bg-red-500 hover:bg-red-600 text-white text-xs rounded-sm"
-                    aria-label="Delete"
-                  >
-                    <AdminIcon name="trash" className="w-4 h-4 block" />
-                  </button>
-                </div>
-              ))}
-              {orphanedUsers.length > 100 && (
-                <p className={`text-xs ${mutedClass} text-center py-2`}>
-                  Showing first 100 of {orphanedUsers.length}. Use "Delete All" for the rest.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

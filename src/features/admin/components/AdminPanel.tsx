@@ -20,7 +20,6 @@ import { useAdminScheduledJobs } from '../hooks/useAdminScheduledJobs';
 import { useAdminReviewJobs } from '../hooks/useAdminReviewJobs';
 import { useAdminStats } from '../hooks/useAdminStats';
 import { useAdminHolders } from '../hooks/useAdminHolders';
-import { useAdminOrphans } from '../hooks/useAdminOrphans';
 import { useAdminPriceMaintenance } from '../hooks/useAdminPriceMaintenance';
 import { useAdminBackups } from '../hooks/useAdminBackups';
 import { useAdminPredictionCreate } from '../hooks/useAdminPredictionCreate';
@@ -102,7 +101,6 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
   const reviewJobs = useAdminReviewJobs({ showMessage, setLoading });
   const stats = useAdminStats({ showMessage, prices });
   const holders = useAdminHolders({ showMessage, prices });
-  const orphans = useAdminOrphans({ showMessage, setLoading });
   const priceMaintenance = useAdminPriceMaintenance({ showMessage, setLoading });
   const backupTools = useAdminBackups({
     showMessage,
@@ -128,13 +126,26 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
   const sortedCharacters = useMemo(() => [...CHARACTERS].sort((a, b) => a.name.localeCompare(b.name)), []);
   const halted = !!marketData?.marketHalted || isWeeklyHalt();
 
+  const loadDiscord = () => {
+    if (!discordMessages.discordLoaded) discordMessages.loadDiscordMessages();
+  };
+
+  // Ordered by how often each part gets used: the Thursday routine first, and
+  // repair or once-a-season tools folded away at the bottom.
   const groups: AdminSectionGroup[] = [
-    { label: 'Overview', items: [{ id: 'home', label: 'Home' }] },
+    {
+      label: 'Chapter day',
+      items: [
+        { id: 'home', label: 'Home' },
+        { id: 'predictions', label: 'Bets and markets', badge: unresolvedPredictions.length, load: bets.loadAllBets },
+        { id: 'weekly', label: 'Weekly changes' },
+        { id: 'announce', label: 'Announce' },
+      ],
+    },
     {
       label: 'Players',
       items: [
         { id: 'players', label: 'Players', load: () => userList.selectUser(null) },
-        { id: 'welcome', label: 'Welcome week' },
         {
           id: 'watchlist',
           label: 'Watchlist',
@@ -143,21 +154,21 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
           },
         },
         { id: 'guard', label: 'Market guard' },
-        { id: 'badges', label: 'Badges', load: badges.loadBadgeUsers },
       ],
     },
     {
-      label: 'Money',
+      label: 'Community',
       items: [
-        { id: 'money', label: 'Money flow' },
-        { id: 'dividends', label: 'Dividends', load: dividends.loadDividendConfig },
+        { id: 'giveaways', label: 'Giveaways', load: loadDiscord },
+        { id: 'discord', label: 'Bot messages', load: loadDiscord },
         {
-          id: 'history',
-          label: 'Admin history',
+          id: 'siteMessages',
+          label: 'Site messages',
           load: () => {
-            if (!cashLog.cashLogLoaded) cashLog.loadCashLog();
+            if (!siteMessages.siteMessagesLoaded) siteMessages.loadSiteMessages();
           },
         },
+        { id: 'discordActivity', label: 'Discord activity' },
       ],
     },
     {
@@ -176,36 +187,32 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
             ),
         },
         { id: 'holders', label: 'Holders' },
-        { id: 'bots', label: 'Bots' },
-        { id: 'weekly', label: 'Weekly changes' },
         { id: 'stats', label: 'Stats', load: stats.loadMarketStats },
+        { id: 'bots', label: 'Bots' },
+      ],
+    },
+    {
+      label: 'Records',
+      items: [
+        { id: 'money', label: 'Money flow' },
+        {
+          id: 'history',
+          label: 'Admin history',
+          load: () => {
+            if (!cashLog.cashLogLoaded) cashLog.loadCashLog();
+          },
+        },
+      ],
+    },
+    {
+      label: 'Rarely used',
+      folded: true,
+      items: [
+        { id: 'season', label: 'Season' },
         { id: 'ipo', label: 'IPOs', load: ipo.loadIPOs },
-        { id: 'predictions', label: 'Bets and markets', badge: unresolvedPredictions.length, load: bets.loadAllBets },
-      ],
-    },
-    {
-      label: 'Community',
-      items: [
-        { id: 'discordActivity', label: 'Discord activity' },
-        {
-          id: 'discord',
-          label: 'Bot messages',
-          load: () => {
-            if (!discordMessages.discordLoaded) discordMessages.loadDiscordMessages();
-          },
-        },
-        {
-          id: 'siteMessages',
-          label: 'Site messages',
-          load: () => {
-            if (!siteMessages.siteMessagesLoaded) siteMessages.loadSiteMessages();
-          },
-        },
-      ],
-    },
-    {
-      label: 'Tools',
-      items: [
+        { id: 'dividends', label: 'Dividends', load: dividends.loadDividendConfig },
+        { id: 'badges', label: 'Badges', load: badges.loadBadgeUsers },
+        { id: 'welcome', label: 'Welcome week' },
         { id: 'diagnostic', label: 'Drop audit' },
         { id: 'recovery', label: 'Recovery' },
       ],
@@ -227,6 +234,7 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
       const item = allSections.find((s) => s.id === id);
       if (item) select(item);
     },
+    adjustPrices: () => void marketTools.setShowPriceModal(true),
     nameOf: (uid: string) => userList.allUsers.find((u) => u.id === uid)?.displayName || null,
   };
 
@@ -299,7 +307,6 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
                 reviewJobs,
                 stats,
                 holders,
-                orphans,
                 priceMaintenance,
                 backupTools,
                 predictionCreate,
@@ -329,16 +336,7 @@ const AdminPanel = ({ user, predictions, prices, marketData, onClose }: AdminPan
           </div>
         )}
 
-        {marketTools.showPriceModal && (
-          <PriceAdjustModal
-            cardClass={cardClass}
-            textClass={textClass}
-            mutedClass={mutedClass}
-            prices={prices}
-            loading={loading}
-            {...marketTools}
-          />
-        )}
+        {marketTools.showPriceModal && <PriceAdjustModal prices={prices} loading={loading} {...marketTools} />}
       </div>
     </AdminNavContext.Provider>
   );
