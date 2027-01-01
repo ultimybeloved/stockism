@@ -10,6 +10,7 @@ const db = admin.firestore();
 import * as crypto from 'crypto';
 import { DISCORD_DAILY_DROP_CHANNEL, DISCORD_LINK_NONCE_TTL_MS, discordRedirectUri } from '../shared/constants';
 import { sendDiscordMessage, pxe, pxButton } from '../shared/discordApi';
+import { discordErrorText } from '../shared/discordErrorText';
 import {
   isDiscordRelinkBlocked,
   getDiscordBinding,
@@ -233,7 +234,7 @@ export const discordAuth = cf().https.onRequest(async (req, res) => {
     // keeping it out of hosting logs and referrers.
     return void res.redirect(`https://stockism.app/#discord_token=${customToken}&discord_state=${state}${suggestion}`);
   } catch (error) {
-    logger.error('Discord auth error:', error);
+    logger.error('Discord auth error:', discordErrorText(error));
     return void res.redirect('https://stockism.app/?discord_error=true');
   }
 });
@@ -390,9 +391,7 @@ export const discordLink = cf().https.onRequest(async (req, res) => {
 
     return void res.redirect('https://stockism.app/profile?discord_link=success');
   } catch (error) {
-    const err = error as { response?: { data?: unknown }; message?: string };
-    const discordError =
-      err.response && err.response.data ? JSON.stringify(err.response.data) : err.message || 'unknown';
+    const discordError = discordErrorText(error);
     logger.error('Discord link error:', discordError);
     return void res.redirect(
       `https://stockism.app/profile?discord_link=error&reason=${encodeURIComponent(discordError)}`,
