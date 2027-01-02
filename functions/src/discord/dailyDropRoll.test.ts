@@ -22,8 +22,8 @@ describe('daily drop and open shorts', () => {
     const shorted = launched.filter((_, i) => i % 2 === 0);
     const bad: string[] = [];
     for (let i = 0; i < 3000; i++) {
-      const { picks } = rollDailyStock(prices, launched, shorted);
-      if (!picks.length) bad.push('empty claim');
+      const { picks, cashPicks } = rollDailyStock(prices, launched, shorted);
+      if (!picks.length && !cashPicks.length) bad.push('empty claim');
       for (const p of picks) {
         if (shorted.includes(p.ticker) || !Number.isInteger(p.shares) || p.shares < 1) {
           bad.push(`${p.ticker} ${p.shares}`);
@@ -40,14 +40,29 @@ describe('daily drop and open shorts', () => {
       .map((c) => c.ticker);
     const average = (shorted: string[]) => {
       let sum = 0;
-      for (let i = 0; i < 6000; i++) sum += totalValue(rollDailyStock(prices, launched, shorted).picks);
+      for (let i = 0; i < 6000; i++) {
+        const { picks, cashPicks } = rollDailyStock(prices, launched, shorted);
+        sum += totalValue(picks) + totalValue(cashPicks);
+      }
       return sum / 6000;
     };
     expect(average(cheap) / average([])).toBeLessThan(1.3);
   }, 20_000);
 
-  it('still pays when every stock is shorted', () => {
-    expect(rollDailyStock(prices, launched, launched).picks.length).toBeGreaterThan(0);
+  it('pays everything in cash when every stock is shorted, inside the per-stock cap', () => {
+    const bad: string[] = [];
+    for (let i = 0; i < 5000; i++) {
+      const { picks, cashPicks } = rollDailyStock(prices, launched, launched);
+      if (picks.length || !cashPicks.length || !(totalValue(cashPicks) > 0)) bad.push('not all cash');
+      for (const p of cashPicks) {
+        if (p.shares > (DAILY_DROP_MAX_SHARES[p.ticker] ?? Infinity)) bad.push(`${p.ticker} ${p.shares}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  }, 20_000);
+
+  it('pays no cash to a player with no shorts', () => {
+    for (let i = 0; i < 500; i++) expect(rollDailyStock(prices, launched).cashPicks).toEqual([]);
   });
 });
 

@@ -139,30 +139,38 @@ function draw(pool: Character[], prices: Prices, totalShares: number, variety: n
  * aren't: you can't be long and short the same stock. Closest price rather
  * than a re-roll, and never much pricier, so shorting the cheap stocks can't
  * steer a claim toward expensive ones. Share counts rescale with splitFactor.
+ * A pick with no fair swap goes to `cashPicks`: it pays its value in cash.
  */
-function swapShorted(picks: DropPick[], all: Character[], prices: Prices, shorted: ReadonlySet<string>): DropPick[] {
-  if (!picks.some((p) => shorted.has(p.ticker))) return picks;
+function swapShorted(picks: DropPick[], all: Character[], prices: Prices, shorted: ReadonlySet<string>) {
   const taken = new Set(picks.map((p) => p.ticker));
-  return picks.map((pick) => {
-    if (!shorted.has(pick.ticker)) return pick;
+  const kept: DropPick[] = [];
+  const cashPicks: DropPick[] = [];
+  for (const pick of picks) {
+    if (!shorted.has(pick.ticker)) {
+      kept.push(pick);
+      continue;
+    }
     const target = unsplitPrice(prices, pick.ticker);
     const maxPrice = Math.max(target * DAILY_DROP_SWAP_MAX_PRICE_RATIO, target + DAILY_DROP_SWAP_PRICE_SLACK);
     const gap = (c: Character) => Math.abs(unsplitPrice(prices, c.ticker) - target);
     const options = all.filter(
       (c) => !shorted.has(c.ticker) && !taken.has(c.ticker) && unsplitPrice(prices, c.ticker) <= maxPrice,
     );
-    // Short on everything this cheap: pay the original pull.
-    if (!options.length) return pick;
+    if (!options.length) {
+      cashPicks.push(pick);
+      continue;
+    }
     const swap = options.reduce((best, c) => (gap(c) < gap(best) ? c : best));
     taken.add(swap.ticker);
-    return {
+    kept.push({
       ...pick,
       ticker: swap.ticker,
       name: swap.name,
       shares: (pick.shares / splitFactorOf(pick.ticker)) * splitFactorOf(swap.ticker),
       currentPrice: prices[swap.ticker],
-    };
-  });
+    });
+  }
+  return { kept, cashPicks };
 }
 
 // Most valuable group wins when the same ticker comes out of two tables.
@@ -212,19 +220,23 @@ function drawLegendaryChance(byTier: Partial<Record<RarityTier, Character[]>>, p
  * @param shortedTickers  stocks the player is short on, swapped out of the roll
  * @returns picks are tagged `group:
  *          'main' | 'bonus' | 'legendary'` so the Discord embed can show
- *          which table each one came from.
+ *          which table each one came from. `cashPicks` are pulls that pay
+ *          their value in cash instead of shares (see swapShorted).
  */
 export function rollDailyStock(
   prices: Prices | null | undefined,
   launchedTickers: string[] = [],
   shortedTickers: string[] = [],
-): { picks: DropPick[]; isJackpot: boolean } {
+): { picks: DropPick[]; cashPicks: DropPick[]; isJackpot: boolean } {
   const priceMap = prices || {};
   const { byTier, all } = buildDropPools(priceMap, launchedTickers);
-  if (!all.length) return { picks: [], isJackpot: false };
+  if (!all.length) return { picks: [], cashPicks: [], isJackpot: false };
 
   const shorted = new Set(shortedTickers);
-  const finish = (picks: DropPick[]) => mergePicks(swapShorted(picks, all, priceMap, shorted));
+  const finish = (rolled: DropPick[]) => {
+    const { kept, cashPicks } = swapShorted(rolled, all, priceMap, shorted);
+    return { picks: mergePicks(kept), cashPicks: mergePicks(cashPicks) };
+  };
 
   const poolFor = (tierNames: readonly string[]) => {
     const pool = tierNames.flatMap((t) => byTier[t as RarityTier] || []);
@@ -246,7 +258,7 @@ export function rollDailyStock(
     const totalShares = randInt(DAILY_DROP_JACKPOT_SHARES_MIN, DAILY_DROP_JACKPOT_SHARES_MAX);
     const variety = randInt(DAILY_DROP_JACKPOT_VARIETY_MIN, DAILY_DROP_JACKPOT_VARIETY_MAX);
     const main = draw(poolFor(DAILY_DROP_JACKPOT_TIERS), priceMap, totalShares, variety, 'main');
-    return { picks: finish([...bonus, ...main]), isJackpot: true };
+    return { ...finish([...bonus, ...main]), isJackpot: true };
   }
 
   const tier = weightedRandom(DAILY_DROP_CORE_TIER_VALUES, DAILY_DROP_CORE_TIER_WEIGHTS);
@@ -261,5 +273,5 @@ export function rollDailyStock(
     'main',
   );
   const legendary = drawLegendaryChance(byTier, priceMap);
-  return { picks: finish([...bonus, ...main, ...legendary]), isJackpot: false };
+  return { ...finish([...bonus, ...main, ...legendary]), isJackpot: false };
 }

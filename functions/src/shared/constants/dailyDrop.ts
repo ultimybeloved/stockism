@@ -73,7 +73,8 @@ export const DAILY_DROP_MAX_SHARES: Record<string, number> = { GAP: 4, SHNG: 4, 
 // aren't, at most this many times its price, or this many dollars above it if
 // that is more (the cheapest stocks have no neighbor within the ratio). Without
 // the limit, tiny shorts on every cheap stock would turn a handful of bonus
-// shares into expensive ones.
+// shares into expensive ones. With no stock in range, the pull pays its value in
+// cash instead.
 export const DAILY_DROP_SWAP_MAX_PRICE_RATIO = 1.25;
 export const DAILY_DROP_SWAP_PRICE_SLACK = 5;
 

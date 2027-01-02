@@ -216,6 +216,50 @@ async function main() {
   const reopened = await claimUnder('reopened', {});
   check('prices move again once the halt lifts', reopened.moved.length > 0, `moved ${reopened.moved.length} tickers`);
 
+  console.log('\n--- Short on every stock: the whole claim pays cash ---');
+  const userRef = db.collection('users').doc(UID);
+  const shorts = Object.fromEntries(CHARACTERS.map((c) => [c.ticker, { shares: 1, costBasis: 1, margin: 1 }]));
+  await userRef.update({ shorts, cash: 10000, grantedValue: 0 });
+  const allShort = await claimUnder('all shorted', {});
+  const paidUser: Loose = (await userRef.get()).data();
+  const paid = paidUser.cash - 10000;
+  check('no shares were granted', allShort.granted === 0, `granted ${allShort.granted}`);
+  check('cash was paid', paid > 0, `paid ${paid}`);
+  check(
+    'the cash is booked as granted, once',
+    Math.abs(paidUser.grantedValue - paid) < 0.01,
+    `${paidUser.grantedValue}`,
+  );
+  check('no price moved for a cash payout', allShort.moved.length === 0, `moved: ${allShort.moved.join(', ')}`);
+  const cashRows = (await db.collection('ledger').where('uid', '==', UID).get()).docs
+    .map((d: Loose) => d.data())
+    .filter((e: Loose) => e.type === 'daily_drop' && e.account === 'cash');
+  check(
+    'one cash ledger entry matches the balance',
+    cashRows.length === 1 && Math.abs(cashRows[0].amount - paid) < 0.01 && cashRows[0].cashAfter === paidUser.cash,
+    JSON.stringify(cashRows),
+  );
+
+  console.log('\n--- Short on all but the cheapest: shares and cash in one claim ---');
+  // Everything shorted but one cheap stock, which swaps in for one pull of
+  // each claim at most; the rest pays cash.
+  const cheapest = [...CHARACTERS].filter((c) => !c.ipoRequired).sort((a, b) => a.basePrice - b.basePrice)[0]!;
+  const { [cheapest.ticker]: _, ...allButOne } = shorts;
+  await userRef.update({ shorts: allButOne, cash: 10000, grantedValue: 0 });
+  const mixed = await claimUnder('mixed', {});
+  const mixedUser: Loose = (await userRef.get()).data();
+  const sharesValue = mixedUser.lastDailyStockResult.picks.reduce(
+    (s: number, p: Loose) => s + p.shares * p.currentPrice,
+    0,
+  );
+  check('shares were granted too', mixed.granted > 0, `granted ${mixed.granted}`);
+  check(
+    'granted value covers the shares and the cash',
+    Math.abs(mixedUser.grantedValue - (sharesValue + mixedUser.cash - 10000)) < 0.02,
+    `${mixedUser.grantedValue} vs ${sharesValue} + ${mixedUser.cash - 10000}`,
+  );
+  await userRef.update({ shorts: {} });
+
   console.log('\n--- The claim ledger stays bounded ---');
   // claimedDailyStockMessages only exists to stop a drop being claimed twice,
   // and a drop older than the 72-hour window is refused by the expiry check

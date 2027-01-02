@@ -387,6 +387,7 @@ Quick reference so you know where to look and where to add things.
 | `functions/src/discord/discordCommands.ts` | **Internal module.** Companion-bot slash-command handlers, driven by discordInteractions.ts |
 | `functions/src/discord/discordRoles.ts` | **Internal module.** Crew head role preflight and sync (only adds/removes assignments, never edits roles) |
 | `functions/src/discord/dailyDropRoll.ts` | **Internal module.** The daily free-stock loot roll |
+| `functions/src/discord/dailyDropMessage.ts` | **Internal module.** What a drop claim says back in Discord: shares by table, pulls paid in cash, and the total |
 | `functions/src/discord/dropAudit.ts` | auditUserDrops: daily-drop claim auditing |
 | `functions/src/ladder/ladderTransfers.ts` | Ladder deposits, withdrawals (with the shared withdrawal tax) and adminTransferToLadder. Deposit caps in `shared/ladderMath.ts` |
 | `functions/src/margin/marginForceCover.ts` | **Internal module.** The forced short cover transaction used by the scanners |

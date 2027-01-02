@@ -20,10 +20,13 @@ import { writeNotification } from '../shared/notifications';
 import { appendPriceHistory, isPriceProtected, priceHistoryRef } from '../shared/marketData';
 import { reportError } from '../shared/sentry';
 import { shareGrantUpdates } from '../shared/shareGrants';
+import { grantedValueUpdate } from '../shared/equity';
+import { round2 } from '../shared/money';
 import { handleSlashCommand, isPrivate, EPHEMERAL } from './discordCommands';
 import { pxe } from '../shared/discordApi';
 import { rollDailyStock } from './dailyDropRoll';
 import { recordDiscordActivity } from './discordActivityLog';
+import { describeDrop } from './dailyDropMessage';
 import type { DropPick } from './dailyDropRoll';
 import type { UserData } from '../shared/types';
 import type { PricePoint } from '../shared/types';
@@ -47,28 +50,6 @@ const editDeferredReply = (appId: string, token: string, payload: Record<string,
 // there is enough headroom left in Discord's 3s deadline to answer directly
 // instead of deferring — see the slash-command branch below.
 let servedARequest = false;
-
-// Headings for each drop table, in the order they read best.
-const DROP_SECTIONS = [
-  { group: 'main', label: 'Main pull' },
-  { group: 'legendary', label: `${pxe('star')} Legendary bonus` },
-  { group: 'bonus', label: 'Bonus shares' },
-];
-
-// Render a claim's picks split by drop table. `priceFor` differs by caller: the
-// claim path shows post-impact prices, "view last claim" the stored ones.
-function formatDropPicks(picks: DropPick[], priceFor: (p: DropPick) => number) {
-  const line = (p: DropPick) => `**${p.name}** ($${p.ticker}) x${p.shares} ($${(p.shares * priceFor(p)).toFixed(2)})`;
-  // Claims made before the tables split have no group tag — show a flat list
-  // rather than dropping them out of every section.
-  if (picks.some((p) => !p.group)) return picks.map(line).join('\n');
-  return DROP_SECTIONS.map(({ group, label }) => {
-    const rows = picks.filter((p) => p.group === group);
-    return rows.length ? `**${label}**\n${rows.map(line).join('\n')}` : null;
-  })
-    .filter(Boolean)
-    .join('\n\n');
-}
 
 // 1GB buys a faster CPU tier, not memory. Discord's 3s acknowledge deadline
 // includes the cold start, and on the 256MB tier loading this module took
@@ -271,9 +252,10 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
         // Roll the loot, swapping out stocks the player is short on
         const shorts = (userDoc.data() as UserData).shorts || {};
         const shortedTickers = Object.keys(shorts).filter((t) => (shorts[t]?.shares || 0) > 0);
-        const { picks, isJackpot } = rollDailyStock(prices, launchedTickers, shortedTickers);
+        const { picks, cashPicks, isJackpot } = rollDailyStock(prices, launchedTickers, shortedTickers);
+        const cashPaid = round2(cashPicks.reduce((sum, p) => sum + p.shares * (p.currentPrice || 0), 0));
 
-        if (picks.length === 0) {
+        if (picks.length === 0 && cashPicks.length === 0) {
           await editOriginal({
             content: `${pxe('error')} No stocks available right now. Try again later!`,
           });
@@ -311,17 +293,19 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
             claimUpdate.claimedDailyStockMessages = [...keep, messageId];
           }
 
+          const storedPick = (p: DropPick) => ({
+            ticker: p.ticker,
+            name: p.name,
+            shares: p.shares,
+            currentPrice: p.currentPrice,
+            group: p.group,
+          });
           const updates: Record<string, unknown> = {
             ...claimUpdate,
             lastDailyStockClaim: FieldValue.serverTimestamp(),
             lastDailyStockResult: {
-              picks: picks.map((p) => ({
-                ticker: p.ticker,
-                name: p.name,
-                shares: p.shares,
-                currentPrice: p.currentPrice,
-                group: p.group,
-              })),
+              picks: picks.map(storedPick),
+              cashPicks: cashPicks.map(storedPick),
               isJackpot,
               claimedAt: new Date().toISOString(),
             },
@@ -336,6 +320,12 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
           );
           Object.assign(updates, grant.updates);
           const grantedMarketValue = grant.grantedMarketValue;
+          if (cashPaid > 0) {
+            updates.cash = FieldValue.increment(cashPaid);
+            // Booked once for shares and cash together: this replaces the
+            // share-only increment above, it doesn't add to it.
+            Object.assign(updates, grantedValueUpdate(grantedMarketValue + cashPaid));
+          }
 
           tx.update(freshUser.ref, updates);
           recordLedger(tx, {
@@ -345,6 +335,14 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
             amount: grantedMarketValue,
             ref: messageId || null,
             detail: { picks: picks.map((p) => ({ ticker: p.ticker, shares: p.shares })) },
+          });
+          recordLedger(tx, {
+            uid,
+            type: 'daily_drop',
+            amount: cashPaid,
+            cashAfter: (freshUser.data()!.cash || 0) + cashPaid,
+            ref: messageId || null,
+            detail: { picks: cashPicks.map((p) => ({ ticker: p.ticker, shares: p.shares })) },
           });
           return false;
         });
@@ -430,29 +428,30 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
         }
 
         // Build response embed (using post-impact prices)
-        const totalShares = picks.reduce((sum, p) => sum + p.shares, 0);
-        const priceFor = (p: DropPick) => (newPrices[p.ticker] || p.currentPrice) as number;
-        const stockList = formatDropPicks(picks, priceFor);
-        const totalValue = picks.reduce((sum, p) => sum + p.shares * priceFor(p), 0);
+        const { list, total } = describeDrop(
+          picks,
+          cashPicks,
+          (p) => (newPrices[p.ticker] || p.currentPrice) as number,
+        );
 
         // Send web notification
         await writeNotification(uid, {
           type: 'system',
           title: isJackpot ? '🎰 Jackpot! Daily Stock Claim' : '🎁 Daily Stock Claimed',
-          message: `You received ${totalShares} free share${totalShares !== 1 ? 's' : ''} worth $${totalValue.toFixed(2)}!`,
+          message: `You received ${total}!`,
           data: {},
         });
 
         const embed = isJackpot
           ? {
               title: `${pxe('slot')} JACKPOT!! ${pxe('slot')}`,
-              description: `You hit the **JACKPOT**! Here's what you got:\n\n${stockList}\n\n**Total: ${totalShares} shares worth $${totalValue.toFixed(2)}!**`,
+              description: `You hit the **JACKPOT**! Here's what you got:\n\n${list}\n\n**Total: ${total}!**`,
               color: 0xffd700,
               footer: { text: 'Incredible luck!' },
             }
           : {
               title: `${pxe('gift')} Daily Stock Claimed!`,
-              description: `Here's what you got:\n\n${stockList}\n\n**Total: ${totalShares} share${totalShares > 1 ? 's' : ''} worth $${totalValue.toFixed(2)}**`,
+              description: `Here's what you got:\n\n${list}\n\n**Total: ${total}**`,
               color: 0x00d166,
               footer: { text: 'Come back tomorrow for more!' },
             };
@@ -505,7 +504,10 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
         const userData = usersSnap.docs[0]!.data()!;
         const lastResult = userData.lastDailyStockResult;
 
-        if (!lastResult || !lastResult.picks || lastResult.picks.length === 0) {
+        const picks: DropPick[] = lastResult?.picks || [];
+        const cashPicks: DropPick[] = lastResult?.cashPicks || [];
+
+        if (!lastResult || (picks.length === 0 && cashPicks.length === 0)) {
           return void res.json({
             type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
             data: {
@@ -515,10 +517,7 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
           });
         }
 
-        const picks: DropPick[] = lastResult.picks;
-        const totalShares = picks.reduce((sum, p) => sum + p.shares, 0);
-        const stockList = formatDropPicks(picks, (p) => p.currentPrice as number);
-        const totalValue = picks.reduce((sum, p) => sum + p.shares * (p.currentPrice as number), 0);
+        const { list, total } = describeDrop(picks, cashPicks);
 
         const claimedDate = lastResult.claimedAt
           ? new Date(lastResult.claimedAt).toLocaleDateString('en-US', {
@@ -531,12 +530,12 @@ export const discordInteractions = cf({ memory: '1GB' }).https.onRequest(async (
         const embed = lastResult.isJackpot
           ? {
               title: `${pxe('slot')} Last Claim: JACKPOT! ${pxe('slot')}`,
-              description: `**Claimed:** ${claimedDate}\n\n${stockList}\n\n**Total: ${totalShares} shares worth $${totalValue.toFixed(2)}**`,
+              description: `**Claimed:** ${claimedDate}\n\n${list}\n\n**Total: ${total}**`,
               color: 0xffd700,
             }
           : {
               title: `${pxe('missions')} Your Last Daily Claim`,
-              description: `**Claimed:** ${claimedDate}\n\n${stockList}\n\n**Total: ${totalShares} share${totalShares > 1 ? 's' : ''} worth $${totalValue.toFixed(2)}**`,
+              description: `**Claimed:** ${claimedDate}\n\n${list}\n\n**Total: ${total}**`,
               color: 0x5865f2,
             };
 
